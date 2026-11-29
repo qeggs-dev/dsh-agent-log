@@ -1,0 +1,153 @@
+{
+  "schemaVersion": 4,
+  "generator": "build_data.py 3.2.0",
+  "date": "2026-11-29",
+  "weekday": "周日",
+  "entries": 11,
+  "overview": "data/2026-11-29/overview.svg",
+  "items": [
+    {
+      "id": "20261129-001",
+      "title": "Session Utils 新增工具 session_sear…",
+      "project": "Session Utils"
+    },
+    {
+      "id": "20261129-006",
+      "title": "Session Utils 客户端工具行实验（2026-11-2…",
+      "project": "Session Utils"
+    },
+    {
+      "id": "20261129-008",
+      "title": "Session Utils 全部工具加上审计用的必填 desc…",
+      "project": "Session Utils"
+    },
+    {
+      "id": "20261129-010",
+      "title": "Session Utils session_search 并…",
+      "project": "Session Utils"
+    },
+    {
+      "id": "20261129-002",
+      "title": "dsh-quick-restart 1.4.0（commit 3…",
+      "project": "dsh-ui-port-mirror（界面端口镜像）"
+    },
+    {
+      "id": "20261129-003",
+      "title": "@local/dsh-tool-sleep 定位从「仅调试」改为通用等待工具，并按 R-006 把面向模型的文本统一成英文",
+      "project": "DSH 插件：后台任务等待控制（dsh-job-wait）"
+    },
+    {
+      "id": "20261129-009",
+      "title": "sleep 工具按 R-005 补上审计必填 description",
+      "project": "DSH 插件：后台任务等待控制（dsh-job-wait）"
+    },
+    {
+      "id": "20261129-004",
+      "title": "新增 DSH 插件 workspace-skills（工作区技能，2026-11-29）",
+      "project": "DSH 插件：工作区技能（workspace-skills）"
+    },
+    {
+      "id": "20261129-005",
+      "title": "决策（2026-11-29，做 workspace-skills 时用户选定）",
+      "project": "决策"
+    },
+    {
+      "id": "20261129-007",
+      "title": "规范正文改存 MEMORY.db 的 skills 表（schema v8）",
+      "project": "决策"
+    },
+    {
+      "id": "20261129-011",
+      "title": "决策/进展（2026-11-29，用户要求「新增功能，添加白名单",
+      "project": "决策"
+    }
+  ],
+  "projects": [
+    {
+      "name": "Session Utils",
+      "body": "data/2026-11-29/session-utils.md",
+      "entries": 4,
+      "ids": [
+        "20261129-001",
+        "20261129-006",
+        "20261129-008",
+        "20261129-010"
+      ],
+      "keywords": [
+        "dsh",
+        "session-utils",
+        "session_search",
+        "audit",
+        "description",
+        "performance"
+      ]
+    },
+    {
+      "name": "dsh-ui-port-mirror（界面端口镜像）",
+      "body": "data/2026-11-29/dsh-ui-port-mirror.md",
+      "entries": 1,
+      "ids": [
+        "20261129-002"
+      ],
+      "keywords": [
+        "dsh-quick-restart",
+        "restart-request-list",
+        "审批",
+        "工具",
+        "插件",
+        "测试"
+      ]
+    },
+    {
+      "name": "DSH 插件：后台任务等待控制（dsh-job-wait）",
+      "body": "data/2026-11-29/dsh-dsh-job-wait.md",
+      "entries": 2,
+      "ids": [
+        "20261129-003",
+        "20261129-009"
+      ],
+      "keywords": [
+        "dsh-tool-sleep",
+        "sleep",
+        "插件",
+        "description",
+        "r-005",
+        "审计"
+      ]
+    },
+    {
+      "name": "DSH 插件：工作区技能（workspace-skills）",
+      "body": "data/2026-11-29/dsh-workspace-skills.md",
+      "entries": 1,
+      "ids": [
+        "20261129-004"
+      ],
+      "keywords": [
+        "cordis",
+        "dotted-name",
+        "junction",
+        "skill",
+        "workspace-skills",
+        "安全"
+      ]
+    },
+    {
+      "name": "决策",
+      "body": "data/2026-11-29/section.md",
+      "entries": 3,
+      "ids": [
+        "20261129-005",
+        "20261129-007",
+        "20261129-011"
+      ],
+      "keywords": [
+        "agents.md",
+        "approval",
+        "dsh",
+        "dsh_plugins",
+        "get_access_token",
+        "memory.db"
+      ]
+    }
+  ]
+}
