@@ -191,6 +191,12 @@ def reflow(text: str, width: int = 160) -> str:
 
 # 本机路径 / 环境相关前缀 → 通用占位符（保留有用的相对部分，去掉机器信息）
 PATH_RULES: list[tuple[re.Pattern[str], str]] = [
+    # 盘符路径里的正斜杠先整段归一成反斜杠，交给下面的前缀规则处理
+    # （`C:/Windows/System32/...` 这类写法原先整串漏过净化；负向后顾避免误伤 `https://`）
+    (
+        re.compile(r"(?<![\w+.\-])([A-Za-z]):[\\/][^\s`'\"()<>|，。；：]*"),
+        lambda m: m.group(0).replace("/", "\\"),
+    ),
     (re.compile(r"[A-Za-z]:\\Projects\\Deepseek_Harness_Workspace", re.I), "〈工作区〉"),
     (re.compile(r"[A-Za-z]:\\Projects\\DSH_Normal_Workspace", re.I), "〈第二工作区〉"),
     (re.compile(r"[A-Za-z]:\\Projects\\", re.I), "〈项目目录〉/"),
@@ -701,6 +707,8 @@ def self_test() -> int:
     assert sanitize(r"R:\Temp") == "〈临时目录〉"
     assert sanitize(r"装在 D:\Apps\Adobe\Pr") == "装在 〈安装目录〉/Adobe/Pr"
     assert sanitize(r"奇怪的位置 E:\somewhere\x") == "奇怪的位置 〈本机路径〉"
+    assert sanitize("C:/Windows/System32/OpenSSH/ssh.exe") == "〈系统目录〉/System32/OpenSSH/ssh.exe"
+    assert sanitize("https://github.com/qeggs-dev/devlog") == "https://github.com/qeggs-dev/devlog"
 
     print("self-test ok")
     return 0
