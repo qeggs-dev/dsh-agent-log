@@ -1,6 +1,6 @@
 {
   "schemaVersion": 4,
-  "generator": "build_data.py 3.2.0",
+  "generator": "build_data.py 3.4.0",
   "date": "2026-11-30",
   "weekday": "周一",
   "entries": 12,
@@ -8,62 +8,62 @@
   "items": [
     {
       "id": "20261130-001",
-      "title": "Session Utils 子代理支持（2026-11-30）",
+      "title": "Session Utils 子代理支持（2026-11-30）…",
       "project": "Session Utils"
     },
     {
       "id": "20261130-002",
-      "title": "Session Utils 新增工具 session_self…",
+      "title": "Session Utils 新增工具 session_self_id（2026-11-30…",
       "project": "Session Utils"
     },
     {
       "id": "20261130-003",
-      "title": "session_subagent_list 补上可读身份（2…",
+      "title": "session_subagent_list 补上可读身份（2026-11-30…",
       "project": "Session Utils"
     },
     {
       "id": "20261130-004",
-      "title": "session_subagent_list 再补两块（202…",
+      "title": "session_subagent_list 再补两块（2026-11-30…",
       "project": "Session Utils"
     },
     {
       "id": "20261130-005",
-      "title": "session_create 新增 parent_sess…",
+      "title": "session_create 新增 parent_session_id（2026-11-…",
       "project": "Session Utils"
     },
     {
       "id": "20261130-006",
-      "title": "Session Utils 两项改动（2026-11-30，承…",
+      "title": "Session Utils 两项改动（2026-11-30，承 20261130-005）…",
       "project": "Session Utils"
     },
     {
       "id": "20261130-007",
-      "title": "Session Utils 寻址扩展（2026-11-30，承…",
+      "title": "Session Utils 寻址扩展（2026-11-30，承 20261130-006）…",
       "project": "Session Utils"
     },
     {
       "id": "20261130-008",
-      "title": "Session Utils 插件封面（2026-11-30）",
+      "title": "Session Utils 插件封面（2026-11-30）…",
       "project": "Session Utils"
     },
     {
       "id": "20261130-009",
-      "title": "Session Utils 公开发布（2026-11-30）",
+      "title": "Session Utils 公开发布（2026-11-30）…",
       "project": "Session Utils"
     },
     {
       "id": "20261130-012",
-      "title": "Session Utils 命名空间提供方（2026-11-30）",
+      "title": "Session Utils 命名空间提供方（2026-11-30）…",
       "project": "Session Utils"
     },
     {
       "id": "20261130-013",
-      "title": "Session Utils 设置页（2026-11-30）",
+      "title": "Session Utils 设置页（2026-11-30）…",
       "project": "Session Utils"
     },
     {
       "id": "20261130-015",
-      "title": "MCP 面板插件已开源为…",
+      "title": "MCP 面板插件开源为 dsh-mcp-panel 0.1.0",
       "project": "dsh-mcp-panel"
     }
   ],

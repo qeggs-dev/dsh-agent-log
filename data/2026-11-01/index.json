@@ -1,6 +1,6 @@
 {
   "schemaVersion": 4,
-  "generator": "build_data.py 3.2.0",
+  "generator": "build_data.py 3.4.0",
   "date": "2026-11-01",
   "weekday": "周日",
   "entries": 7,
@@ -8,12 +8,12 @@
   "items": [
     {
       "id": "20261101-002",
-      "title": "新增桌面版插件 @local/dsh-tool-ask-a…",
+      "title": "新增桌面版插件 @local/dsh-tool-ask-approval（源目录 …",
       "project": "DSH Agent Preset"
     },
     {
       "id": "20261101-011",
-      "title": "新增桌面版插件 @local/dsh-readable-p…",
+      "title": "新增桌面版插件 @local/dsh-readable-preset（「可读预设」…",
       "project": "DSH Agent Preset"
     },
     {
@@ -23,7 +23,7 @@
     },
     {
       "id": "20261101-006",
-      "title": "插件「shell .env 加载」",
+      "title": "插件「shell .env 加载」（〈项目目录〉/Deepseek_Harn…",
       "project": "DSH 插件：pwsh_dotenv / bash_dotenv（独立工具）"
     },
     {
@@ -38,7 +38,7 @@
     },
     {
       "id": "20261101-010",
-      "title": "决策：给 DSH 已有工具「加参数」时，优先另开一个独立工具*…",
+      "title": "决策：给 DSH 已有工具「加参数」时，优先另开一…",
       "project": "决策"
     }
   ],

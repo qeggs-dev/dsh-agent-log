@@ -1,18 +1,12 @@
 <!-- 20261119-001 -->
 
-## 建立插件 dsh_plugins/official-proto…
+## 建立插件 dsh_plugins/official-protocol-switch（@loc…
 
 建立插件 `dsh_plugins/official-protocol-switch`（@local/official-protocol-switch，bundle 行 id `official-protocol-switch`，独立 git 仓库，初始提交 bd11d5a；
 
-默认 config `enabled: false`）。
+默认 config `enabled: false`）。目标：保留 DSH 的官方提供方身份 `deepseek-official`，但把它的线上协议换成另一条路由的协议。
 
-### 目标
-
-保留 DSH 的官方提供方身份 `deepseek-official`，但把它的线上协议换成另一条路由的协议。
-
-### 机制
-
-监听 `llm/stream` 瀑布（`dsh-llm/src/index.ts:1193` 包裹 adapterStream，`prepareCall` 在 `next()` 内 :1095）；
+机制：监听 `llm/stream` 瀑布（`dsh-llm/src/index.ts:1193` 包裹 adapterStream，`prepareCall` 在 `next()` 内 :1095）；
 
 对 `options.provider === provider` 的调用不调 `next()`，而是 `ctx.llm.stream({ ...options, provider: route, model })` 重新进入运行时，由目标路由（例如 `@deepseek-ai/dsh-llm-pi-ai` 的 openai-completions 路由）做协议翻译。
 
@@ -22,11 +16,11 @@
 
 外层的 `prepareCall` 仍由官方适配器执行，所以目标模型 id 必须能在 DeepSeek 卡片的模型目录里解析（跟随官方列表时 `admit` 会拒绝列表外模型，切手动目录即可）。
 
-### 决策
+决策：用户 2026-11-19 选择「先出插件骨架、协议自填」，开关用插件配置的全局开关（不做会话级/斜杠命令）。
 
-用户 2026-11-19 选择「先出插件骨架、协议自填」，开关用插件配置的全局开关（不做会话级/斜杠命令）。骨架含 index.js、cordis.patch.yml、locale、icon（复用 dsh-opener 鲸标）、README、tests/smoke.mjs（假 ctx 驱动 apply，全部用例通过；
+骨架含 index.js、cordis.patch.yml、locale、icon（复用 dsh-opener 鲸标）、README、tests/smoke.mjs（假 ctx 驱动 apply，全部用例通过；bundle patch 用安装版 yaml 库解析通过）。
 
-bundle patch 用安装版 yaml 库解析通过）。尚未 install_bundle，未装入 profile。 2026-11-19 已 `install_bundle` 到 desktop profile（pnpm link，application: applied，warnings 空）；
+尚未 install_bundle，未装入 profile。 2026-11-19 已 `install_bundle` 到 desktop profile（pnpm link，application: applied，warnings 空）；
 
 Config 目录条目 id 为 `include:official-protocol-switch`，status `absent` —— 包没有导出 Config schema，所以 GUI Plugins 里只有行与启停、没有配置表单，参数改 profile patch。
 

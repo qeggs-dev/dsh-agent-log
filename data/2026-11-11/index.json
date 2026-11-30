@@ -1,6 +1,6 @@
 {
   "schemaVersion": 4,
-  "generator": "build_data.py 3.2.0",
+  "generator": "build_data.py 3.4.0",
   "date": "2026-11-11",
   "weekday": "周三",
   "entries": 5,
@@ -13,7 +13,7 @@
     },
     {
       "id": "20261110-010",
-      "title": "壳的脱敏活跃度上报 + 空闲关会话",
+      "title": "壳的脱敏活跃度上报 + 空闲关会话（用户要求「监听操作频次、仅上报已按下…",
       "project": "dsh-ui-port-mirror（界面端口镜像）"
     },
     {

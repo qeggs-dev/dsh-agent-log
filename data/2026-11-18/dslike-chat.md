@@ -1,38 +1,30 @@
 <!-- 20261118-001 -->
 
-## DSLike Chat 聊天页白屏根因（2026-11-18）
+## DSLike Chat 聊天页白屏根因（2026-11-18）…
 
-手机端已安装样式包 aurora 的 assets/light/chat.gif 是坏图——IndexedDB 里 16,714 字节、640x400，但像素全黑且 Chromium 绘制为透明（canvas drawImage 得到 [0,0,0,0]），CSS background 因此不显示；
+DSLike Chat 聊天页白屏根因（2026-11-18）：手机端已安装样式包 aurora 的 assets/light/chat.gif 是坏图——IndexedDB 里 16,714 字节、640x400，但像素全黑且 Chromium 绘制为透明（canvas drawImage 得到 [0,0,0,0]），CSS background 因此不显示；
 
 当前示例包同资源为 13,381 字节正常渐变（像素 204,204,255 等），写回手机后聊天页背景恢复（截图采样 rgb(214,252,255)）。App 侧 SessionView ::before、CSS 变量、objectURL 生命周期均正常，不是代码 bug；旧导入留下的坏资源导致。
 
-### 附带结论
-
-示例包背景应改用 PNG/WebP，8 位 GIF 有明显抖动。
+附带结论：示例包背景应改用 PNG/WebP，8 位 GIF 有明显抖动。
 
 <!-- 20261118-003 -->
 
-## DSLike Chat 0.3.0（2026-11-18）发布
+## DSLike Chat 0.3.0（2026-11-18）发布…
 
-Preset 页改为预设标签栏 + API设置/模型参数/提示词/记忆/上下文压缩五栏；三协议（anthropic messages / openai chat / responses）经 provider 层统一；用量统计（用量、缓存命中率、生成速率、余额）；
+DSLike Chat 0.3.0（2026-11-18）发布：Preset 页改为预设标签栏 + API设置/模型参数/提示词/记忆/上下文压缩五栏；三协议（anthropic messages / openai chat / responses）经 provider 层统一；
 
-sql.js 记忆（sections/entries/entry_tags，memory_write/memory_search 工具 + 最多 3 轮工具循环）；自动上下文压缩（chars/4 估算、阈值 + 保留最近 N 条、摘要 checkpoint 落 Session.compaction）；
+用量统计（用量、缓存命中率、生成速率、余额）；sql.js 记忆（sections/entries/entry_tags，memory_write/memory_search 工具 + 最多 3 轮工具循环）；
 
-样式包新增 fit/align/position/render(image-rendering) 与 CSP/白名单安全边界。
+自动上下文压缩（chars/4 估算、阈值 + 保留最近 N 条、摘要 checkpoint 落 Session.compaction）；样式包新增 fit/align/position/render(image-rendering) 与 CSP/白名单安全边界。
 
-### 关键外部约束
+关键外部约束：DeepSeek Anthropic 兼容端点上，客户端工具与 title/safety_check/服务端工具同时存在时必须处于 thinking 模式，否则 400 "client tools can only be used together with ... in thinking mode"；
 
-DeepSeek Anthropic 兼容端点上，客户端工具与 title/safety_check/服务端工具同时存在时必须处于 thinking 模式，否则 400 "client tools can only be used together with ... in thinking mode"；
-
-应用在带记忆工具的 DeepSeek 兼容请求里自动启用 thinking。
-
-### 产物
-
-out/dslike-chat-desktop-0.3.0-win-x64.zip、out/mobile/dslike-chat-debug.apk；web 提交 7de7271，根仓库 949d715。
+应用在带记忆工具的 DeepSeek 兼容请求里自动启用 thinking。产物：out/dslike-chat-desktop-0.3.0-win-x64.zip、out/mobile/dslike-chat-debug.apk；web 提交 7de7271，根仓库 949d715。
 
 <!-- 20261118-004 -->
 
-## DSLike Chat 0.3.1（2026-11-18，web…
+## DSLike Chat 0.3.1（2026-11-18…
 
 DSLike Chat 0.3.1（2026-11-18，web 2494d1d / root 3070313）发布：默认预设（id default、内置不可删、空字段走系统默认，wire 与无预设逐字段一致；元信息 名称/描述/作者/版本/版权声明/ID 只读；普通预设必填仍强制）；
 
@@ -46,7 +38,7 @@ DSLike Chat 0.3.1（2026-11-18，web 2494d1d / root 3070313）发布：默认预
 
 <!-- 20261118-006 -->
 
-## DSLike Chat 样式包改为按主题提供包图标与整页封面（2…
+## DSLike Chat 样式包改为按主题提供包图标与整页封面（2026-11-18…
 
 DSLike Chat 样式包改为按主题提供包图标与整页封面（2026-11-18，示例包 aurora）：manifest 的 `icon` / `cover` 支持 `{ "light": { "file": … }, "dark": { "file": … } }`，旧的 `{ "file": …, "effects": … }` 形式保留为主题无关兜底（代码在 web/src/services/style/zip.ts 的 readManifestImage / resolveManifestImages）；
 

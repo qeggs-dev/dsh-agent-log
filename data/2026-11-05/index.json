@@ -1,6 +1,6 @@
 {
   "schemaVersion": 4,
-  "generator": "build_data.py 3.2.0",
+  "generator": "build_data.py 3.4.0",
   "date": "2026-11-05",
   "weekday": "周四",
   "entries": 2,
@@ -8,12 +8,12 @@
   "items": [
     {
       "id": "20261105-012",
-      "title": "Cordis 宿主 App 互联层第一步已完成（真 sock…",
+      "title": "Cordis 宿主 App 互联层第一步已完成（真 socket 两端对话）…",
       "project": "Cordis 宿主 App（Android 端 agent 运行时）"
     },
     {
       "id": "20261105-015",
-      "title": "cordis-host 的设计正式落在项目里",
+      "title": "cordis-host 的设计正式落在项目里（用户要求：设计归项目、不归记忆）…",
       "project": "Cordis 宿主 App（Android 端 agent 运行时）"
     }
   ],

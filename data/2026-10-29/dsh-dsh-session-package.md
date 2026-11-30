@@ -1,8 +1,8 @@
 <!-- 20261029-002 -->
 
-## 插件「会话包」v2（重做版）
+## 插件「会话包」v2（重做版…
 
-（`〈工作区〉/dsh-session-package`，包 `@local/dsh-session-package` v1.0.0，desktop profile bundle，entry `include:session-package`，`application: applied`）：**只做单会话导出 + 拖放导入**。
+**插件「会话包」v2（重做版）**（`〈工作区〉/dsh-session-package`，包 `@local/dsh-session-package` v1.0.0，desktop profile bundle，entry `include:session-package`，`application: applied`）：**只做单会话导出 + 拖放导入**。
 
 导出＝会话列表「…」菜单 **order 500（放在最下面，避开有快捷键的项）** 的「导出会话包 (.dhs)」，下载 `dsh-session-<id>.dhs`（默认带子会话与附件）；
 
@@ -30,9 +30,7 @@ ZIP 读写用 `node:zlib` 自写（`lib/zip.js`：CRC32 校验、UTF-8、DEFLATE
 
 **没有** inspect / 批量导出 / 导入按钮 / 侧栏 hub / header 按钮（前一版全部删除重做）。真实桌面 E2E：导出 20 事件会话 9706 B、empty_dirs 3；skip 导入 0 导入/1 跳过；copy 真实生成新会话并挂工作区（测试副本已删）。
 
-### 测试
-
-`tests/zip.test.mjs` / `format.test.mjs` / `host.test.mjs` 全 PASS（ZIP 往返/CRC/穿越/损坏、JSONL/empty_dirs/index、单会话/父子/附件导出、skip/copy/多会话 .dhb/附件 id 重映射）。
+测试：`tests/zip.test.mjs` / `format.test.mjs` / `host.test.mjs` 全 PASS（ZIP 往返/CRC/穿越/损坏、JSONL/empty_dirs/index、单会话/父子/附件导出、skip/copy/多会话 .dhb/附件 id 重映射）。
 
 ### 未验证
 

@@ -1,6 +1,6 @@
 <!-- 20261125-002 -->
 
-## 1.1 完成（2026-11-25，agent-tree，提交…
+## 1.1 完成（2026-11-25，agent-tree，提交 e8731b2…
 
 1.1 完成（2026-11-25，agent-tree，提交 e8731b2，基于 a3c88ff）：①子节点 Public 读取/复制：tree.skillReadChild（仅直接子、仅 public）、tree.skillCopy（从直接子 public 复制到自己的 private/public，或另一个直接子 public；
 
@@ -16,13 +16,11 @@ skill/publish 过期仍给 requester 发 report。⑤防御：SkillStore.write �
 
 workspace read/write/list/publish 用 lstat + realpathSync.native 防 symlink/junction 逃逸（Windows 的 JS realpath 不解析 junction，必须 native）。
 
-### 测试
-
-node --test --test-isolation=none test/*.test.js → 63 项全过；npm test → 64（含 helpers 文件）。未改 MEMORY.db schema、UI/Android/Cordis/LLM。
+测试：node --test --test-isolation=none test/*.test.js → 63 项全过；npm test → 64（含 helpers 文件）。未改 MEMORY.db schema、UI/Android/Cordis/LLM。
 
 <!-- 20261125-003 -->
 
-## 阶段 2a 完成（2026-11-25，agent-tree，提…
+## 阶段 2a 完成（2026-11-25，agent-tree，提交 5974663）…
 
 阶段 2a 完成（2026-11-25，agent-tree，提交 5974663）：①工具目录 src/tools.js 成为单一来源（22 个工具：name、英文 description、JSON schema、handler、visible）；Agent.tools() 从目录派生；
 
@@ -36,15 +34,11 @@ node --test --test-isolation=none test/*.test.js → 63 项全过；npm test →
 
 approval_request 在 owner loop 可见并可调 approve_*；maxSteps 停止。④测试：node --test --test-isolation=none test/*.test.js → 71 项全过；npm test → 72（含 helpers 文件）。
 
-未接真实 LLM/Cordis/UI/Android；未改 MEMORY.db schema；docs/V1.md 增工具目录一节，README 增 Tools and loop。
-
-### 已知缺口
-
-ask 的工具化只覆盖调用端，被问方尚无模型可调用的 reply 工具（agent.reply 仍是编程接口），待 2b 决定。
+未接真实 LLM/Cordis/UI/Android；未改 MEMORY.db schema；docs/V1.md 增工具目录一节，README 增 Tools and loop。已知缺口：ask 的工具化只覆盖调用端，被问方尚无模型可调用的 reply 工具（agent.reply 仍是编程接口），待 2b 决定。
 
 <!-- 20261125-004 -->
 
-## 阶段 2b 完成（2026-11-25，agent-tree，提…
+## 阶段 2b 完成（2026-11-25，agent-tree，提交 4b406b0…
 
 阶段 2b 完成（2026-11-25，agent-tree，提交 4b406b0，基于 5974663）：①Provider：src/provider.js 提供 ModelProvider + DeepSeekProvider，OpenAI 兼容 /chat/completions，tools + tool_choice=auto，解析 tool_calls/content/usage；
 
@@ -66,7 +60,7 @@ mock HTTP server 验证请求/响应映射；live 测试由 DEEPSEEK_API_KEY 门
 
 <!-- 20261125-005 -->
 
-## 阶段 3b 完成（2026-11-25，agent-tree，提…
+## 阶段 3b 完成（2026-11-25，agent-tree，提交 08ce6e0…
 
 阶段 3b 完成（2026-11-25，agent-tree，提交 08ce6e0，基于 25aa0c3）：Cordis 4 集成。依赖 cordis@4.0.0-rc.12 + yaml@2.9.1，从 npm registry 安装（非 vendor，package-lock 固定；README 写明版本/来源）。
 
@@ -78,15 +72,13 @@ PluginLoader 从 <home>/plugins/<name>.mjs 加载，两阶段 owner/root 审批�
 
 新增 bin/dev.js + npm run dev（建树→scripted loop→打印事件/DB 关闭）；cordis.yml + cordis.patch.yml；plain npm test/demo.js 保留。
 
-### 测试
-
-node --test --test-isolation=none test/*.test.js → 92 tests / 91 pass / 1 skipped（live DeepSeek 无 key）；npm test → 93 / 92 pass / 1 skipped；新增 Cordis 测试 6 项。
+测试：node --test --test-isolation=none test/*.test.js → 92 tests / 91 pass / 1 skipped（live DeepSeek 无 key）；npm test → 93 / 92 pass / 1 skipped；新增 Cordis 测试 6 项。
 
 仍是 plain 的入口：demo.js、plain runtime/provider/tools/loop 测试；Cordis 入口是 npm run dev。未改 MEMORY.db schema；未接 Web UI/Android。
 
 <!-- 20261125-006 -->
 
-## 阶段 3c 完成（2026-11-25，agent-tree，提…
+## 阶段 3c 完成（2026-11-25，agent-tree，提交 dbe7fb5…
 
 阶段 3c 完成（2026-11-25，agent-tree，提交 dbe7fb5，基于 08ce6e0）：①新增 src/runtime.js AgentRuntime：attach() 给 root 装 AgentLoop 并订阅 agent_spawned 给新子节点装同一 model 的 loop（已有 handler 跳过、不覆盖手装 loop）；
 
@@ -106,15 +98,13 @@ Cordis 新增 agent-runtime 插件（inject agentTree+modelProvider，scripted �
 
 ④plain 无 plugin loader 时 plugin_load/plugin_unload/approve_plugin 不可见且 executeTool 返回 ToolNotVisible，已加测试确认。
 
-### 测试
-
-node --test --test-isolation=none test/*.test.js → 96 tests / 95 pass / 1 skipped（live DeepSeek 无 key）；npm test → 97 / 96 pass / 1 skipped。
+测试：node --test --test-isolation=none test/*.test.js → 96 tests / 95 pass / 1 skipped（live DeepSeek 无 key）；npm test → 97 / 96 pass / 1 skipped。
 
 新增 runtime 测试 3 项、Cordis 测试增至 7 项。docs/V1 §16/§17、README runtime/acceptance。未改 MEMORY.db schema；未接 Web UI/Android。
 
 <!-- 20261125-007 -->
 
-## 阶段 3d 完成（2026-11-25，agent-tree，提…
+## 阶段 3d 完成（2026-11-25，agent-tree，提交 9f846e9…
 
 阶段 3d 完成（2026-11-25，agent-tree，提交 9f846e9，基于 dbe7fb5）：①新增 src/skills.js DEFAULT_SKILLS，第一条 build-project（brief/contract 写 public memory、spawn planner 预算≤父剩余一半、planner 拆 2–4 并行文件任务并 ask worker、planner file_list/file_read 集成并 report、root publish→approve_publish→file_list area public 确认、私有 workspace 不算交付）；
 
@@ -136,7 +126,7 @@ npm test → 100 / 99 pass / 1 skipped；
 
 <!-- 20261125-008 -->
 
-## 阶段 3e 完成（2026-11-25，agent-tree，提…
+## 阶段 3e 完成（2026-11-25，agent-tree，提交 ee2fccf…
 
 阶段 3e 完成（2026-11-25，agent-tree，提交 ee2fccf，基于 9f846e9）：①build-project skill 改为 ask 会合：root 写 brief/contract → spawn planner（预算≤父剩余一半）→ ask planner 一次（timeoutMs 240000）拿最终清单 → 同一轮 publish/approve_publish/file_list area public/notice，不处理中间 report；
 
@@ -160,7 +150,7 @@ AgentLoop 忽略 agent 自发自收的 approval_request / publish_result / skill
 
 <!-- 20261125-009 -->
 
-## 阶段 3a 完成（2026-11-25，agent-tree，提…
+## 阶段 3a 完成（2026-11-25，agent-tree，提交 37b947d…
 
 阶段 3a 完成（2026-11-25，agent-tree，提交 37b947d，基于 ee2fccf）：headless Web UI。①Server：新增 src/web-server.js（node:http，只绑 127.0.0.1，端口默认 4310，row config 或 WEB_PORT 可覆盖；
 

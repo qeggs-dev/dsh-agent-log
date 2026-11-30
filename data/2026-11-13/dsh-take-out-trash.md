@@ -1,6 +1,6 @@
 <!-- 20261113-010 -->
 
-## 新增 DSH 插件 @local/take-out-tra…
+## 新增 DSH 插件 @local/take-out-trash（回收站删除…
 
 新增 DSH 插件 **`@local/take-out-trash`（回收站删除）**（源目录 `〈工作区〉/take-out-trash`，bundle 行 id `take-out-trash`，desktop profile，`install_bundle` 以本地目录装入返回 `application: applied`、warnings 空，entry `include:take-out-trash` active，未声明 Config（status absent））。
 
@@ -8,9 +8,7 @@
 
 重复项按解析后的绝对路径合并）：把文件/目录移入系统回收站（Windows 回收站 / macOS 废纸篓 / Linux freedesktop 回收站），而不是永久删除，返回每项 `status` ∈ trashed / unverified / failed、`kind`、`bytes`。
 
-### 校验是全有或全无
-
-任一路径不存在则一项都不动；移动阶段的单项失败逐项报告。
+校验是全有或全无：任一路径不存在则一项都不动；移动阶段的单项失败逐项报告。
 
 **核心发现（决定了权限设计）**：DSH 的 Windows 文件沙箱进程是 **Low 完整性**，写不进 `$Recycle.Bin`，此时 `SHFileOperation(FOF_ALLOWUNDO)` **返回 0 却把文件永久删除**（探针实测：沙箱内 rc=0、文件消失、回收站无 $I 记录；
 

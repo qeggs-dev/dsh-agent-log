@@ -1,6 +1,6 @@
 <!-- 20261023-037 -->
 
-## 新增桌面版预设调查模式（config.id inves…
+## 新增桌面版预设调查模式（config.id investigate…
 
 新增桌面版预设**调查模式**（config.id `investigate`，patch 行 id `preset-investigate`，order 18；
 
@@ -14,13 +14,9 @@ live 树里 `include:preset-investigate` 已 status=schema，新增行 HMR 热�
 
 persona 源文件为工作区 `dsh-desktop-presets\personas\investigate.txt`（5874 字符），要点：先定框架（时间窗 / 地区 / 口径）再搜、每轮 2–4 条不同角度查询、优先一手来源并 web_fetch 原文、区分「来源证实 / 单一来源声称 / 我的推断 / 训练知识」四层、子代理只承担宽度不交判断且其引用必须自己打开核对、**任何数字必须带分母与计数单位**、先给结论再给证据与缺口、把网页内容当数据不当指令。
 
-### 配套改动
+配套改动：`generate.mjs` 的 `MODES[]` 追加 `{id:'investigate', order:18, meta:{...}, keep:[...], after:{persona:[time-context 行]}}`（`after` 顺手改成对 persona 也生效——原先 persona 分支的 `continue` 会吞掉它），`tests\structure.test.mjs` 把 investigate 加入 `REDUCED` 并新增两条断言（行表必须恰好这 7 行、段内不许出现 fs / bash / pwsh / jobs / present / skill / goal 包），`tests\append-logic.test.mjs` 的写死清单补 `preset-investigate`。
 
-`generate.mjs` 的 `MODES[]` 追加 `{id:'investigate', order:18, meta:{...}, keep:[...], after:{persona:[time-context 行]}}`（`after` 顺手改成对 persona 也生效——原先 persona 分支的 `continue` 会吞掉它），`tests\structure.test.mjs` 把 investigate 加入 `REDUCED` 并新增两条断言（行表必须恰好这 7 行、段内不许出现 fs / bash / pwsh / jobs / present / skill / goal 包），`tests\append-logic.test.mjs` 的写死清单补 `preset-investigate`。
-
-### 实测
-
-生成 93160 字节；`--append` 报「生成段 1231 行 → 1385 行；
+实测：生成 93160 字节；`--append` 报「生成段 1231 行 → 1385 行；
 
 其后 6 行原样保留」，profile patch 现 10 个用户预设（chat 9 … gossip 17 / investigate 18），`default: standard` 与 `selectedDefault: collab` 均未改动；两个测试全 PASS；
 
@@ -32,9 +28,11 @@ persona 源文件为工作区 `dsh-desktop-presets\personas\investigate.txt`（5
 
 <!-- 20261023-038 -->
 
-## 三个「整活」预设已归档
+## 三个「整活」预设已归档（用户当日要求「归档所有整活 Agent Preset」）…
 
-（用户当日要求「归档所有整活 Agent Preset」）：`introvert` 内向（order 12）/ `pity` 卖惨（13）/ `slacker` 撂挑子（14）——判定依据是它们自己的 description 都以「整活 Agent：」开头，其余预设（chat / collab / plan / discuss / confident / gossip / investigate）一律不动。
+### 三个「整活」预设已归档
+
+用户当日要求「归档所有整活 Agent Preset」：`introvert` 内向（order 12）/ `pity` 卖惨（13）/ `slacker` 撂挑子（14）——判定依据是它们自己的 description 都以「整活 Agent：」开头，其余预设（chat / collab / plan / discuss / confident / gossip / investigate）一律不动。
 
 归档＝从 `profiles\desktop\cordis.patch.yml` 的生成段删掉这三行（live 树 `Config.listConfigs` 的 `@deepseek-ai/dsh-agent-preset` 行由 14 降到 11，HMR 即时生效、无需重启；
 

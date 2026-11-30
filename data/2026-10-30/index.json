@@ -1,6 +1,6 @@
 {
   "schemaVersion": 4,
-  "generator": "build_data.py 3.2.0",
+  "generator": "build_data.py 3.4.0",
   "date": "2026-10-30",
   "weekday": "周五",
   "entries": 4,
@@ -8,12 +8,12 @@
   "items": [
     {
       "id": "20261030-001",
-      "title": "新插件「JS 库缓存」",
+      "title": "新插件「JS 库缓存」（〈项目目录〉/Deepseek_Harness_Wo…",
       "project": "DSH 插件：JS 库缓存（dsh-lib-cache）"
     },
     {
       "id": "20261030-002",
-      "title": "新插件「Mermaid 渲染」",
+      "title": "新插件「Mermaid 渲染」（〈项目目录〉/Deepseek_Harnes…",
       "project": "DSH 插件：JS 库缓存（dsh-lib-cache）"
     },
     {
@@ -23,7 +23,7 @@
     },
     {
       "id": "20261030-007",
-      "title": "dsh-mermaid 已加缩放/平移",
+      "title": "dsh-mermaid 已加缩放/平移（替代 006 的待办）…",
       "project": "DSH 插件：JS 库缓存（dsh-lib-cache）"
     }
   ],

@@ -2,7 +2,7 @@
 
 ## 记忆系统复刻包 memory-system-kit 1.0.0（工作区 memory-system-kit/）
 
-用户要求「打包工作区的记忆规则（不是记忆内容），以便其它 DSH 快速复刻我们的记忆系统」。
+**记忆系统复刻包 memory-system-kit 1.0.0（工作区 `memory-system-kit/`）**：用户要求「打包工作区的记忆规则（不是记忆内容），以便其它 DSH 快速复刻我们的记忆系统」。
 
 产物 `dist\memory-system-kit-1.0.0.zip` 145,695 B sha256 5595F2C0477A3E7F63088A78BA07D20E404CBB0B123E10C411E26218A5039AC9，zip 根为 `memory-system-kit\`，32 条目。
 

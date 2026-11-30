@@ -1,8 +1,10 @@
 <!-- 20261128-003 -->
 
-## image-chat-background（@local/image-chat-background 0.1.0）新建并安装
+## image-chat-background（@local/image-chat-backgr…
 
-用户要求「在设置页面里自定义一个视频或图片，样式含点阵图、曝光(正负)、亮度(正负)、九宫格对齐，视频内容也可以放图片，可存成预设下一次快速切换」。目录 `〈工作区〉/dsh_plugins/image-chat-background`（独立 git 仓库、4 个提交、无构建步骤）。
+**image-chat-background（@local/image-chat-background 0.1.0）新建并安装**：用户要求「在设置页面里自定义一个视频或图片，样式含点阵图、曝光(正负)、亮度(正负)、九宫格对齐，视频内容也可以放图片，可存成预设下一次快速切换」。
+
+目录 `〈工作区〉/dsh_plugins/image-chat-background`（独立 git 仓库、4 个提交、无构建步骤）。
 
 ### 结构
 

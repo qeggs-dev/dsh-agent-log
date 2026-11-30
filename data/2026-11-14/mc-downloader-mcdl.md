@@ -2,13 +2,9 @@
 
 ## mcdl 发布 0.2.0（用户要求提升版本号以便区分新旧包）
 
-### 改动
+mcdl **发布 0.2.0**（用户要求提升版本号以便区分新旧包）。改动：package.json version 0.1.0 → **0.2.0**，README 打包段的产物名同步为 `MC-Downloader-0.2.0-Setup.exe`。
 
-package.json version 0.1.0 → **0.2.0**，README 打包段的产物名同步为 `MC-Downloader-0.2.0-Setup.exe`。
-
-### 此版包含
-
-GDL 第三个下载后端（三段长条按钮 GDL/ADL/直接、-pps 事件进度、跨源分片、重定向端点过滤、60s 卡死兜底）、右下角任务提醒、服务端启动脚本（.cmd/.sh/.command）、Java 无硬编码探测与缓存、跨平台 java 可执行名。
+此版包含：GDL 第三个下载后端（三段长条按钮 GDL/ADL/直接、-pps 事件进度、跨源分片、重定向端点过滤、60s 卡死兜底）、右下角任务提醒、服务端启动脚本（.cmd/.sh/.command）、Java 无硬编码探测与缓存、跨平台 java 可执行名。
 
 ### 产物
 
@@ -18,7 +14,7 @@ GDL 第三个下载后端（三段长条按钮 GDL/ADL/直接、-pps 事件进�
 
 <!-- 20261114-027 -->
 
-## mcdl 的构建产物已按工作区约定归位（用户要求「构建能…
+## mcdl 的构建产物已按工作区约定归位（用户要求「构建能不能遵循一下工作区约定」…
 
 mcdl 的构建产物已按**工作区约定**归位（用户要求「构建能不能遵循一下工作区约定」，指 AGENTS.md「其他工作区」+ 记忆 20261101-003/005）：新建 `〈项目目录〉/mcdl/{out,run}`，把 0.2.0 全套产物从 `〈项目目录〉/MC-Downloader-build` 移到 **`〈项目目录〉/mcdl/out/`**（`MC-Downloader-0.2.0-Setup.exe` 106.4 MB、blockmap、`win-unpacked\`、builder-debug.yml），旧目录已删；
 
@@ -30,9 +26,7 @@ README 打包段已同步（含 out/run 与第二工作区只做实验场的说�
 
 ## mcdl 新增窗口大小/位置记忆（用户要求「记住上一次窗口大小」）
 
-### 实现
-
-`src/core/window-state.ts`（纯函数：`normalizeWindowState` 夹最小尺寸 1000x640、坐标在屏幕外就丢掉、保留 maximized；`windowStateFromBounds`；
+mcdl 新增**窗口大小/位置记忆**（用户要求「记住上一次窗口大小」）。实现：`src/core/window-state.ts`（纯函数：`normalizeWindowState` 夹最小尺寸 1000x640、坐标在屏幕外就丢掉、保留 maximized；`windowStateFromBounds`；
 
 `isPositionOnScreen` 支持多屏与负坐标），主进程读写 `%APPDATA%\MC Downloader\window-state.json`（不污染 settings.json）：启动时读并应用（含 `screens.getAllDisplays()` 工作区校验），resize/move/maximize/unmaximize 防抖 500ms 保存，close 时再存一次；
 

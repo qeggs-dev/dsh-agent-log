@@ -1,14 +1,12 @@
 <!-- 20261025-003 -->
 
-## DataServer 追加存在检查与分片存储
+## DataServer 追加存在检查与分片存储…
 
-`GET /operations/exists/{path}` 始终返回 200 与 `{"exists": bool, "type": "file"|"directory"|null}`（缺失路径不报错）；
+DataServer 追加存在检查与分片存储：`GET /operations/exists/{path}` 始终返回 200 与 `{"exists": bool, "type": "file"|"directory"|null}`（缺失路径不报错）；
 
 文件内容改为两级分片 `files/<xx>/<yy>/<uuid>.bin`（UUID hex 前 4 位），代码中不保留迁移逻辑。
 
-### 旧数据已手工迁移
-
-`running\workspace` 唯一一条 `skill/msg_output.md` 从 `files/<uuid>.bin` 移到 `files/70/10/<hex>.bin`（760 B，哈希一致），`develop` 无数据；
+旧数据已手工迁移：`running\workspace` 唯一一条 `skill/msg_output.md` 从 `files/<uuid>.bin` 移到 `files/70/10/<hex>.bin`（760 B，哈希一致），`develop` 无数据；
 
 两边 `configs/config.json` 的 `base_path` 已从 `./static` 改为 `./workspace`，`.gitignore` 的 `static/` 同步改为 `workspace/`；
 
@@ -22,7 +20,7 @@ Backend `DataClient` 同步新增 `exists`、`glob(..., recursive=False)`、`lis
 
 <!-- 20261025-004 -->
 
-## Backend core/tool_caller/tools/…
+## Backend core/tool_caller/tools/workspace_tools…
 
 Backend `core/tool_caller/tools/workspace_tools` 已补齐为 11 个工具：`workspace_read` / `write` / `delete` / `exists` / `glob` / `rematch` / `list` / `info` / `mkdir` / `move` / `copy`（glob 与 rglob 已合并为 `workspace_glob` 的 `recursive` 参数；
 

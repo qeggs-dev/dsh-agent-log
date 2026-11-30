@@ -2,13 +2,13 @@
 
 ## 新项目 RPE（Role Play Engine），形态是 DSH 插件
 
-用户 2026-10-26 定下的三个前提：①进入方式是**「新建 Session 时打开 RPE 开关、让该 Session 进入 RolePlay 模式」**（明确没有选斜杠命令入口）；②**核心问题是「设计一套能根据场景主动把信息注入到 AI 的系统」**，即角色记忆与上下文注入，不是多角色并行；
+新项目 **RPE（Role Play Engine）**，形态是 DSH 插件。用户 2026-10-26 定下的三个前提：①进入方式是**「新建 Session 时打开 RPE 开关、让该 Session 进入 RolePlay 模式」**（明确没有选斜杠命令入口）；
 
-③交付定位是**「当作可公开的东西做」**（要 README、版本号、示例卡、边界说明）。项目目录、v0 范围、模式开关的具体形态均尚未确定
+②**核心问题是「设计一套能根据场景主动把信息注入到 AI 的系统」**，即角色记忆与上下文注入，不是多角色并行；③交付定位是**「当作可公开的东西做」**（要 README、版本号、示例卡、边界说明）。项目目录、v0 范围、模式开关的具体形态均尚未确定
 
 <!-- 20261026-002 -->
 
-## RPE 的一条运行版硬约束（cordis_inspect_qu…
+## RPE 的一条运行版硬约束（cordis_inspect_query 实测）…
 
 RPE 的一条运行版硬约束（`cordis_inspect_query` 实测）：`ctx.systemPrompt.context({ text })` 的 `AssembleContext` 只有 `{ scope?, signal? }`，**拿不到对话内容**；
 
@@ -18,7 +18,7 @@ RPE 的一条运行版硬约束（`cordis_inspect_query` 实测）：`ctx.system
 
 <!-- 20261026-003 -->
 
-## RPE 核对的四条运行版事实（0.2.1-rc.3，cordi…
+## RPE 核对的四条运行版事实（0.2.1-rc.3…
 
 RPE 核对的四条运行版事实（0.2.1-rc.3，`cordis_inspect_query` + 包 README 实测）：①**preset 是静态 entry list，没有「包含另一个 preset」的语法**（`plugins` 是字面数组；
 
@@ -34,9 +34,9 @@ RPE 核对的四条运行版事实（0.2.1-rc.3，`cordis_inspect_query` + 包 R
 
 <!-- 20261026-004 -->
 
-## 双预设 spike 结论（读 dsh-agent-preset-registry/lib/index.js 得出，未安装任何东西）
+## 双预设 spike 结论（读 dsh-agent-preset-registry/lib/…
 
-①一个 Agent 只绑一个 preset —— `join()` 用 `bindScopeParent(key, generation.key)` 给 agent 的 scope 设**唯一父 scope**，换 preset 走 `binding.parent.rebind(generation.key)`（覆盖，不是叠加）；
+**双预设 spike 结论（读 `dsh-agent-preset-registry/lib/index.js` 得出，未安装任何东西）**：①一个 Agent 只绑一个 preset —— `join()` 用 `bindScopeParent(key, generation.key)` 给 agent 的 scope 设**唯一父 scope**，换 preset 走 `binding.parent.rebind(generation.key)`（覆盖，不是叠加）；
 
 所以「RPE preset 之下再叠一个 preset」在运行时结构上不可能，只能**生成时合并**（把副预设的行并进 RPE preset 的 plugins 再声明；改副选项=重新生成+覆盖 preset 行，HMR 只对新会话生效，已在跑的会话保留旧 revision）。
 
@@ -46,17 +46,13 @@ RPE 核对的四条运行版事实（0.2.1-rc.3，`cordis_inspect_query` + 包 R
 
 <!-- 20261026-005 -->
 
-## RPE M0a/M0b 已交付并装机
+## RPE M0a/M0b 已交付并装机（〈项目目录〉/Deepseek_Har…
 
-（`〈工作区〉/rpe`，包 `@local/dsh-rpe` 0.1.0，desktop profile 的 bundle；preset 行 `preset-rpe` / `config.id: rpe` / 显示名「角色扮演」/ order 19）。
+**RPE M0a/M0b 已交付并装机**（`〈工作区〉/rpe`，包 `@local/dsh-rpe` 0.1.0，desktop profile 的 bundle；preset 行 `preset-rpe` / `config.id: rpe` / 显示名「角色扮演」/ order 19）。
 
-### M0a
+M0a：只含 RPE 行的 preset，用户已在新建会话的模式列表里确认「角色扮演」正常出现。
 
-只含 RPE 行的 preset，用户已在新建会话的模式列表里确认「角色扮演」正常出现。
-
-### M0b
-
-先试 `cordis:include` 内嵌**失败**（原因见 `id:20261026-006`），最终改为**生成时内联合并**——`tools/build-embedded.mjs` 从 `dsh-desktop-presets/generated.patch.yml` 的 `collab` 声明切出 19 行，直接写进 `cordis.patch.yml` 的 preset 声明（保留 `!!js` 与 block scalar 相对缩进）；
+M0b：先试 `cordis:include` 内嵌**失败**（原因见 `id:20261026-006`），最终改为**生成时内联合并**——`tools/build-embedded.mjs` 从 `dsh-desktop-presets/generated.patch.yml` 的 `collab` 声明切出 19 行，直接写进 `cordis.patch.yml` 的 preset 声明（保留 `!!js` 与 block scalar 相对缩进）；
 
 生成器规则用 11 项回归测试钉住（`node --test --test-isolation=none "tests/*.test.mjs"` 全过）。`index.js` 只提供只读工具 `rpe_status`，零 `@deepseek-ai/*` 依赖；
 
@@ -78,9 +74,7 @@ RPE 核对的四条运行版事实（0.2.1-rc.3，`cordis_inspect_query` + 包 R
 
 ②新增 `@local/dsh-rpe/doctor`（profile 层行，`preset.json` 的 `doctor: true` 生成），启动后 1.5s 把 `agentPresets.list()`（含每个预设的 `broken` 文本）写到 `rpe/doctor.json`——这是 Agent 侧唯一能看见「预设为什么坏」的通道，GUI 里坏预设很容易被误认为「没装」。
 
-### 实测
-
-修好后 `rpe` 无 `broken`。③用户 2026-10-26 追加两条行为要求，归 M3 客户端层：**强制开启 RPE 但未加载 RPE preset 时必须保险关闭**；**正常开启 RPE 的会话要在标题栏显示 RPE 图标**
+实测：修好后 `rpe` 无 `broken`。③用户 2026-10-26 追加两条行为要求，归 M3 客户端层：**强制开启 RPE 但未加载 RPE preset 时必须保险关闭**；**正常开启 RPE 的会话要在标题栏显示 RPE 图标**
 
 <!-- 20261026-013 -->
 
@@ -106,9 +100,7 @@ RPE 核对的四条运行版事实（0.2.1-rc.3，`cordis_inspect_query` + 包 R
 
 实测（demo 空间，3 条目，1024 维）：问「这条山路通到哪里」，三条 route **都只注入** `scene` + `lore:mountain-path`——本地 0.6121 / `cloud-same` 0.6099 / `cloud-big` 0.4941（同排序、不同绝对分 → `minScore` 必须按 route 标定，全局一个值会一边注噪一边什么都不注）；
 
-### 索引复用实测
-
-第二次运行「新嵌入 0 条，复用 3 条」，且同款 0.6B 的云端与本地分差仅 0.002。
+索引复用实测：第二次运行「新嵌入 0 条，复用 3 条」，且同款 0.6B 的云端与本地分差仅 0.002。
 
 ### 过程中发现并修正一个真设计错误
 
@@ -118,9 +110,11 @@ RPE 核对的四条运行版事实（0.2.1-rc.3，`cordis_inspect_query` + 包 R
 
 <!-- 20261026-020 -->
 
-## 界面端口镜像补了常驻开关
+## 界面端口镜像补了常驻开关（同一插件）…
 
-（同一插件）：侧边栏底部 `sidebar.footer.action`（id `ui-port-mirror`，order 10，和 Settings 同一行；`wide=false` 时渲染 32px 圆点按钮）随时开关，不必进设置页；关方向仍是两步确认（首点「确认关闭？」6 秒可撤销），开方向单击。
+### 界面端口镜像补了常驻开关
+
+同一插件：侧边栏底部 `sidebar.footer.action`（id `ui-port-mirror`，order 10，和 Settings 同一行；`wide=false` 时渲染 32px 圆点按钮）随时开关，不必进设置页；关方向仍是两步确认（首点「确认关闭？」6 秒可撤销），开方向单击。
 
 它每 15 秒回读 `/ui-port-mirror/state`，所以设置页里改过的状态不会失真；停止时若这条请求本身走镜像，会等 700ms 回读状态再定论。
 

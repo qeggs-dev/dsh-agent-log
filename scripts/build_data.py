@@ -32,7 +32,7 @@ import sqlite3
 import sys
 
 SCHEMA_VERSION = 4
-GENERATOR = "build_data.py 3.2.0"
+GENERATOR = "build_data.py 3.4.0"
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 DATA_DIR = ROOT / "data"
 ROOT_INDEX = ROOT / "index.json"
@@ -84,6 +84,35 @@ def _strip_lead(text: str) -> str:
 def clean_title(title: str) -> str:
     """标题是纯文本：去掉 ** 与反引号，避免截断后留下半截标记。"""
     return title.replace("**", "").replace("`", "").strip().rstrip("。；，、：:. ")
+
+
+def strip_title_prefix(content: str, title: str) -> str:
+    """正文若以标题开头就去掉它——只在**完全匹配**时动手，不反向解析。"""
+    text = (content or "").strip()
+    title = (title or "").strip()
+    if not text or not title:
+        return text
+
+    marker = f"**{title}**"
+    if text.startswith(marker):
+        rest = text[len(marker):].lstrip("：:。；、 \n")
+        if rest:
+            return rest
+
+    m = re.match(r"^(?P<label>[^：:\n]{1,48})[：:]", title)
+    if m:
+        label = m.group("label").strip()
+        if text.startswith(label + "："):
+            rest = text[len(label) + 1:].lstrip("：: \n")
+            if rest:
+                return rest
+
+    if text.startswith(title):
+        rest = text[len(title):].lstrip("：:。；、 \n")
+        if rest:
+            return rest
+
+    return text
 
 
 def split_title(content: str) -> tuple[str, str]:
@@ -149,13 +178,13 @@ def top_keywords(tags: list[str], limit: int = 6) -> list[str]:
 LABEL_RE = re.compile(
     r"^\*\*(?P<label>[^*\n]{2,18})\*\*\s*(?:（(?P<note>[^）]{0,40})）)?\s*[：:]\s*"
 )
-PLAIN_LABEL_RE = re.compile(r"^(?P<label>[A-Za-z\u4e00-\u9fff][A-Za-z0-9\u4e00-\u9fff_-]{1,7})[：:]\s*")
+
 BAD_LABEL_CHARS = "/\\.…*（）()`"
 
 
 def take_label(sentence: str) -> tuple[str | None, str]:
     """句首的 `**小标题**：` 或 `短标签：` → (标签, 正文)；不像标签就返回 (None, 原句)。"""
-    for rx in (LABEL_RE, PLAIN_LABEL_RE):
+    for rx in (LABEL_RE,):
         m = rx.match(sentence)
         if not m:
             continue
@@ -347,7 +376,7 @@ def fetch_rows(db_path: str, ids: list[str] | None = None) -> list[dict]:
         if ids:
             # 试跑 / 预览：显式给 id，绕开白名单（仍要求条目 active）
             sql = """
-                SELECT e.id, e.date, e.section_key, e.group_label, e.content, e.sort_order
+                SELECT e.id, e.title, e.date, e.section_key, e.group_label, e.content, e.sort_order
                   FROM entries e
                  WHERE e.status = 'active' AND e.id IN ({ph})
                  ORDER BY e.sort_order
@@ -355,7 +384,7 @@ def fetch_rows(db_path: str, ids: list[str] | None = None) -> list[dict]:
             rows = [dict(r) for r in con.execute(sql, ids)]
         else:
             sql = """
-                SELECT e.id, e.date, e.section_key, e.group_label, e.content, e.sort_order
+                SELECT e.id, e.title, e.date, e.section_key, e.group_label, e.content, e.sort_order
                   FROM entries e
                   JOIN entry_public p ON p.entry_id = e.id
                  WHERE e.status = 'active'
@@ -414,8 +443,22 @@ def build_day(date: str, sections: dict[str, list[dict]], attachments_root: path
                 copies.append((src, dst))
                 item["images"].append((att["description"] or "配图", filename))
 
-            item["title"], item["body"] = split_title(sanitize(item["content"]))
-            items_meta.append({"id": item["id"], "title": item["title"], "project": name})
+            # 标题是数据字段（entries.title）；只有历史条目缺 title 时才回落派生
+            raw = item["content"]
+            stored = (item.get("title") or "").strip()
+            if stored:
+                item["title"] = clean_title(sanitize(stored))
+                item["body"] = sanitize(strip_title_prefix(raw, stored))
+                derived = False
+            else:
+                legacy_title, legacy_body = split_title(raw)
+                item["title"] = clean_title(sanitize(legacy_title))
+                item["body"] = sanitize(legacy_body)
+                derived = True
+            meta = {"id": item["id"], "title": item["title"], "project": name}
+            if derived:
+                meta["derived"] = True
+            items_meta.append(meta)
 
         tags = [t for i in items for t in i["tags"]]
         projects.append({
@@ -593,7 +636,9 @@ def rebuild_search_index(now: str) -> dict:
 
 def cmd_check(db_path: str) -> int:
     problems = 0
-    expected = {r["id"]: r["date"] for r in fetch_rows(db_path)}
+    rows = fetch_rows(db_path)
+    expected = {r["id"]: r["date"] for r in rows}
+    untitled = [r["id"] for r in rows if not (r.get("title") or "").strip()]
     seen: set[str] = set()
 
     for child in sorted(DATA_DIR.glob("*/index.json")):
@@ -626,6 +671,13 @@ def cmd_check(db_path: str) -> int:
     for entry_id in sorted(set(expected) - seen):
         print(f"! {entry_id} 在白名单里，但没有出现在任何索引")
         problems += 1
+
+    if untitled:
+        print(f"! 缺 title 的条目 {len(untitled)} 条（生成时回落到派生标题，建议补上）：")
+        for entry_id in untitled[:10]:
+            print(f"    {entry_id}")
+        if len(untitled) > 10:
+            print(f"    …另有 {len(untitled) - 10} 条")
 
     print(f"check: {len(seen)} 条被索引，{problems} 个问题")
     return 0 if problems == 0 else 2
@@ -729,6 +781,12 @@ def self_test() -> int:
     assert sanitize(r"奇怪的位置 E:\somewhere\x") == "奇怪的位置 〈本机路径〉"
     assert sanitize("C:/Windows/System32/OpenSSH/ssh.exe") == "〈系统目录〉/System32/OpenSSH/ssh.exe"
     assert sanitize("https://github.com/qeggs-dev/devlog") == "https://github.com/qeggs-dev/devlog"
+
+    # 标题来自数据字段：正文只在以标题开头时去掉那一段
+    assert strip_title_prefix("**标题**：正文", "标题") == "正文"
+    assert strip_title_prefix("标题：正文", "标题") == "正文"
+    assert strip_title_prefix("待办：第一句。第二句。", "待办：第一句") == "第一句。第二句。"
+    assert strip_title_prefix("正文与标题无关", "标题") == "正文与标题无关"
 
     print("self-test ok")
     return 0

@@ -1,12 +1,10 @@
 <!-- 20261121-005 -->
 
-## 新增并安装 @local/subagent-access（…
+## 新增并安装 @local/subagent-access（dsh_plugins/suba…
 
 新增并安装 `@local/subagent-access`（`dsh_plugins/subagent-access/`，desktop profile 已 link 并在 bundles 里选中）。模型面向文本按 R-006 用英文，审批/notice 卡片用中文。
 
-### 三个能力
-
-①`subagent_access(target, level, description, keep_access)`：修改一个子代理的沙箱权限位，先经用户审批（displayReason zh/en 卡片），只往那个子代理自己的会话日志追加一条 `sandbox/mode`，不改它的 approval 策略（仍为 never）；
+三个能力：①`subagent_access(target, level, description, keep_access)`：修改一个子代理的沙箱权限位，先经用户审批（displayReason zh/en 卡片），只往那个子代理自己的会话日志追加一条 `sandbox/mode`，不改它的 approval 策略（仍为 never）；
 
 默认 `keep_access=false` → 它下一段工作结束（`running→idle` 的第一次）自动恢复原级别，当前空闲不算；自动恢复只在本进程内有效，DSH 重启后不补做；连续临时授权沿用第一次的基线，且不覆盖更新的改动。
 

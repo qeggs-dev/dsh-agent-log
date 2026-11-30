@@ -4,11 +4,7 @@
 
 不是真的停了——`POST /ui-port-mirror/ticket` 只返回 `{ticket, expiresAt}`，而设置页的 `postSettings` 把响应**整体当成 state**（`setState(payload)`），于是 `enabled/listening` 变成 undefined，UI 翻成停止态；
 
-实际监听器好好的（`/state` 仍 `enabled:true, listening:true`）。
-
-### 修法两处
-
-①host 的 ticket 路由返回 `{ ...describe(runtime), ticket, expiresAt }`（state 字段在前）；
+实际监听器好好的（`/state` 仍 `enabled:true, listening:true`）。修法两处：①host 的 ticket 路由返回 `{ ...describe(runtime), ticket, expiresAt }`（state 字段在前）；
 
 ②client 的 `postSettings` 只在该 payload `looksLikeState()` 时才 `setState`，之后无论成败都再 `fetchState()` 一次兜底。
 
@@ -18,9 +14,9 @@
 
 <!-- 20261110-010 -->
 
-## 壳的脱敏活跃度上报 + 空闲关会话
+## 壳的脱敏活跃度上报 + 空闲关会话（用户要求「监听操作频次、仅上报已按下…
 
-（用户要求「监听操作频次、仅上报已按下；关会话前问壳有没有正在点的操作；一直有非控制帧流量就不关」）：实现走 **SSE 反向下行 + POST 上行**（不引入 WS 帧层）。
+**壳的脱敏活跃度上报 + 空闲关会话**（用户要求「监听操作频次、仅上报已按下；关会话前问壳有没有正在点的操作；一直有非控制帧流量就不关」）：实现走 **SSE 反向下行 + POST 上行**（不引入 WS 帧层）。
 
 局域网页面由 `rewriteHtml` 注入 `/__mirror/assets/presence.js`，它只统计 `pointerdown/keydown/touchstart` 的**次数**（每 5 秒 POST `{count}`，无任何键值/坐标/文本），收到 `{type:'probe',id}` 只回 `{probe:id,pressed:boolean}`（最近 1.5 秒有没有按）。
 
@@ -42,11 +38,7 @@ presence 的 GET(SSE) 与 POST 都用 `gate.peekSession()`（校验 cookie 但�
 
 ②`vendor/presence.js` 重写：会话被关或 SSE 连续 8 秒连不回来时，往 `document.body` 插一层 `position:fixed` 遮罩（`rgba(12,14,17,.62)` + `backdrop-filter:grayscale(.85) blur(1.5px)`），中间卡片显示「连接已断开」+ 具体原因（idle/revoked/restarted/disabled 映射成中文）+「重新扫码」（`location.replace('/')`）；
 
-`onopen` 时若没被判定结束就自动收起遮罩。
-
-### 实测
-
-`verify-invalidate.mjs` → 解锁后拿到 app 页（43845 B），`enabled:false` 再 `true` 后同一 cookie 变 shell、pair-link 票据已轮换、重新扫码又能进；
+`onopen` 时若没被判定结束就自动收起遮罩。实测：`verify-invalidate.mjs` → 解锁后拿到 app 页（43845 B），`enabled:false` 再 `true` 后同一 cookie 变 shell、pair-link 票据已轮换、重新扫码又能进；
 
 `verify-veil.mjs` → 资产含「连接已断开/重新扫码/grayscale」与四种 reason，开 SSE 后点「让所有设备失效」，**4 ms** 内收到 `{type:'closed',reason:'revoked'}`。
 
@@ -90,6 +82,4 @@ presence 的 GET(SSE) 与 POST 都用 `gate.peekSession()`（校验 cookie 但�
 
 ④本机无 Explorer，计划任务 `/RL LIMITED /IT` 能起 Medium 进程但任务实例结束会回收进程树。macOS/Linux 只实现未实跑（osascript/pkexec + uid/gid + chown 清理）。
 
-### 测试
-
-quick-restart 29 项 + sys-access 11 项全过。
+测试：quick-restart 29 项 + sys-access 11 项全过。

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 4,
-  "generator": "build_data.py 3.2.0",
+  "generator": "build_data.py 3.4.0",
   "date": "2026-11-19",
   "weekday": "周四",
   "entries": 6,
@@ -8,12 +8,12 @@
   "items": [
     {
       "id": "20261119-001",
-      "title": "建立插件 dsh_plugins/official-proto…",
+      "title": "建立插件 dsh_plugins/official-protocol-switch（@loc…",
       "project": "DSH 插件：官方协议切换（official-protocol-switch）"
     },
     {
       "id": "20261119-003",
-      "title": "2026-11-19 用户口述的受众反馈",
+      "title": "2026-11-19 用户口述的受众反馈：Aurora Chat 在身边的人里也传不开…",
       "project": "Aurora Chat"
     },
     {
@@ -23,17 +23,17 @@
     },
     {
       "id": "20261119-005",
-      "title": "新增 DSH Host 插件「正则路径筛选」dsh-reg…",
+      "title": "新增 DSH Host 插件「正则路径筛选」dsh-regex-paths（2026-1…",
       "project": "DSH 插件：正则路径筛选（dsh-regex-paths）"
     },
     {
       "id": "20261119-006",
-      "title": "trash 增加 path_pattern（正则批量删除）与 dry_run（预演）",
+      "title": "trash 增加 path_pattern（正则批量删除…",
       "project": "DSH 插件：回收站删除（take-out-trash）"
     },
     {
       "id": "20261119-007",
-      "title": "trash 再加 base_path：模式只扫该目录，默认会话工作区；base_path 不在工作区时要审批",
+      "title": "trash 再加 base_path：模式只扫该目录，默认会话工作区…",
       "project": "DSH 插件：回收站删除（take-out-trash）"
     }
   ],

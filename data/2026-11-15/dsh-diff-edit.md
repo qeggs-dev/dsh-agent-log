@@ -2,7 +2,7 @@
 
 ## 新插件 diff-edit（工具 diff_edit）
 
-2026-11-15 按用户要求新增，功能是**用统一 diff 改一个文本文件**，diff 引擎用 **jsdiff**（npm 包名 `diff`）。
+**新插件 diff-edit（工具 `diff_edit`）**：2026-11-15 按用户要求新增，功能是**用统一 diff 改一个文本文件**，diff 引擎用 **jsdiff**（npm 包名 `diff`）。
 
 代码在 `dsh_plugins/diff-edit/`（独立 git 仓库，初始提交 `1593ecc`，10 个文件），已 `plugin_manager install_bundle` 装进 desktop profile（`link:` 符号链接），返回 `application: applied`，`diff_edit` 已进工具表并实跑通过。
 

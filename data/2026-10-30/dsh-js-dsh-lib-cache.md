@@ -1,8 +1,8 @@
 <!-- 20261030-001 -->
 
-## 新插件「JS 库缓存」
+## 新插件「JS 库缓存」（〈项目目录〉/Deepseek_Harness_Wo…
 
-（`〈工作区〉/dsh-lib-cache`，包 `@local/dsh-lib-cache` v0.1.0，desktop profile bundle，entry `include:lib-cache`，`application: applied`、`fiberPhase: active`）：用户三次收窄后的最终形态——**不注册工具、不做 UI，只提供插件接口**，语义是「**传入 url 和 id，返回可直接 import 的库文件**」。
+**新插件「JS 库缓存」**（`〈工作区〉/dsh-lib-cache`，包 `@local/dsh-lib-cache` v0.1.0，desktop profile bundle，entry `include:lib-cache`，`application: applied`、`fiberPhase: active`）：用户三次收窄后的最终形态——**不注册工具、不做 UI，只提供插件接口**，语义是「**传入 url 和 id，返回可直接 import 的库文件**」。
 
 Host 服务 `libCache`：`fetch(url, id, {version})` 下载并缓存、返回 `{id, version, file, bytes, sha256, contentType, source, etag, path, route, url}`；
 
@@ -36,9 +36,9 @@ Client 半的真实加载——新增 `dsh.client` 声明要重载一次 App 才
 
 <!-- 20261030-002 -->
 
-## 新插件「Mermaid 渲染」
+## 新插件「Mermaid 渲染」（〈项目目录〉/Deepseek_Harnes…
 
-（`〈工作区〉/dsh-mermaid`，包 `@local/dsh-mermaid` v0.1.0，desktop profile bundle，行 id `mermaid`）：Host 半把 mermaid **12.2.0** 的浏览器构建 `dist/mermaid.min.js`（**5,494,801 B**，sha256 `a8a6a6f8…`，单文件、末尾 `globalThis["mermaid"]=…`，无相对 import）预下载进 dsh-lib-cache（id `mermaid`），再注册 `POST /mermaid/report` 与 `GET /mermaid/state`；
+**新插件「Mermaid 渲染」**（`〈工作区〉/dsh-mermaid`，包 `@local/dsh-mermaid` v0.1.0，desktop profile bundle，行 id `mermaid`）：Host 半把 mermaid **12.2.0** 的浏览器构建 `dist/mermaid.min.js`（**5,494,801 B**，sha256 `a8a6a6f8…`，单文件、末尾 `globalThis["mermaid"]=…`，无相对 import）预下载进 dsh-lib-cache（id `mermaid`），再注册 `POST /mermaid/report` 与 `GET /mermaid/state`；
 
 Client 半用 `ctx.get('libCache').script('mermaid')` 载入后渲染图表。
 
@@ -58,24 +58,18 @@ Client 半用 `ctx.get('libCache').script('mermaid')` 载入后渲染图表。
 
 <!-- 20261030-007 -->
 
-## dsh-mermaid 已加缩放/平移
+## dsh-mermaid 已加缩放/平移（替代 006 的待办）…
 
-（替代 006 的待办）：图区上方有 `−` / 百分比 / `+` 三个控件，百分比按钮＝恢复适应宽度。
+**dsh-mermaid 已加缩放/平移**（替代 006 的待办）：图区上方有 `−` / 百分比 / `+` 三个控件，百分比按钮＝恢复适应宽度。
 
 **实现不用 `transform: scale()`**，而是从 `svg.viewBox.baseVal` 取自然宽度，按视口宽度算 `min(自然宽, 可用宽) × zoom` 写成**显式像素宽度**（同时 `removeAttribute('width'/'height')`、`style.maxWidth='none'`，因为 mermaid 会写 `width="100%"` 与内联 `max-width`），溢出交给 viewport 的原生滚动条 ⇒ 图保持矢量、不糊。
 
 范围 40%–400%，`+`/`−` 步进 1.25×、**滚轮直接缩放 1.12×（Ctrl+滚轮更细 1.08×）**——用户 2026-10-30 明确选定「悬停即滚轮缩放」，代价是图区上不再滚页面、要滚页面得把指针移出图区；放大后指针拖动改 `scrollLeft/scrollTop`，双击或点百分比复位；
 
-高度超 620px 时 viewport 内滚动。**缩放按源码哈希存 `state.zoom`**，主题切换 / Chat 行卸载重挂后保持。
-
-### 细节
-
-`canvas` 用 `width:max-content + min-width:100% + flex 居中` 让小于容器宽度时居中；
+高度超 620px 时 viewport 内滚动。**缩放按源码哈希存 `state.zoom`**，主题切换 / Chat 行卸载重挂后保持。细节：`canvas` 用 `width:max-content + min-width:100% + flex 居中` 让小于容器宽度时居中；
 
 尺寸重算走 `state.appliers`（每张图一条 `{viewport, apply, observer}`，`ResizeObserver` + 窗口 resize + `requestAnimationFrame` 各一次），`scan()` 里 `sweepAppliers()` 清掉已卸载行的条目、`cleanup()` 里统一 disconnect。
 
-### 验收
-
-`node --check` 通过；重启后 `report.json` 为 `rendered:1 / surfaces:1 / lastError:null`（`mountDiagram` 抛错会走 `fail()` 写 lastError，为 null 即说明工具条与 viewport 建起来了）；
+验收：`node --check` 通过；重启后 `report.json` 为 `rendered:1 / surfaces:1 / lastError:null`（`mountDiagram` 抛错会走 `fail()` 写 lastError，为 null 即说明工具条与 viewport 建起来了）；
 
 滚轮/拖动的手感仍需人眼确认。

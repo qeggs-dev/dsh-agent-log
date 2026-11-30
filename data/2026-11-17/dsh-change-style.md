@@ -1,6 +1,6 @@
 <!-- 20261117-004 -->
 
-## change-style 插件（2026-11-17，〈工…
+## change-style 插件（2026-11-17…
 
 **change-style 插件（2026-11-17，`〈工作区〉/dsh_plugins/change-style`，包 `@local/dsh-change-style` v1.0.0，desktop profile 行 id `change-style`）**：Host-only，只注册工具 `change_style`。
 
@@ -18,9 +18,7 @@ rejected 时用 `approval.overrideOf(session)` 区分「用户点拒绝」与「
 
 无客户端 UI / 设置页，只在插件列表一行（locale en/zh + 自绘 icon.svg）。测试 `node tests/change-style.test.mjs` 13 项全绿。
 
-### 实机
-
-`change_style({description})` 返回 `Current appearance style: follow system`；`{}` 报 description 必填；带 style 的子代理调用被策略拒绝即证明审批门生效。
+实机：`change_style({description})` 返回 `Current appearance style: follow system`；`{}` 报 description 必填；带 style 的子代理调用被策略拒绝即证明审批门生效。
 
 ### HMR 经验
 

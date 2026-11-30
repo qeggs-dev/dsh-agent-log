@@ -1,8 +1,8 @@
 <!-- 20261026-008 -->
 
-## 子代理接缝的权限机制（本次读 0.2.1-rc.3 的 dsh-subagent/lib/index.js 实测得出，做同类插件必须知道）
+## 子代理接缝的权限机制（本次读 0.2.1-rc.3 的 dsh-subagent/lib/…
 
-①manager 在「未发布的创建窗口」里调 `captureDelegatedPolicyOverrides(parent)` → `appendDelegatedPolicyOverrides(childSession)`，写入 `sandbox/mode`（只取父会话的**显式 override**，不取部署默认）+ `approval/policy: never` + 视情况 `permission/preset`，事件都带 `source: 'delegation'`；
+**子代理接缝的权限机制（本次读 0.2.1-rc.3 的 `dsh-subagent/lib/index.js` 实测得出，做同类插件必须知道）**：①manager 在「未发布的创建窗口」里调 `captureDelegatedPolicyOverrides(parent)` → `appendDelegatedPolicyOverrides(childSession)`，写入 `sandbox/mode`（只取父会话的**显式 override**，不取部署默认）+ `approval/policy: never` + 视情况 `permission/preset`，事件都带 `source: 'delegation'`；
 
 **这些事件在 provider 返回的 seed 之后追加**（源码注释明说 "fresh policy wins stale seed state"），所以**用 `prepareContinuable` 的 seed 无法把子会话改得比父会话更窄**——第一次实现就是这样被覆盖的（子会话日志里 seed 的 read-only 后面紧跟 delegation 的 danger-full-access）。
 

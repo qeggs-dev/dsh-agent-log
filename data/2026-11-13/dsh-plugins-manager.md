@@ -1,6 +1,6 @@
 <!-- 20261113-004 -->
 
-## 新增桌面插件 @local/dsh-plugins-man…
+## 新增桌面插件 @local/dsh-plugins-manager（插件批量管理…
 
 新增桌面插件 **`@local/dsh-plugins-manager`（插件批量管理）**（源目录 `〈工作区〉/plugins-manager`，bundle 行 id `plugins-manager`，desktop profile，`install_bundle` 返回 `application: applied`、warnings 空）。
 
@@ -16,9 +16,7 @@ Host 提供 `/plugins-manager/state|export|delete|enable|import|import-path` 六
 
 manifest 的 `profilePatch` 是从 profile `cordis.patch.yml` 里按 rowId/moduleName 文本摘出的配置块（只作提示，不自动重放）。
 
-### 包目录解析顺序
-
-依赖 spec 的 `link:`/`file:` → profile `node_modules/<name>` → profile manifest 解析；跳过 node_modules/.git 等与符号链接。
+包目录解析顺序：依赖 spec 的 `link:`/`file:` → profile `node_modules/<name>` → profile manifest 解析；跳过 node_modules/.git 等与符号链接。
 
 ### 导入
 
