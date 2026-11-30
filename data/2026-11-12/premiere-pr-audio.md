@@ -1,6 +1,6 @@
 <!-- 20261112-021 -->
 
-## Pr 2020 的 VST3 宿主会拒绝用 juce::AudioProcessorValueTreeState（APVTS）构建参数的插件
+## Pr 2020 的 VST3 宿主拒绝 APVTS 构建参数
 
 ，而且不给任何错误提示——插件管理器里只显示「工作不正常」，同时把 DLL 路径写进 `%APPDATA%\Adobe\Premiere Pro\14.0\DynamicAudioPlugInBlacklist.xml`。
 

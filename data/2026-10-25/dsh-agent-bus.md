@@ -1,6 +1,6 @@
 <!-- 20261025-001 -->
 
-## 工作区新增本地插件 Agent Bus（〈工作区〉/d…
+## 工作区新增本地插件 Agent Bus
 
 工作区新增本地插件 **Agent Bus**（`〈工作区〉/dsh-agent-bus`，包名 `@local/dsh-agent-bus` v1.0.0；
 

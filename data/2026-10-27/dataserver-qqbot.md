@@ -12,7 +12,7 @@ API 文档在 `docs/api_table/workspace_api/`（12 个端点页 + index），并
 
 <!-- 20261027-002 -->
 
-## DataServer 新增 POST /operations/…
+## DataServer 新增 /operations 文件操作接口
 
 DataServer 新增 `POST /operations/mkdir/{path}`（自动补齐父目录）、`move`（只移动索引节点，文件 ID/payload 不变，同父目录换名即重命名）、`copy`（递归克隆并为每个文件分配新 UUID、复制 payload）；
 

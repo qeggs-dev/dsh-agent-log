@@ -33,7 +33,7 @@
     },
     {
       "id": "20261119-007",
-      "title": "trash 再加 base_path：模式只扫该目录，默认会话工作区；base_path 不在工作区时要审批",
+      "title": "trash 新增 base_path 参数（限定扫描目录）",
       "project": "DSH 插件：回收站删除（take-out-trash）"
     }
   ],

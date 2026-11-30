@@ -63,7 +63,7 @@
     },
     {
       "id": "20260918-024",
-      "title": "VES 的 net 环境位于 〈工作区〉/envs/net/.…",
+      "title": "VES 的 net 环境位于 envs/net/.venv",
       "project": "net 环境与操作手台"
     },
     {
@@ -88,7 +88,7 @@
     },
     {
       "id": "20260918-029",
-      "title": "关键约束：workspace-write 沙箱下建环境与装包必失败…",
+      "title": "关键约束：workspace-write 沙箱下建环境与装包必失败",
       "project": "net 环境与操作手台"
     },
     {

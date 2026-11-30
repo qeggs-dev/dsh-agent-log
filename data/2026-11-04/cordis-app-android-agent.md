@@ -1,6 +1,6 @@
 <!-- 20261104-001 -->
 
-## 新增项目 Cordis 宿主 App（暂定目录 〈工作…
+## 新增项目 Cordis 宿主 App
 
 新增项目 **Cordis 宿主 App**（暂定目录 `〈工作区〉/cordis-host/`）：目标是在**一个 Android App 内同时跑三样东西**——Cordis 运行时、终端、Harness 式的自修改 Agent。
 
@@ -38,7 +38,7 @@ M0 解析器+MVP → 难题速验（pty 真交互 / 禁 `!!js` / 坏重载回滚
 
 <!-- 20261104-003 -->
 
-## Cordis 宿主 App MVP 已交付并全绿（〈工…
+## Cordis 宿主 App MVP 已交付并全绿
 
 Cordis 宿主 App **MVP 已交付并全绿**（`〈工作区〉/cordis-host/`，依赖只有 `cordis@4.0.0-rc.12` + `yaml@2.9.1`，21 项 `node --test --test-isolation=none "test/*.test.ts"` 全过，约 1.0s）。
 

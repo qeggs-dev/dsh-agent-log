@@ -172,3 +172,4 @@ tests/markdown.test.mjs    渲染器测试
   `content` 是原稿、不参与渲染。缺 `title` / `body` 的条目才回落派生，并在 `items[]` 里标 `derived: true`。
 * `projects[].sections` 记录该 md 的 `###` 分节数，`--check` 用它检测「分节骤降」；同时提示
   「正文以标题开头」的重复块（历史遗留，补 title 即可消除）。
+  其中「正文以标题开头」是**单句条目**的已知形态：整条只有一句、标题是它的截断摘要，ody 必然包含这句——--check 只报 warning，不算问题、不要清零。

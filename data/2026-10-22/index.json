@@ -8,7 +8,7 @@
   "items": [
     {
       "id": "20261022-002",
-      "title": "新增项目 Requester 于 〈工作区〉/requ…",
+      "title": "新增项目 Requester",
       "project": "Requester（HTTP 编排客户端）"
     },
     {
@@ -38,7 +38,7 @@
     },
     {
       "id": "20261022-009",
-      "title": "用户对「单独的页面 + 2/3 屏幕」的原意是：Cookie 管理是主窗口内的整块切页、而 2/3 指的是主窗口尺寸",
+      "title": "Cookie 管理是主窗口内的整块切页，2/3 指窗口尺寸",
       "project": "Requester（HTTP 编排客户端）"
     },
     {

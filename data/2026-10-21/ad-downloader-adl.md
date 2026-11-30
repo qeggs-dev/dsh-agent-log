@@ -1,6 +1,6 @@
 <!-- 20261021-001 -->
 
-## 新增项目 AD Downloader 于 〈工作区〉/…
+## 新增项目 AD Downloader
 
 新增项目 **AD Downloader** 于 `〈工作区〉/adl/`（TS + Electron 44 + esbuild，UI 无框架）：多资源分片并发下载器，任务包为 ADv1 JSON。
 

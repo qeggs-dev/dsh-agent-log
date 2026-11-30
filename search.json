@@ -1,7 +1,7 @@
 {
   "schemaVersion": 4,
   "generator": "build_data.py 3.4.0",
-  "updated": "2026-12-01T02:13:55+08:00",
+  "updated": "2026-12-01T02:19:36+08:00",
   "count": 376,
   "entries": [
     {
@@ -542,7 +542,7 @@
       "d": "2026-11-26",
       "i": "20261126-003",
       "p": "DSH 插件：差异编辑（diff-edit）",
-      "t": "diff-edit 0.2.0：新增 patch_diff 工具与 diffEdit 服务（2026-11-26）",
+      "t": "diff-edit 0.2.0：新增 patch_diff 与 diffEdit 服务",
       "k": [
         "diff-edit",
         "diffEdit",
@@ -871,7 +871,7 @@
       "d": "2026-11-24",
       "i": "20261124-002",
       "p": "DSH 插件：常规插件设置（dsh-general-plugins）",
-      "t": "2026-11-24 新增并安装 DSH 插件 @local/…",
+      "t": "新增并安装 DSH 插件 dsh-general-plugins",
       "k": [
         "dsh-general-plugins",
         "generalplugins",
@@ -1561,7 +1561,7 @@
       "d": "2026-11-19",
       "i": "20261119-007",
       "p": "DSH 插件：回收站删除（take-out-trash）",
-      "t": "trash 再加 base_path：模式只扫该目录，默认会话工作区；base_path 不在工作区时要审批",
+      "t": "trash 新增 base_path 参数（限定扫描目录）",
       "k": [
         "dsh-plugin",
         "path_pattern",
@@ -1755,7 +1755,7 @@
       "d": "2026-11-17",
       "i": "20261117-004",
       "p": "DSH 插件：外观样式（change-style）",
-      "t": "change-style 插件（2026-11-17，〈工…",
+      "t": "change-style 插件（2026-11-17）",
       "k": [
         "approval",
         "change-style",
@@ -1770,7 +1770,7 @@
       "d": "2026-11-17",
       "i": "20261117-005",
       "p": "DSH 插件：通知卡片（notice）",
-      "t": "通知卡片插件 notice（2026-11-17，〈工作区〉/…",
+      "t": "通知卡片插件 notice（2026-11-17）",
       "k": [
         "dsh-plugin",
         "notice",
@@ -2616,7 +2616,7 @@
       "d": "2026-11-12",
       "i": "20261112-021",
       "p": "Premiere 音频工具（pr-audio）",
-      "t": "Pr 2020 的 VST3 宿主会拒绝用 juce::AudioProcessorValueTreeState（APVTS）构建参数的插件",
+      "t": "Pr 2020 的 VST3 宿主拒绝 APVTS 构建参数",
       "k": [
         "pr-audio",
         "premiere",
@@ -2943,7 +2943,7 @@
       "d": "2026-11-04",
       "i": "20261104-001",
       "p": "Cordis 宿主 App（Android 端 agent 运行时）",
-      "t": "新增项目 Cordis 宿主 App（暂定目录 〈工作…",
+      "t": "新增项目 Cordis 宿主 App",
       "k": [
         "android",
         "cordis",
@@ -2958,7 +2958,7 @@
       "d": "2026-11-04",
       "i": "20261104-003",
       "p": "Cordis 宿主 App（Android 端 agent 运行时）",
-      "t": "Cordis 宿主 App MVP 已交付并全绿（〈工…",
+      "t": "Cordis 宿主 App MVP 已交付并全绿",
       "k": [
         "android",
         "cordis",
@@ -3062,7 +3062,7 @@
       "d": "2026-11-02",
       "i": "20261102-001",
       "p": "dlcore（Go 多来源分片下载内核）",
-      "t": "新增项目 dlcore 于 〈工作区〉/dlcore/…",
+      "t": "新增项目 dlcore",
       "k": [
         "active",
         "adv1",
@@ -3196,7 +3196,7 @@
       "d": "2026-10-31",
       "i": "20261031-002",
       "p": "DataServer（QQBot 静态数据服务）",
-      "t": "Backend core/tool_caller/tools/…",
+      "t": "Backend realspace_tools 提供 22 个工具",
       "k": [
         "append",
         "dataserver",
@@ -3331,7 +3331,7 @@
       "d": "2026-10-27",
       "i": "20261027-002",
       "p": "DataServer（QQBot 静态数据服务）",
-      "t": "DataServer 新增 POST /operations/…",
+      "t": "DataServer 新增 /operations 文件操作接口",
       "k": [
         "dataserver",
         "workspace",
@@ -3600,7 +3600,7 @@
       "d": "2026-10-25",
       "i": "20261025-004",
       "p": "DataServer（QQBot 静态数据服务）",
-      "t": "Backend core/tool_caller/tools/…",
+      "t": "Backend workspace_tools 补齐为 11 个工具",
       "k": [
         "dataserver",
         "list",
@@ -3615,7 +3615,7 @@
       "d": "2026-10-25",
       "i": "20261025-001",
       "p": "dsh-agent-bus",
-      "t": "工作区新增本地插件 Agent Bus（〈工作区〉/d…",
+      "t": "工作区新增本地插件 Agent Bus",
       "k": [
         "dsh-agent-bus",
         "agent",
@@ -3794,7 +3794,7 @@
       "d": "2026-10-22",
       "i": "20261022-002",
       "p": "Requester（HTTP 编排客户端）",
-      "t": "新增项目 Requester 于 〈工作区〉/requ…",
+      "t": "新增项目 Requester",
       "k": [
         "requester",
         "cookie",
@@ -3884,7 +3884,7 @@
       "d": "2026-10-22",
       "i": "20261022-009",
       "p": "Requester（HTTP 编排客户端）",
-      "t": "用户对「单独的页面 + 2/3 屏幕」的原意是：Cookie 管理是主窗口内的整块切页、而 2/3 指的是主窗口尺寸",
+      "t": "Cookie 管理是主窗口内的整块切页，2/3 指窗口尺寸",
       "k": [
         "requester",
         "cookie",
@@ -4019,7 +4019,7 @@
       "d": "2026-10-21",
       "i": "20261021-001",
       "p": "AD Downloader（adl）",
-      "t": "新增项目 AD Downloader 于 〈工作区〉/…",
+      "t": "新增项目 AD Downloader",
       "k": [
         "downloader",
         "electron",
@@ -4813,7 +4813,7 @@
       "d": "2026-10-18",
       "i": "20261018-001",
       "p": "DataServer（QQBot 静态数据服务）",
-      "t": "DataServer 项目位于 〈项目目录〉/QQBot/Da…",
+      "t": "DataServer 项目位于 QQBot/DataServer/develop",
       "k": [
         "dataserver",
         "delete",
@@ -5397,7 +5397,7 @@
       "d": "2026-09-18",
       "i": "20260918-024",
       "p": "net 环境与操作手台",
-      "t": "VES 的 net 环境位于 〈工作区〉/envs/net/.…",
+      "t": "VES 的 net 环境位于 envs/net/.venv",
       "k": [
         "orjson",
         "pydantic",
@@ -5472,7 +5472,7 @@
       "d": "2026-09-18",
       "i": "20260918-029",
       "p": "net 环境与操作手台",
-      "t": "关键约束：workspace-write 沙箱下建环境与装包必失败…",
+      "t": "关键约束：workspace-write 沙箱下建环境与装包必失败",
       "k": [
         "orjson",
         "pydantic",

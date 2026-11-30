@@ -30,7 +30,7 @@
 
 <!-- 20261119-007 -->
 
-## trash 再加 base_path：模式只扫该目录，默认会话工作区；base_path 不在工作区时要审批
+## trash 新增 base_path 参数（限定扫描目录）
 
 （用户 2026-11-19 逐字要求，`dsh_plugins/take-out-trash`，commit `07710a0`，已重启并实测）。
 

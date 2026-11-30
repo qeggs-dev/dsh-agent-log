@@ -1,6 +1,6 @@
 <!-- 20260918-024 -->
 
-## VES 的 net 环境位于 〈工作区〉/envs/net/.…
+## VES 的 net 环境位于 envs/net/.venv
 
 VES 的 net 环境位于 `〈工作区〉/envs/net/.venv`，其解释器是 `envs\net\.venv\Scripts\python.exe`（Python 3.14.3），由 `ves.bat create net` 创建；用 `ves.bat list` 可查看当前存在的环境
 
@@ -34,7 +34,7 @@ orjson 比标准库 json 的 dumps 快 9.38 倍、loads 快 2.51 倍，序列化
 
 <!-- 20260918-029 -->
 
-## 关键约束：workspace-write 沙箱下建环境与装包必失败…
+## 关键约束：workspace-write 沙箱下建环境与装包必失败
 
 workspace-write 沙箱下建环境与装包**必失败**——`tempfile.mkdtemp()` 建的目录（0o700）会被拒绝访问，导致 ensurepip 报 PermissionError、pip 无输出卡死（改 TEMP/TMP 到工作区也无效）；
 

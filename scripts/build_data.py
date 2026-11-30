@@ -613,7 +613,7 @@ def cmd_check(db_path: str) -> int:
     rows = fetch_rows(db_path)
     expected = {r["id"]: r["date"] for r in rows}
     untitled = [r["id"] for r in rows if not (r.get("title") or "").strip()]
-    bodyless = [r["id"] for r in rows if r.get("body") is None]
+    bodyless = [r["id"] for r in rows if not (r.get("body") or "").strip()]
     seen: set[str] = set()
     dup_blocks: list[str] = []
 
@@ -669,7 +669,7 @@ def cmd_check(db_path: str) -> int:
     for line in (
         [f"! 缺 title 的条目 {len(untitled)} 条（生成时回落派生标题）：{'、'.join(untitled[:8])}"] if untitled else []
     ) + (
-        [f"! 缺 body 的条目 {len(bodyless)} 条（生成时回落派生正文）：{'、'.join(bodyless[:8])}"] if bodyless else []
+        [f"! body 为空的条目 {len(bodyless)} 条（单句条目属正常；其余需补）：{'、'.join(bodyless[:8])}"] if bodyless else []
     ) + (
         [f"! 正文以标题开头 {len(dup_blocks)} 条（历史遗留，建议补 title）：{'、'.join(dup_blocks[:8])}"]
         if dup_blocks else []

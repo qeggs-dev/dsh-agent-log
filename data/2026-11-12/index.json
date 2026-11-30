@@ -73,7 +73,7 @@
     },
     {
       "id": "20261112-021",
-      "title": "Pr 2020 的 VST3 宿主会拒绝用 juce::AudioProcessorValueTreeState（APVTS）构建参数的插件",
+      "title": "Pr 2020 的 VST3 宿主拒绝 APVTS 构建参数",
       "project": "Premiere 音频工具（pr-audio）"
     },
     {
