@@ -1,6 +1,6 @@
 <!-- 20261023-027 -->
 
-## 决策（QQBot 旁听）：把 MaiBot 与 qq-bridge 两套「输入多…
+## 决策（QQBot 旁听）
 
 把 MaiBot 与 qq-bridge 两套「输入多、输出少」机制**合并成一条判定链**，不是二选一。
 
@@ -12,7 +12,9 @@
 
 代码 `repeater_main\commands\chat\chime.py`（IO 与生命周期）+ `chime_core.py`（纯逻辑，只用标准库），离线测试在工作区 `repeater-backend\tests\chime_gate.py`（门控 41 项）与 `chime_loop.py`（桩掉框架跑循环 17 项）。
 
-三个必踩的坑：群聊 `Namespace` 带 `user_id`，默认 `wait_message` 只听得见发起命令的那个人，**必须 `listen_group=True`**；
+### 三个必踩的坑
+
+群聊 `Namespace` 带 `user_id`，默认 `wait_message` 只听得见发起命令的那个人，**必须 `listen_group=True`**；
 
 **不能对监听 Future 用 `wait_for`**（超时会取消 Future，随后 `ListenerPackage.set_result` 抛 `InvalidStateError`，炸在 `report_message` 里），要用「队列 + 对 `queue.get()` 超时」；
 
@@ -20,9 +22,9 @@
 
 <!-- 20261023-030 -->
 
-## 决策（repeater-backend v0.3，取代 024）…
+## 决策（repeater-backend v0.3，取代 024）
 
-决策（repeater-backend v0.3，取代 024）：**放弃「复刻 95 条 API」，改成「工作区即服务器 + 全部操作交给 AI」**，理由来自用户当日三条要求：所有操作接到 AI、混合会话、插件必须指定工作区才能工作（后又补充「不需要完全复刻 Repeater 的工具，大部分时候 DSH 自己的工具就够了」）。
+**放弃「复刻 95 条 API」，改成「工作区即服务器 + 全部操作交给 AI」**，理由来自用户当日三条要求：所有操作接到 AI、混合会话、插件必须指定工作区才能工作（后又补充「不需要完全复刻 Repeater 的工具，大部分时候 DSH 自己的工具就够了」）。
 
 工作区开关放 `repeater_plugins.cfg` 的 `enabled = true` 而不是插件配置，因为工作区自描述、改文件即起停，且不会出现「配置说开、目录说不开」两个真相源。v0.1 的手写对话引擎（`src/chat/`）与差分夹具已删除，`contract/` 只留作 agent 的接口形状参照；
 

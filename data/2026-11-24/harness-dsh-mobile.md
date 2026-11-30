@@ -1,10 +1,16 @@
 <!-- 20261124-005 -->
 
-## 新项目（2026-11-24 用户选定）…
+## 新项目（2026-11-24 用户选定）
 
-新项目（2026-11-24 用户选定）：手机本地 Harness —— 在 Android App 内直接跑真实 DSH 0.2.2-rc.5，不是重写 Harness，也不是遥控电脑。用途：先自用，架构上给产品化留口（用户二选一明确）。已核实的事实：①DSH CLI engines 要求 Node ≥24.9.0；
+手机本地 Harness —— 在 Android App 内直接跑真实 DSH 0.2.2-rc.5，不是重写 Harness，也不是遥控电脑。
 
-桌面运行时 Node 24.21.0（resources/runtime/versions.json）。
+### 用途
+
+先自用，架构上给产品化留口（用户二选一明确）。
+
+### 已核实的事实
+
+①DSH CLI engines 要求 Node ≥24.9.0；桌面运行时 Node 24.21.0（resources/runtime/versions.json）。
 
 ②Termux nodejs-lts 24.22.3 aarch64 是可直接在 Android 跑的 bionic PIE（interp=/system/bin/linker64，46MB），依赖 libz.so.1、libcares、libsqlite3、libcrypto.so.3、libssl.so.3、libicui18n/libicuuc.so.79、libc++_shared（libc/libm/libdl 用系统的），RUNPATH 指向 /data/data/com.termux/files/usr/lib，所以这些 .so 必须随 APK 带并置于 LD_LIBRARY_PATH。
 

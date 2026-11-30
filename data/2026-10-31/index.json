@@ -1,6 +1,6 @@
 {
   "schemaVersion": 4,
-  "generator": "build_data.py 3.4.0",
+  "generator": "build_data.py 3.2.0",
   "date": "2026-10-31",
   "weekday": "周六",
   "entries": 2,
@@ -8,12 +8,12 @@
   "items": [
     {
       "id": "20261031-001",
-      "title": "DataServer/Backend/Nonebot 补齐文件系统接口…",
+      "title": "DataServer/Backend/Nonebot 补齐文件系统接口",
       "project": "DataServer（QQBot 静态数据服务）"
     },
     {
       "id": "20261031-002",
-      "title": "Backend core/tool_caller/tools/realspace_tools…",
+      "title": "Backend core/tool_caller/tools/…",
       "project": "DataServer（QQBot 静态数据服务）"
     }
   ],

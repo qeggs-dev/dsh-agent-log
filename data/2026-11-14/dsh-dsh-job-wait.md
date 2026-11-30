@@ -1,6 +1,6 @@
 <!-- 20261114-009 -->
 
-## 承 20261112-002/003：DSH 升到 0.2.2-rc.3 后…
+## 承 20261112-002/003
 
 DSH 升到 0.2.2-rc.3 后，把「打断等待」扩到核心 `wait_agent`。
 
@@ -14,7 +14,9 @@ profile 的 `dsh.profile.bundles` 里 `@local/dsh-job-wait` 被丢了（依赖�
 
 工具在 `@deepseek-ai/dsh-tool-subagent-control`，等待是模块私有的（私有 lifetime AbortController + 模块内 waitForInput），没有服务可注入信号。
 
-试过两条路：①包装 `ctx.tools.register` 拦注册 —— **无效**，`ctx.tools` 是 cordis Service（proxy），在实例上赋值不生效（读回仍不等于包装函数，且插件不报错），`agentWaitHooked` 会一直是 false；
+### 试过两条路
+
+①包装 `ctx.tools.register` 拦注册 —— **无效**，`ctx.tools` 是 cordis Service（proxy），在实例上赋值不生效（读回仍不等于包装函数，且插件不报错），`agentWaitHooked` 会一直是 false；
 
 ②按 Agent 作用域取定义 —— **有效**：工具按预设作用域组合，host 全局 view 里没有 wait_agent，但 `ctx.tools.get('wait_agent', agent)`（scope 传 Agent 对象，与 resolve() 里的 view(agent) 同构）能拿到该 Agent 解析到的定义；
 
@@ -36,6 +38,8 @@ terminal_close 的等待就是 `terminals.kill()` 等进程树退出，结果只
 
 单测 11/11（假 jobs / 假 sleepControl / 假 wait_agent 定义，`node --test --test-isolation=none`）；
 
-线上端到端：重启后 `state.agentWaitHooked=true`，子会话 `wait_agent(60000)` → 外部 `POST /job-wait/cancel`（byKind {job:0, agentWait:1, sleep:0}）→ **4.8 秒**返回 `{"timedOut":false}` 并收到原文 `<wait_interrupted> The user interrupted this wait_agent call (agent-wait self-test)`，正常返回无报错。
+### 线上端到端
+
+重启后 `state.agentWaitHooked=true`，子会话 `wait_agent(60000)` → 外部 `POST /job-wait/cancel`（byKind {job:0, agentWait:1, sleep:0}）→ **4.8 秒**返回 `{"timedOut":false}` 并收到原文 `<wait_interrupted> The user interrupted this wait_agent call (agent-wait self-test)`，正常返回无报错。
 
 改 Host 源码仍需重启 App（这次为验证重启两次；另一次是 DSH-SSH 会话自己发起的重启，本会话按 restart_notice 确认）。

@@ -1,6 +1,6 @@
 <!-- 20261122-006 -->
 
-## 新增 DSH 桌面插件 @local/approval-intercept（审批拦截）…
+## 新增 DSH 桌面插件 @local/approval-in…
 
 新增 DSH 桌面插件 **@local/approval-intercept（审批拦截）**：源目录 `〈工作区〉/dsh_plugins/approval-intercept`（独立 git 仓库，初始提交 6f82ef6），bundle 行 id `approval-intercept`，`install_bundle` → `application: applied`、warnings 空。
 
@@ -38,8 +38,12 @@ Client 半（`dsh.client`，无 UI）订阅 `ctx.sessions.list`，把 `retainedB
 
 **2026-11-23 修正（卡片正文布局）**：用户质疑「描述真的写到卡片上了吗」。
 
-查实：描述确实在 notice payload 里，但通知卡正文由 notice 插件渲染成 `maxHeight: 6.2em`（约 4 行）+ `overflowY: auto`（`dsh_plugins/notice/client.js` 的 NoticeCard 内联样式），旧版正文先用中英双段说明打头，把「原因 / Reason」挤到内部滚动区以下，看起来像没写。
+### 查实
 
-改为：卡片正文第一行 `描述：<reason>`（第二行只留「点默认卡片交回官方卡片；超时也会退回」），工具名移到标题 `审批请求：<tool>`，会话名/ID 留在页脚（`sessionTitle`，仍不传 `sessionId`）。
+描述确实在 notice payload 里，但通知卡正文由 notice 插件渲染成 `maxHeight: 6.2em`（约 4 行）+ `overflowY: auto`（`dsh_plugins/notice/client.js` 的 NoticeCard 内联样式），旧版正文先用中英双段说明打头，把「原因 / Reason」挤到内部滚动区以下，看起来像没写。
+
+### 改为
+
+卡片正文第一行 `描述：<reason>`（第二行只留「点默认卡片交回官方卡片；超时也会退回」），工具名移到标题 `审批请求：<tool>`，会话名/ID 留在页脚（`sessionTitle`，仍不传 `sessionId`）。
 
 用 `notice` 工具按同一标题/正文/三按钮做像素级预览（`screenshots/approval-card-fixed-with-actions.png`）确认描述与三个按钮都在可见区。Host 模块改完仍需重启 DSH 才在真实拦截流程生效；改动提交 42636f2。

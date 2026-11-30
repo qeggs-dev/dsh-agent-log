@@ -1,8 +1,8 @@
 <!-- 20261107-001 -->
 
-## 桌面版致命恢复会「搬走」整个 profile patch…
+## 桌面版致命恢复会「搬走」整个 profile patch，这就是自建预设消失的真因
 
-**桌面版致命恢复会「搬走」整个 profile patch，这就是自建预设消失的真因**（0.2.2-rc.1 代码与现场双重确认）：启动期致命错误对话框的第三个按钮原文是「禁用第三方插件、备份 profile patch 并重启」，实现是 `DesktopProjectManager.disableAllPlugins()` → `sanitizeProfile()`：把 `<profile>\cordis.patch.yml` **重命名**为 `cordis.patch.yml.bak-<Unix 毫秒>`（不是复制），再把 `dsh.profile.bundles` 重置成 shipped web 模板 `[base, web-app]`；
+（0.2.2-rc.1 代码与现场双重确认）：启动期致命错误对话框的第三个按钮原文是「禁用第三方插件、备份 profile patch 并重启」，实现是 `DesktopProjectManager.disableAllPlugins()` → `sanitizeProfile()`：把 `<profile>\cordis.patch.yml` **重命名**为 `cordis.patch.yml.bak-<Unix 毫秒>`（不是复制），再把 `dsh.profile.bundles` 重置成 shipped web 模板 `[base, web-app]`；
 
 patch 缺失后由 `initProfile` 重新生成为模板（3 行注释 + `[]`），之后 GUI 设置写回只补 `ui-chat` / `ui-settings` / `ui-settings-account` 三行。
 
@@ -12,11 +12,15 @@ rpe「角色扮演」这类由 bundle 自带的预设则不在此列，它随 bu
 
 **2026-11-06 23:40:31 就是这么丢的**：23:39:44 / 23:40:27 / 23:40:44 三次启动崩溃 `Error: desktop welcome: Web authentication failed`（报告在 `%APPDATA%\@deepseek-ai\dsh-desktop\logs\crash-*.log`），恢复按钮在 23:40:31 把 patch 备份成 `.bak-1793979631010`（87,647 B，预设齐全、mtime 16:39:54 即事发前状态），00:30:19 重新启用 17 个 bundle，00:45:21 新 patch 只剩那三行。
 
-**恢复＝把该 .bak 直接 copy 回 `cordis.patch.yml`（patch 层有 HMR，新增行立即生效）；结论：不是预设机制 bug、也不是谁删了文件，下次崩溃别选第三个按钮，或先把 patch 拷出来。**
+**恢复＝把该 .bak 直接 copy 回 `cordis.patch.yml`（patch 层有 HMR，新增行立即生效）；
+
+### 结论
+
+不是预设机制 bug、也不是谁删了文件，下次崩溃别选第三个按钮，或先把 patch 拷出来。**
 
 <!-- 20261107-002 -->
 
-## 用户先决定不恢复 2026-11-06 崩溃恢复时搬走的 profile patch（理…
+## 用户先决定不恢复 2026-11-06 崩溃恢复时搬走的…
 
 用户先决定**不恢复** 2026-11-06 崩溃恢复时搬走的 profile patch（理由：那次「清理」正好合意），只要求补回**对话模式**；
 
@@ -32,7 +36,7 @@ chat 的完整声明仍留在 `cordis.patch.yml.bak-1793979631010` 第 598–628
 
 <!-- 20261107-004 -->
 
-## 新增桌面版插件 @local/dsh-preset-switch（「预设切换」…
+## 新增桌面版插件 @local/dsh-preset-swi…
 
 新增桌面版插件 **`@local/dsh-preset-switch`（「预设切换」）**（源目录 `〈工作区〉/dsh-preset-switch`，bundle 行 id `preset-switch`，desktop profile，`install_bundle` 返回 applied、warnings 空）：会话中途**切换主 Agent Preset** 的模型工具 `switch_agent_preset`（参数只有 `id`，省略＝配置里的默认预设）。
 

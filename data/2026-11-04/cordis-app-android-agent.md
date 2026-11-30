@@ -1,6 +1,6 @@
 <!-- 20261104-001 -->
 
-## 新增项目 Cordis 宿主 App（暂定目录 〈项目目录〉/Deepsee…
+## 新增项目 Cordis 宿主 App（暂定目录 〈工作…
 
 新增项目 **Cordis 宿主 App**（暂定目录 `〈工作区〉/cordis-host/`）：目标是在**一个 Android App 内同时跑三样东西**——Cordis 运行时、终端、Harness 式的自修改 Agent。
 
@@ -38,11 +38,13 @@ M0 解析器+MVP → 难题速验（pty 真交互 / 禁 `!!js` / 坏重载回滚
 
 <!-- 20261104-003 -->
 
-## Cordis 宿主 App MVP 已交付并全绿（〈项目目录〉/Deepse…
+## Cordis 宿主 App MVP 已交付并全绿（〈工…
 
 Cordis 宿主 App **MVP 已交付并全绿**（`〈工作区〉/cordis-host/`，依赖只有 `cordis@4.0.0-rc.12` + `yaml@2.9.1`，21 项 `node --test --test-isolation=none "test/*.test.ts"` 全过，约 1.0s）。
 
-已实现：`src/boot/`（`resolve()` 纯函数 6 态、index 原子写 + `index.prev.json` 回退、整树 sha256 校验、`.tmp → 目录 rename` 的种子释放）、`src/host/`（entry list 解析、装配、装配失败回滚）、`src/main.ts`（CLI：`--seeds` / `--apply` / `--assemble` / `--choose`）。
+### 已实现
+
+`src/boot/`（`resolve()` 纯函数 6 态、index 原子写 + `index.prev.json` 回退、整树 sha256 校验、`.tmp → 目录 rename` 的种子释放）、`src/host/`（entry list 解析、装配、装配失败回滚）、`src/main.ts`（CLI：`--seeds` / `--apply` / `--assemble` / `--choose`）。
 
 ### 三个难题速验的结论
 
@@ -64,7 +66,7 @@ Cordis 宿主 App **MVP 已交付并全绿**（`〈工作区〉/cordis-host/`，
 
 ## cordis 4.0.0-rc.12 的三条硬规则（全部实测，探针在 cordis-host/probe/）
 
-**cordis 4.0.0-rc.12 的三条硬规则（全部实测，探针在 `cordis-host/probe/`）**：①**插件的返回值会被当作 effect 校验**——返回 `undefined`/函数（disposable）/Promise/可迭代对象都合法，返回普通对象（哪怕只是 `{hello(){}}` 或类实例）或数字则抛 `TypeError: Invalid effect`；
+①**插件的返回值会被当作 effect 校验**——返回 `undefined`/函数（disposable）/Promise/可迭代对象都合法，返回普通对象（哪怕只是 `{hello(){}}` 或类实例）或数字则抛 `TypeError: Invalid effect`；
 
 所以「插件把 session 对象 return 出去」是错的，服务要通过 `ctx.provide(name, value)` 发布、经 `ctx.<name>` 读取。
 
@@ -74,9 +76,9 @@ Cordis 宿主 App **MVP 已交付并全绿**（`〈工作区〉/cordis-host/`，
 
 <!-- 20261104-008 -->
 
-## Cordis 宿主 App M1 第一步已完成…
+## Cordis 宿主 App M1 第一步已完成
 
-Cordis 宿主 App **M1 第一步已完成**：`src/host/pty.ts`（`PtyFactory` 接缝 + `nodePtyFactory()` 走 `createRequire` 懒加载、`memoryPtyFactory()` 假终端）+ `src/host/terminal.ts`（`ctx.terminal` 注册表 + 一个终端一个 fiber 的 `terminalPlugin`，dispose 即 kill）。
+`src/host/pty.ts`（`PtyFactory` 接缝 + `nodePtyFactory()` 走 `createRequire` 懒加载、`memoryPtyFactory()` 假终端）+ `src/host/terminal.ts`（`ctx.terminal` 注册表 + 一个终端一个 fiber 的 `terminalPlugin`，dispose 即 kill）。
 
 测试增至 **29 项全绿**。
 
@@ -88,9 +90,9 @@ Cordis 宿主 App **M1 第一步已完成**：`src/host/pty.ts`（`PtyFactory` �
 
 <!-- 20261104-009 -->
 
-## Cordis 宿主 App 的双端互联协议已定稿并落地第一批纯模块（用户逐条拍板…
+## Cordis 宿主 App 的双端互联协议已定稿并落地第一批纯模块
 
-**Cordis 宿主 App 的双端互联协议已定稿并落地第一批纯模块**（用户逐条拍板；`src/proto/` 三个模块 + 17 项测试，全套 46 项 `node --test` 全绿）。
+（用户逐条拍板；`src/proto/` 三个模块 + 17 项测试，全套 46 项 `node --test` 全绿）。
 
 ### 架构
 
@@ -114,12 +116,14 @@ QR 只装配对材料（局域网地址+端口+一次性 token（默认 120s 过
 
 <!-- 20261104-010 -->
 
-## Cordis 宿主 App 的字符集设置界面需求（用户 2026-11-04 定…
+## Cordis 宿主 App 的字符集设置界面需求（用户…
 
 Cordis 宿主 App 的**字符集设置界面需求**（用户 2026-11-04 定，UI 待 web 壳起来后实现）：**手机与 PC 是两套布局**——手机上每行格数少、大按钮、整页竖向滚动，且主视图应是「已排除字符列表 + 一个大按钮添加」，而不是让人在 95 格里逐点（横竖屏各一套列数）；
 
 PC 上格数多，按字符映射表的习惯排版（按类别分组：数字/符号/大写/小写，组内按码点升序），支持拖拽连选与键盘输入。**优先级是操作性高于美观**。
 
-两边都要有：实时预览（改一个字立刻看到样例描述清洗后的样子）、与对端的一致性指示（一致/不一致 + 同步到对端）、全选/全不选/按类别反选、当前摘要（如 `allowed 92/95, excluded: "\`|"`）。；
+### 两边都要有
+
+实时预览（改一个字立刻看到样例描述清洗后的样子）、与对端的一致性指示（一致/不一致 + 同步到对端）、全选/全不选/按类别反选、当前摘要（如 `allowed 92/95, excluded: "\`|"`）。；
 
 **不可见字符一律用 `[<code>]` 形式显示**（空格 `[0x20]`、`[0x09]` TAB、`[0x1B]` ESC，ASCII 用 `0xNN`、更高码位用 `U+XXXX`），这样"谁是谁"一眼可辨——已实现为 `describeChar()` / `displayText()`（纯函数 + 测试），并且**只用于显示**，绝不可进入 payload 或 prompt（否则 `[0x20]` 会变成字面文本）。

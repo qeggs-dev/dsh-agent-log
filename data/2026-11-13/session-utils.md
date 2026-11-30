@@ -1,6 +1,6 @@
 <!-- 20261113-001 -->
 
-## Session Utils 插件（@local/dsh-session-utils…
+## Session Utils 插件（@local/dsh-ses…
 
 Session Utils 插件（`@local/dsh-session-utils`，目录 `〈工作区〉/dsh-session-utils`）提供 10 个 Agent 工具：workspace_list / session_exists / session_create / session_list / session_send / session_wait / session_cancel_sleep / session_fork / session_archive / session_move。
 
@@ -12,7 +12,7 @@ DSH 升级后 `sessionController.inspect` 已被移除，冷读改走 `ctx.sessi
 
 <!-- 20261113-002 -->
 
-## Session Utils 的 session_send 与 session_create…
+## Session Utils 的 session_send 与…
 
 Session Utils 的 `session_send` 与 `session_create` 首条消息走 DSH 的插件推送入口（消息带 `source: { kind: 'agent-message', form: 'relay', senderSessionId }`，经 `agent.followup()` / `agent.steer()` 投递；
 
@@ -22,7 +22,7 @@ Session Utils 的 `session_send` 与 `session_create` 首条消息走 DSH 的插
 
 <!-- 20261113-003 -->
 
-## Session Utils 的工具结果统一输出格式化 JSON（JSON.stringify…
+## Session Utils 的工具结果统一输出格式化 JSON（…
 
 Session Utils 的工具结果统一输出格式化 JSON（`JSON.stringify(value, null, 2)`，字段名英文，与 output.schema 对应），报错文本统一英文短句（含具体 id/工作区），以适配小模型与纯英文模型；工具描述/参数说明仍中文，presentCall 卡片标题仍中文。
 

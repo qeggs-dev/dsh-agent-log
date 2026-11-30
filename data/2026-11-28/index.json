@@ -1,6 +1,6 @@
 {
   "schemaVersion": 4,
-  "generator": "build_data.py 3.4.0",
+  "generator": "build_data.py 3.2.0",
   "date": "2026-11-28",
   "weekday": "周六",
   "entries": 8,
@@ -8,12 +8,12 @@
   "items": [
     {
       "id": "20261128-001",
-      "title": "规则（2026-11-26 提出、2026-11-28 修正并补充去重）…",
+      "title": "规则（2026-11-26 提出、2026-11-28 修正并补充去重）",
       "project": "决策"
     },
     {
       "id": "20261128-002",
-      "title": "决策（2026-11-28，用户要求「新增插件 session-access-token」…",
+      "title": "决策（2026-11-28，用户要求「新增插件 session-…",
       "project": "决策"
     },
     {
@@ -23,27 +23,27 @@
     },
     {
       "id": "20261128-007",
-      "title": "决策（2026-11-28，用户改主意）：MC 机器人不做模组…",
+      "title": "决策（2026-11-28，用户改主意）",
       "project": "决策"
     },
     {
       "id": "20261128-003",
-      "title": "image-chat-background（@local/image-chat-backgr…",
+      "title": "image-chat-background（@local/image-chat-background 0.1.0）新建并安装",
       "project": "DSH 插件：聊天背景（image-chat-background）"
     },
     {
       "id": "20261128-005",
-      "title": "新增插件「界面重载」ui-restart（2026-11-28…",
+      "title": "新增插件「界面重载」ui-restart（2026-11…",
       "project": "DSH 插件：界面重载（ui-restart）"
     },
     {
       "id": "20261128-006",
-      "title": "mcbot 项目（2026-11-28 建立，工作区 mcbot/）：MC 协议机器人，不用模组",
+      "title": "mcbot 项目（2026-11-28 建立，工作区 mcbot/）",
       "project": "mcbot（MC 协议机器人）"
     },
     {
       "id": "20261128-008",
-      "title": "Lua 指令预算实测（2026-11-28，LuaJ 3.0.1）…",
+      "title": "Lua 指令预算实测（2026-11-28，LuaJ 3.0.1）",
       "project": "SEC:02"
     }
   ],

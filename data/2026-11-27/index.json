@@ -1,6 +1,6 @@
 {
   "schemaVersion": 4,
-  "generator": "build_data.py 3.4.0",
+  "generator": "build_data.py 3.2.0",
   "date": "2026-11-27",
   "weekday": "周五",
   "entries": 3,
@@ -8,7 +8,7 @@
   "items": [
     {
       "id": "20261127-003",
-      "title": "RawCall 项目新建（2026-11-27…",
+      "title": "RawCall 项目新建（2026-11-27，从「软件层面的…",
       "project": "RawCall（OS API 手动调用台）"
     },
     {
@@ -18,7 +18,7 @@
     },
     {
       "id": "20261127-007",
-      "title": "工作区 mc-fill-pack/（2026-11-27 建）…",
+      "title": "工作区 mc-fill-pack/（2026-11-27 建）",
       "project": "MC /fill 分包器（mc-fill-pack）"
     }
   ],

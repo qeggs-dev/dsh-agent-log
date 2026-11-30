@@ -1,6 +1,6 @@
 {
   "schemaVersion": 4,
-  "generator": "build_data.py 3.4.0",
+  "generator": "build_data.py 3.2.0",
   "date": "2026-11-15",
   "weekday": "周日",
   "entries": 15,
@@ -8,42 +8,42 @@
   "items": [
     {
       "id": "20261115-002",
-      "title": "决策（2026-11-15，用户要求）…",
+      "title": "决策（2026-11-15，用户要求）",
       "project": "决策"
     },
     {
       "id": "20261115-007",
-      "title": "决策修订（2026-11-15，用户要求「修改 AGENTS.md 指令要求…",
+      "title": "决策修订（2026-11-15，用户要求「修改 AGENTS.md 指令要求",
       "project": "决策"
     },
     {
       "id": "20261115-009",
-      "title": "决策/进展（2026-11-15，用户要求「dsh-ssh 的功能最好尽量多加一些」）…",
+      "title": "决策/进展（2026-11-15，用户要求「dsh-ssh 的功…",
       "project": "决策"
     },
     {
       "id": "20261115-003",
-      "title": "Session Utils 接口决定（2026-11-15）…",
+      "title": "Session Utils 接口决定（2026-11-15）",
       "project": "Session Utils"
     },
     {
       "id": "20261115-010",
-      "title": "Session Utils 新增 session_cancel_wait（2026-11-1…",
+      "title": "Session Utils 新增 session_cancel…",
       "project": "Session Utils"
     },
     {
       "id": "20261115-011",
-      "title": "Session Utils 的 session_wait 现在会把自己注册进 dsh-jo…",
+      "title": "Session Utils 的 session_wait 现…",
       "project": "Session Utils"
     },
     {
       "id": "20261115-004",
-      "title": "承 20261114-009…",
+      "title": "承 20261114-009",
       "project": "DSH 插件：后台任务等待控制（dsh-job-wait）"
     },
     {
       "id": "20261115-005",
-      "title": "新增插件 dsh-developer-console（包名 @local/dsh-develop…",
+      "title": "新增插件 dsh-developer-console（包名 @l…",
       "project": "DSH 插件：开发者控制台（dsh-developer-console）"
     },
     {
@@ -53,7 +53,7 @@
     },
     {
       "id": "20261115-008",
-      "title": "trash 工具加必填 description（R-005 合规）…",
+      "title": "trash 工具加必填 description（R-005 合规），并把模型可见文案全部改成英文（R-006）",
       "project": "DSH 插件：回收站删除（take-out-trash）"
     },
     {
@@ -73,12 +73,12 @@
     },
     {
       "id": "20261115-016",
-      "title": "离线导航地图 App 的交互约定与数据现实（2026-11-15 用户口述）：①界面极简…",
+      "title": "离线导航地图 App 的交互约定与数据现实（2026-11-15 用户口述）",
       "project": "离线导航地图（Android）"
     },
     {
       "id": "20261115-017",
-      "title": "离线导航地图 App 的形态转向（2026-11-15，用户主动提出）…",
+      "title": "离线导航地图 App 的形态转向（2026-11-15，用户主动提出）",
       "project": "离线导航地图（Android）"
     }
   ],

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 4,
-  "generator": "build_data.py 3.4.0",
+  "generator": "build_data.py 3.2.0",
   "date": "2026-11-06",
   "weekday": "周五",
   "entries": 4,
@@ -8,22 +8,22 @@
   "items": [
     {
       "id": "20261106-001",
-      "title": "cordis-host 加密与接入层已完成到「协议全通」,node --test…",
+      "title": "cordis-host 加密与接入层已完成到「协议全通」…",
       "project": "Cordis 宿主 App（Android 端 agent 运行时）"
     },
     {
       "id": "20261106-002",
-      "title": "cordis-host 会话级临时接入已打通(M1 收尾):src/proto/acc…",
+      "title": "cordis-host 会话级临时接入已打通(M1 收尾)",
       "project": "Cordis 宿主 App（Android 端 agent 运行时）"
     },
     {
       "id": "20261106-003",
-      "title": "新插件「打断等待」（〈项目目录〉/Deepseek_Harness_Work…",
+      "title": "新插件「打断等待」",
       "project": "DSH 插件：后台任务等待控制（dsh-job-wait）"
     },
     {
       "id": "20261106-004",
-      "title": "可读预设「列出预设是空的／一直加载中」已修（源目录 〈项目目录〉/Deeps…",
+      "title": "可读预设「列出预设是空的／一直加载中」已修",
       "project": "DSH 插件：可读预设（dsh-readable-preset）"
     }
   ],

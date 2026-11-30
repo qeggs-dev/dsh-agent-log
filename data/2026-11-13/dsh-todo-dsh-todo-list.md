@@ -1,10 +1,12 @@
 <!-- 20261113-008 -->
 
-## 新增 DSH 插件 @local/dsh-todo-list（TODO 列表…
+## 新增 DSH 插件 @local/dsh-todo-lis…
 
 新增 DSH 插件 **`@local/dsh-todo-list`（TODO 列表）**（源目录 `〈工作区〉/dsh-todo-list`，bundle 行 id `todo-list`，desktop profile，`install_bundle` 返回 `application: applied`、warnings 空，四个工具当场出现在工具表）。
 
-四个模型工具：`create_todo`（建表/追加条目，分配 id 并返回）、`list_todo`（列 id/状态/正文/注释，可 `include_completed=false`、`include_notes=false`）、`edit_todo`（按 id 改 content/note/status，空串清注释）、`finish_todo`（按 id 标 completed 并记 completedAt，重复调用幂等）。
+### 四个模型工具
+
+`create_todo`（建表/追加条目，分配 id 并返回）、`list_todo`（列 id/状态/正文/注释，可 `include_completed=false`、`include_notes=false`）、`edit_todo`（按 id 改 content/note/status，空串清注释）、`finish_todo`（按 id 标 completed 并记 completedAt，重复调用幂等）。
 
 id 形如 `T1`，单调分配、不复用不重编号；输入接受 `t3` 与裸 `3`。
 
@@ -16,7 +18,11 @@ id 形如 `T1`，单调分配、不复用不重编号；输入接受 `t3` 与裸
 
 `$DSH_HOME/plugin-data/dsh-todo-list/<sessionId>.json`，一会话一文件、临时文件 + rename 原子写、同一会话的读-改-写走 promise 链排队（实测并行 4 次 finish，计数依次 1→2→3→4，不丢条目）。
 
-文件损坏大声失败并给路径（不静默重建覆盖用户以为还在的表）；单条条目坏则丢弃并在结果里带 `store warning`。上限：表 100 条、单次 create 25 条、正文 500 / 注释 4000 / 标题 200 字符。`config.directory` 可覆盖目录。
+文件损坏大声失败并给路径（不静默重建覆盖用户以为还在的表）；单条条目坏则丢弃并在结果里带 `store warning`。
+
+### 上限
+
+表 100 条、单次 create 25 条、正文 500 / 注释 4000 / 标题 200 字符。`config.directory` 可覆盖目录。
 
 **验证（2026-11-13）**：22 项单测全过（model 8 + tool 14：id 分配、状态迁移、注释清除、渲染、跨实例持久化、会话隔离、非 agent 调用被拒、并发不丢、损坏文件、坏条目降级、文档形状）；
 

@@ -1,8 +1,8 @@
 <!-- 20261107-003 -->
 
-## DSH 浮层的「毛玻璃」是三件套，只写背景色会变成透明（0.2.2-rc.1 实测…
+## DSH 浮层的「毛玻璃」是三件套，只写背景色会变成透明
 
-**DSH 浮层的「毛玻璃」是三件套，只写背景色会变成透明**（0.2.2-rc.1 实测，可读预设菜单首版即踩）：①`background: var(--dsw-specific-menu)`＝`var(--dsw-menu-surface-fill)`，本身是**半透明**色（浅色 `#fcfdfeb3`、深色 `#303136a3`，darwin 平台另有 `#f8f9faf0` / `#303136f0` 覆盖）；
+（0.2.2-rc.1 实测，可读预设菜单首版即踩）：①`background: var(--dsw-specific-menu)`＝`var(--dsw-menu-surface-fill)`，本身是**半透明**色（浅色 `#fcfdfeb3`、深色 `#303136a3`，darwin 平台另有 `#f8f9faf0` / `#303136f0` 覆盖）；
 
 ②`backdrop-filter: var(--dsw-menu-backdrop-filter)`＝`blur(40px) saturate(150%)`，**模糊全靠这一条**，缺了它半透明底色就直接透出背后内容，观感是「透明」而不是毛玻璃；
 

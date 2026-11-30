@@ -1,8 +1,8 @@
 <!-- 20261120-001 -->
 
-## 可读预设 1.1.0…
+## 可读预设 1.1.0：加载时把预设的 persona 提示词作为上下文注入
 
-**可读预设 1.1.0：加载时把预设的 persona 提示词作为上下文注入**（`dsh_plugins/dsh-readable-preset`，原 1.0.2，commit `feat: inject the loaded preset's persona prompt as context`）。
+（`dsh_plugins/dsh-readable-preset`，原 1.0.2，commit `feat: inject the loaded preset's persona prompt as context`）。
 
 `load_agent_preset` 重绑组装成功后三步：①`compositionInventory()` 确认目标预设**自己声明了启用中的 `@deepseek-ai/dsh-persona` 行**（`moduleName === PERSONA_PLUGIN && enabled === true`）——否则装配出来的 persona 段落是部署级全局 persona，不能当成本预设的提示词；
 
@@ -12,7 +12,9 @@
 
 `agent.inject` = `send(msg,'next-step',false)`，落会话日志 `agent/inbox/spliced`，**在下一个被接纳的 step 进上下文、不唤醒空闲会话**；replay/fork 能重建，工具结果被修剪也不影响。
 
-失败一律不抛：预设没有自己的 persona / 提示词为空 / 装配读不出 / 投递失败 → 工具结果里写一行原因（声明全文仍在工具结果里）。
+### 失败一律不抛
+
+预设没有自己的 persona / 提示词为空 / 装配读不出 / 投递失败 → 工具结果里写一行原因（声明全文仍在工具结果里）。
 
 同时补上 R-005：三个工具都加**必填 `description` 参数**（Schema required + `requireDescription()` 双校验：缺参/空值/控制字符/超 500 字符拒绝），结果首行 `Purpose: …`。
 

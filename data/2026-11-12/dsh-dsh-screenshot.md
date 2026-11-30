@@ -1,8 +1,8 @@
 <!-- 20261112-001 -->
 
-## capture_screen 扩展为「整屏 / 单窗口」二选一…
+## capture_screen 扩展为「整屏 / 单窗口」二选一
 
-`capture_screen` 扩展为「整屏 / 单窗口」二选一：新增两个**互斥**参数 `pid`（integer）与 `name`（映像名称 string，`.exe` 可带可不带、不区分大小写、禁止通配符与路径）；都不给＝整屏。
+新增两个**互斥**参数 `pid`（integer）与 `name`（映像名称 string，`.exe` 可带可不带、不区分大小写、禁止通配符与路径）；都不给＝整屏。
 
 给任一时只截该进程的**可见顶层窗口**，`PID 不存在 / 没有匹配映像 / 没有可见窗口 / 唯一窗口已最小化 / 尺寸无效` 一律工具报错且**不写文件**（实测 `name=svchost` 得「没有找到映像名称为 svchost 的可见窗口」，`screenshots` 目录无新文件）。
 
@@ -28,7 +28,7 @@ VS Code 窗口（pid 29452、2560×1400）被 DSH 窗口完全盖住时，`captu
 
 <!-- 20261112-019 -->
 
-## capture_screen 增加 cursor 参数（默认 true…
+## capture_screen 增加 cursor 参数（…
 
 `capture_screen` 增加 `cursor` 参数（默认 true，传 false 关闭）：截图时把会话鼠标指针画进图里。
 
@@ -52,6 +52,8 @@ VS Code 窗口（pid 29452、2560×1400）被 DSH 窗口完全盖住时，`captu
 
 ### 理由参数
 
-同日追加：`capture_screen` 新增**必填** `reason`（string）：说明为什么截这张图，会原样进审批卡片的 `displayReason`（`…？原因：<reason>`）与内部 `reason`（末尾 `(reason: <reason>)`）；
+同日追加：`capture_screen` 新增**必填** `reason`（string）：说明为什么截这张图，会原样进审批卡片的 `displayReason`（`…？
 
-空串/纯空白与超过 500 字符在 `execute` 里直接报错；会话已是 `danger-full-access` 时不弹卡，但理由仍随工具调用记进会话日志。它只影响审批文案，不写进 PNG。
+### 原因
+
+<reason>`）与内部 `reason`（末尾 `(reason: <reason>)`）；空串/纯空白与超过 500 字符在 `execute` 里直接报错；会话已是 `danger-full-access` 时不弹卡，但理由仍随工具调用记进会话日志。它只影响审批文案，不写进 PNG。

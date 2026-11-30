@@ -34,7 +34,9 @@ React 来自宿主模块表，证书用 Node 内置 crypto，vendored 只剩 qrc
 
 **没加 `engines.dsh`**：管理器会按它拦安装，但范围语义与 rc 版本比较没实测，宁可文档化。
 
-重打后产物：tgz 121,470 B sha256 `818c44aab125c364e01ebe9aa1901e0850bd703044ee2ce07f18cc7f061132a4`、zip 130,242 B sha256 `7a0aa02beb86047fd99a408a61e81c253fe71fd236cdbc6fb63b4ef76f649406`，提交 `d341660`。
+### 重打后产物
+
+tgz 121,470 B sha256 `818c44aab125c364e01ebe9aa1901e0850bd703044ee2ce07f18cc7f061132a4`、zip 130,242 B sha256 `7a0aa02beb86047fd99a408a61e81c253fe71fd236cdbc6fb63b4ef76f649406`，提交 `d341660`。
 
 ### 活证据
 
@@ -48,4 +50,6 @@ React 来自宿主模块表，证书用 Node 内置 crypto，vendored 只剩 qrc
 
 qrcode 走 `ctx.libCache.import` 会变成「首次使用需联网 + 必需 inject libCache」，离线局域网直接坏，还让可分发插件依赖另一个可选插件。
 
-结论：lib-cache 对它的合理角色只是 vendor 文件的**来源/升级渠道**（取官方单文件构建、核 sha256 后覆盖 vendor），不是运行时依赖。
+### 结论
+
+lib-cache 对它的合理角色只是 vendor 文件的**来源/升级渠道**（取官方单文件构建、核 sha256 后覆盖 vendor），不是运行时依赖。

@@ -1,8 +1,8 @@
 <!-- 20261026-028 -->
 
-## 新插件「Active memory」（〈项目目录〉/Deepseek_Har…
+## 新插件「Active memory」
 
-**新插件「Active memory」**（`〈工作区〉/dsh-active-memory`，包 `@local/dsh-active-memory` v1.0.0，desktop profile bundle，entry `include:active-memory`，`application: applied`）：主动记录 + 被动读取。
+（`〈工作区〉/dsh-active-memory`，包 `@local/dsh-active-memory` v1.0.0，desktop profile bundle，entry `include:active-memory`，`application: applied`）：主动记录 + 被动读取。
 
 `memory_record` 按 mode 存 RolePlay（emotion/scene/event）或 Work（item/solution/fallback/communication）；
 
@@ -12,7 +12,9 @@ JSONL 存 `<cwd>/.dsh-active-memory/memories.jsonl`（或 global `<DSH_HOME>/act
 
 默认 `embeddingProvider:auto`：Ollama `qwen3-embedding:latest` `/api/embed` → OpenAI-compatible（有 key 时）→ 本地 hash fallback（独立阈值 0.12）。
 
-工具：`memory_record` / `memory_search` / `memory_list` / `memory_forget` / `memory_status`。
+### 工具
+
+`memory_record` / `memory_search` / `memory_list` / `memory_forget` / `memory_status`。
 
 ### 一条重要运行版修正
 

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 4,
-  "generator": "build_data.py 3.4.0",
+  "generator": "build_data.py 3.2.0",
   "date": "2026-10-10",
   "weekday": "周六",
   "entries": 4,
@@ -8,22 +8,22 @@
   "items": [
     {
       "id": "20261010-002",
-      "title": "加预设的配套改动与验证…",
+      "title": "加预设的配套改动与验证",
       "project": "DSH Agent Preset"
     },
     {
       "id": "20261010-006",
-      "title": "新增桌面版预设吃瓜模式（config.id gossip…",
+      "title": "新增桌面版预设吃瓜模式（config.id gossi…",
       "project": "DSH Agent Preset"
     },
     {
       "id": "20261010-007",
-      "title": "用户当日对吃瓜模式追加要求（原话近义：「不那么急迫的直接上手，而是逐个点破」…",
+      "title": "用户当日对吃瓜模式追加要求（原话近义",
       "project": "DSH Agent Preset"
     },
     {
       "id": "20261010-005",
-      "title": "调用上述生图接口的使用建议（用户告知）：不要传 model_id…",
+      "title": "调用上述生图接口的使用建议（用户告知）",
       "project": "QQBot 本地生成服务（绘图 API）"
     }
   ],

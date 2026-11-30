@@ -16,7 +16,9 @@
 
 运行/冒烟用 `〈工作目录〉/adl/out/win-unpacked/AD Downloader.exe`，**不要**从工作区里的 `out\` 跑。
 
-产物：`adl\out\AD-Downloader-0.1.0-Setup.exe` 与 `〈工作目录〉/adl/out/` 同一份，106.5 MB，2026-11-01 17:39，未签名（首次运行会弹 SmartScreen）。
+### 产物
+
+`adl\out\AD-Downloader-0.1.0-Setup.exe` 与 `〈工作目录〉/adl/out/` 同一份，106.5 MB，2026-11-01 17:39，未签名（首次运行会弹 SmartScreen）。
 
 ### 已知限制
 

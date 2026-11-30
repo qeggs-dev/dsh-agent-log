@@ -1,6 +1,6 @@
 {
   "schemaVersion": 4,
-  "generator": "build_data.py 3.4.0",
+  "generator": "build_data.py 3.2.0",
   "date": "2026-09-18",
   "weekday": "周五",
   "entries": 25,
@@ -8,37 +8,37 @@
   "items": [
     {
       "id": "20260918-001",
-      "title": "VES（Virtual Environment System…",
+      "title": "VES（Virtual Environment System）源…",
       "project": "VES"
     },
     {
       "id": "20260918-002",
-      "title": "启动 VES 用工作区根目录的 ves.bat…",
+      "title": "启动 VES 用工作区根目录的 ves.bat，该批处理等价…",
       "project": "VES"
     },
     {
       "id": "20260918-003",
-      "title": "VES 启动后进入 > 交互提示符，help 打印全部命令：create、chbase…",
+      "title": "VES 启动后进入 > 交互提示符，help 打印全部命令",
       "project": "VES"
     },
     {
       "id": "20260918-004",
-      "title": "VES 需要真实 TTY：在无控制台的管道环境（Agent 的 shell…",
+      "title": "VES 需要真实 TTY",
       "project": "VES"
     },
     {
       "id": "20260918-005",
-      "title": "VES 当前状态：可正常启动并执行 help，横幅、Base dir…",
+      "title": "VES 当前状态",
       "project": "VES"
     },
     {
       "id": "20260918-033",
-      "title": "VES 支持命令行模式…",
+      "title": "VES 支持命令行模式",
       "project": "VES"
     },
     {
       "id": "20260918-034",
-      "title": "install/uninstall 一次只接受一个包（签名 (env_name…",
+      "title": "install/uninstall 一次只接受一个…",
       "project": "VES"
     },
     {
@@ -48,7 +48,7 @@
     },
     {
       "id": "20260918-036",
-      "title": "freeze <env> 在命令行模式下不打印任何结果（返回值被忽略…",
+      "title": "freeze <env> 在命令行模式下不打印任何结果…",
       "project": "VES"
     },
     {
@@ -58,37 +58,37 @@
     },
     {
       "id": "20260918-038",
-      "title": "VES 未捕获的异常会先把 traceback 写到 traceback/[%Y-%m-%d-…",
+      "title": "VES 未捕获的异常会先把 traceback 写到 trac…",
       "project": "VES"
     },
     {
       "id": "20260918-024",
-      "title": "VES 的 net 环境位于 〈项目目录〉/Deepseek_Harness_Wor…",
+      "title": "VES 的 net 环境位于 〈工作区〉/envs/net/.…",
       "project": "net 环境与操作手台"
     },
     {
       "id": "20260918-025",
-      "title": "net 环境已装依赖（实测版本）：pydantic 2.13.5、orjson 3.12.0…",
+      "title": "net 环境已装依赖（实测版本）",
       "project": "net 环境与操作手台"
     },
     {
       "id": "20260918-026",
-      "title": "工作区操作手台由 console.bat（纯 ASCII 启动器…",
+      "title": "工作区操作手台由 console.bat（纯 ASCII 启…",
       "project": "net 环境与操作手台"
     },
     {
       "id": "20260918-027",
-      "title": "操作手台各子命令职责：req 输出状态码、耗时…",
+      "title": "操作手台各子命令职责",
       "project": "net 环境与操作手台"
     },
     {
       "id": "20260918-028",
-      "title": "实测性能（net 环境，3000 条记录）…",
+      "title": "实测性能（net 环境，3000 条记录）",
       "project": "net 环境与操作手台"
     },
     {
       "id": "20260918-029",
-      "title": "关键约束：workspace-write 沙箱下建环境与装…",
+      "title": "关键约束：workspace-write 沙箱下建环境与装包必失败…",
       "project": "net 环境与操作手台"
     },
     {
@@ -98,37 +98,37 @@
     },
     {
       "id": "20260918-031",
-      "title": "ves.bat shell net 在无 TTY 环境下也可执行…",
+      "title": "ves.bat shell net 在无 TTY 环境下也可执行",
       "project": "net 环境与操作手台"
     },
     {
       "id": "20260918-032",
-      "title": "0o700 权限的目录（包括 tempfile.mkdtemp() 的全部产物…",
+      "title": "0o700 权限的目录（包括 tempfile.mkdtemp…",
       "project": "net 环境与操作手台"
     },
     {
       "id": "20260918-039",
-      "title": "工作区根新增 to_venv.bat：转发到根 .venv 里任意工具…",
+      "title": "工作区根新增 to_venv.bat",
       "project": "net 环境与操作手台"
     },
     {
       "id": "20260918-040",
-      "title": "工作区根 .venv 是 Python 3.11.9…",
+      "title": "工作区根 .venv 是 Python 3.11.9，装有…",
       "project": "net 环境与操作手台"
     },
     {
       "id": "20260918-042",
-      "title": "手台自身刻意未改（用户当日决定「不管它了」），实测痛点供日后重估…",
+      "title": "手台自身刻意未改（用户当日决定「不管它了」），实测痛点供日后重估",
       "project": "net 环境与操作手台"
     },
     {
       "id": "20260918-041",
-      "title": "决策：操作手台改用工作区根 .venv（Pytho…",
+      "title": "决策：操作手台改用工作区根 .venv（Python 3.11…",
       "project": "决策"
     },
     {
       "id": "20260918-020",
-      "title": "待办：第 0 节的 011–015 描述的是 dsh…",
+      "title": "待办：第 0 节的 011–015 描述的是 dsh_start…",
       "project": "待办"
     }
   ],

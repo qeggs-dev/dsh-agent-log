@@ -1,8 +1,8 @@
 <!-- 20261115-004 -->
 
-## 承 20261114-009…
+## 承 20261114-009
 
-承 20261114-009：`@local/dsh-job-wait` 改成**统一取消注册表**（用户要求「让其它插件注册取消接口进去，自己只保留适配官方的部分」）。
+`@local/dsh-job-wait` 改成**统一取消注册表**（用户要求「让其它插件注册取消接口进去，自己只保留适配官方的部分」）。
 
 服务名由 `jobWaitControl` 改为 **`ctx.waitControl`**：`register(provider) → unsubscribe`（provider = `{kind, list(), cancel(id, reason)}`；kind 全 Host 唯一、重复注册抛错；
 
@@ -16,7 +16,9 @@ list 抛错只丢该 provider 的条目）、`active()`（合并所有 provider 
 
 `dsh-tool-sleep` 自己 `ctx.inject(['waitControl'])` 成功后注册 `kind:'sleep'`（没有 hub 时照旧工作，`sleepControl` 接口与钩子不变）。
 
-HTTP：state 的 `sleepAvailable`/`sleepEvents` 换成 `providers`，cancel 的 `byKind` 按已注册 kind 动态给键，body 可带 `kind`。
+### HTTP
+
+state 的 `sleepAvailable`/`sleepEvents` 换成 `providers`，cancel 的 `byKind` 按已注册 kind 动态给键，body 可带 `kind`。
 
 ### 验证
 

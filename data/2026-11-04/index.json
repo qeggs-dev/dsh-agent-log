@@ -1,6 +1,6 @@
 {
   "schemaVersion": 4,
-  "generator": "build_data.py 3.4.0",
+  "generator": "build_data.py 3.2.0",
   "date": "2026-11-04",
   "weekday": "周三",
   "entries": 8,
@@ -8,12 +8,12 @@
   "items": [
     {
       "id": "20261104-001",
-      "title": "新增项目 Cordis 宿主 App（暂定目录 〈项目目录〉/Deepsee…",
+      "title": "新增项目 Cordis 宿主 App（暂定目录 〈工作…",
       "project": "Cordis 宿主 App（Android 端 agent 运行时）"
     },
     {
       "id": "20261104-003",
-      "title": "Cordis 宿主 App MVP 已交付并全绿（〈项目目录〉/Deepse…",
+      "title": "Cordis 宿主 App MVP 已交付并全绿（〈工…",
       "project": "Cordis 宿主 App（Android 端 agent 运行时）"
     },
     {
@@ -23,27 +23,27 @@
     },
     {
       "id": "20261104-008",
-      "title": "Cordis 宿主 App M1 第一步已完成…",
+      "title": "Cordis 宿主 App M1 第一步已完成",
       "project": "Cordis 宿主 App（Android 端 agent 运行时）"
     },
     {
       "id": "20261104-009",
-      "title": "Cordis 宿主 App 的双端互联协议已定稿并落地第一批纯模块（用户逐条拍板…",
+      "title": "Cordis 宿主 App 的双端互联协议已定稿并落地第一批纯模块",
       "project": "Cordis 宿主 App（Android 端 agent 运行时）"
     },
     {
       "id": "20261104-010",
-      "title": "Cordis 宿主 App 的字符集设置界面需求（用户 2026-11-04 定…",
+      "title": "Cordis 宿主 App 的字符集设置界面需求（用户…",
       "project": "Cordis 宿主 App（Android 端 agent 运行时）"
     },
     {
       "id": "20261104-006",
-      "title": "工作区根 super_workspace.json 已按记忆写入两个外部工作区（用户要求）…",
+      "title": "工作区根 super_workspace.json 已按记忆…",
       "project": "DSH Agent Preset"
     },
     {
       "id": "20261104-002",
-      "title": "决策（Cordis 宿主 App，四条技术选型，均为用户 2026-11-04 当面拍板）…",
+      "title": "决策（Cordis 宿主 App，四条技术选型，均为用户 202…",
       "project": "决策"
     }
   ],

@@ -1,10 +1,12 @@
 <!-- 20261112-002 -->
 
-## 承 20261106-003…
+## 承 20261106-003：插件加上 sleep 桥
 
-**承 20261106-003：插件加上 sleep 桥**（仍然是同一个 `@local/dsh-job-wait`，没有新包）。用户要求「当环境中安装并启用了 sleep 插件时，通过插件接口取消 sleep」。
+（仍然是同一个 `@local/dsh-job-wait`，没有新包）。用户要求「当环境中安装并启用了 sleep 插件时，通过插件接口取消 sleep」。
 
-做法：**不碰别人的工具**，只用那个插件自己公开的接口 —— `ctx.inject(['sleepControl'], …)` 跟踪可用性（sleep 插件没装/没启用时这段整体不存在，其余功能照常），`active()` 把 `sleepControl.active()` 的条目并进来并标 `kind: 'sleep'`，取消调 `sleepControl.cancel(id, reason)`（被取消的 sleep 按 sleep 插件自己的语义**正常返回** `cancelled: true` + 实测 waitedMs + cancelReason），卸载时**只**释放自己包住的 job 等待、绝不动别人还在跑的 sleep。
+### 做法
+
+**不碰别人的工具**，只用那个插件自己公开的接口 —— `ctx.inject(['sleepControl'], …)` 跟踪可用性（sleep 插件没装/没启用时这段整体不存在，其余功能照常），`active()` 把 `sleepControl.active()` 的条目并进来并标 `kind: 'sleep'`，取消调 `sleepControl.cancel(id, reason)`（被取消的 sleep 按 sleep 插件自己的语义**正常返回** `cancelled: true` + 实测 waitedMs + cancelReason），卸载时**只**释放自己包住的 job 等待、绝不动别人还在跑的 sleep。
 
 state 响应新增 `sleepAvailable`，cancel 响应改成 `{ ok, cancelled, byKind: { job, sleep } }`，条目统一带 `kind: 'job' | 'sleep'`。
 
@@ -24,7 +26,9 @@ Host 模块被进程缓存，改 `index.js` 必须**重启 App**（`install_bund
 
 命令 `node --test --test-isolation=none`，沙箱里不带 isolation 会 `spawn EPERM`），覆盖「无 sleep 插件空态 / sleep 并入与取消 / 按会话过滤 / job 等待打断后返回 running / `byKind` 拆分 / 跨源拒绝 / 卸载不动 sleep」；
 
-线上端到端：子会话 `sleep(120000)` → 外部 `POST /job-wait/cancel` → **216 ms** 返回，`cancelled: true`、`cancelReason: "sleep-bridge self-test"`、无报错，`byKind {job:0, sleep:1}`，同会话 sleep 残留 0。
+### 线上端到端
+
+子会话 `sleep(120000)` → 外部 `POST /job-wait/cancel` → **216 ms** 返回，`cancelled: true`、`cancelReason: "sleep-bridge self-test"`、无报错，`byKind {job:0, sleep:1}`，同会话 sleep 残留 0。
 
 ### 未验证
 
@@ -32,9 +36,9 @@ Host 模块被进程缓存，改 `index.js` 必须**重启 App**（`install_bund
 
 <!-- 20261112-003 -->
 
-## sleep 插件（@local/dsh-tool-sleep…
+## sleep 插件（@local/dsh-tool-sleep）加上生命周期钩子
 
-**sleep 插件（`@local/dsh-tool-sleep`）加上生命周期钩子**（用户明确授权「可以修改 sleep 插件」）。
+（用户明确授权「可以修改 sleep 插件」）。
 
 `sleepControl` 从 `active/cancel/cancelAll` 扩成再加 **`on(type, listener) → unsubscribe` / `off(type, listener) → boolean`**，三个事件：**`enter`**（开始等待，校验后、起定时器前）、**`cancel`**（被别的插件通过 cancel/cancelAll 结束）、**`exit`**（离开等待，**总是最后一个**；
 

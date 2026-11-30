@@ -1,8 +1,8 @@
 <!-- 20261129-003 -->
 
-## @local/dsh-tool-sleep 定位从「仅调试」改为通用等待工具…
+## @local/dsh-tool-sleep 定位从「仅调试」改为通用等待工具，并按 R-006 把面向模型的文本统一成英文
 
-**`@local/dsh-tool-sleep` 定位从「仅调试」改为通用等待工具，并按 R-006 把面向模型的文本统一成英文**（2026-11-29；用户先说「不再仅限于调试，而是当 Agent 希望能够等待一段时间的时候就能使用」，随后对「要不要统一成英文」答「按规则来吧」）。
+（2026-11-29；用户先说「不再仅限于调试，而是当 Agent 希望能够等待一段时间的时候就能使用」，随后对「要不要统一成英文」答「按规则来吧」）。
 
 线上工具描述开头为 `Waits for the requested duration, then returns. Use it whenever the agent needs time to pass: …`，`ms` 说明为 `Wait duration in milliseconds, non-negative. 0 returns immediately.`，render 为 `Waited 133 ms (requested 120 ms, offset +13 ms).`（截断时加 `, clamped to the N ms cap`，被取消时加 `; cancelled by another plugin (<reason>)`），错误信息 `Error: invalid \`ms\`: expected a non-negative finite number of milliseconds` 也为英文。
 
@@ -14,9 +14,9 @@
 
 <!-- 20261129-009 -->
 
-## sleep 工具按 R-005 补上审计必填 description（2026-…
+## sleep 工具按 R-005 补上审计必填 description
 
-**`sleep` 工具按 R-005 补上审计必填 `description`**（2026-11-29，另一会话发起审计修复请求）：参数 `description`（string）设为必填，进 `required: ['ms','description']`；
+（2026-11-29，另一会话发起审计修复请求）：参数 `description`（string）设为必填，进 `required: ['ms','description']`；
 
 执行前校验——非字符串 / 空白 / 含控制字符（含换行、制表）/ 超 500 字符一律抛错（错误信息英文，R-006），且**先校验再起定时器**，被拒的调用不会留下等待；
 

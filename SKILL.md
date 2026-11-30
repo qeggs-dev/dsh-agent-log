@@ -166,5 +166,5 @@ tests/markdown.test.mjs    渲染器测试
 - 免费账号只有**公开**仓库能开 Pages；私有仓库需要 GitHub Pro
 - 沙箱环境不能监听回环端口，本地预览用 `build-preview.py` 的单文件，不要指望 `python -m http.server`
 
-* 当日索引的 `items` 是**标题的唯一来源**：`[{id, title, project}]`，其中 `title` 来自 `MEMORY.db` 的 `entries.title`（数据字段，生成器不解析正文；缺 title 时回落派生并标 `derived: true`）。页面不解析 Markdown 结构取标题，
+* 当日索引的 `items` 是**标题的唯一来源**：`[{id, title, project}]`。页面不解析 Markdown 结构取标题，
   md 里那行 `## 标题` 只为了在 GitHub 上直接读文件时有层次。

@@ -1,6 +1,6 @@
 <!-- 20261129-002 -->
 
-## dsh-quick-restart 1.4.0（commit 30a5269 + 修正 4a98…
+## dsh-quick-restart 1.4.0（commit 3…
 
 dsh-quick-restart 1.4.0（commit 30a5269 + 修正 4a98ef8，2026-11-29）新增只读工具 restart_request_list：列出所有挂起的 restart_dsh 调用（含卡在审批前的 awaiting-approval 阶段）及会话标题（sessionTitle，取不到时回退 cwd 目录名），每项含 sessionId/title/description/phase/startedAt。
 

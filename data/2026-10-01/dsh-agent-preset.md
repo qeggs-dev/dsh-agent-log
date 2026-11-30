@@ -8,7 +8,7 @@
 
 <!-- 20261001-005 -->
 
-## 0.2.0-rc.2 的 persona 行（@deepseek-ai/dsh-persona…
+## 0.2.0-rc.2 的 persona 行（@deepsee…
 
 0.2.0-rc.2 的 persona 行（`@deepseek-ai/dsh-persona`）config 键为 `prefix`（**必填**）/ `suffix`（默认空串）/ `complete`（默认 false）/ `includeRuntimeContext`（默认 true），旧版的 `text` 键已不存在；
 
@@ -24,19 +24,21 @@ persona 文案声明本会话不挂任何工具、只能输出文字，并说明
 
 <!-- 20261001-014 -->
 
-## 桌面版 profile patch 的热生效边界（实测修正）…
+## 桌面版 profile patch 的热生效边界（实测修正）
 
-桌面版 profile patch 的热生效边界（**实测修正**）：①**新增行**（顶层 `- insert:`）HMR 立刻应用——注入后 live 树里马上出现 `include:preset-chat`、`include:temp-root`；
+①**新增行**（顶层 `- insert:`）HMR 立刻应用——注入后 live 树里马上出现 `include:preset-chat`、`include:temp-root`；
 
 ②**改已有行的 config 也热生效**（无副作用探针实测：先摘掉 temp 根的 FullControl ACE，再给 temp-root 行注入一个插件不认识的 `probe: 1` 键，8 秒后插件重新 apply、ACE 被自动补回）；
 
 ③**真正不热生效的是 `file://` 插件文件的源码改动**——模块被缓存，只有重启 App 才会重新 import（早先「加了 `ensureFullControl` 却没生效」正是这个原因，当时判断错了：那一次 row 确实重跑了，但跑的是内存里的旧模块）。
 
-结论：改 persona / 改 patch 里的配置直接写即可；改 `dsh-temp-root` 这类本地插件源码才需要重启
+### 结论
+
+改 persona / 改 patch 里的配置直接写即可；改 `dsh-temp-root` 这类本地插件源码才需要重启
 
 <!-- 20261001-020 -->
 
-## 协作模式（collab）persona 追加规则（用户 2026-10-01 要求）…
+## 协作模式（collab）persona 追加规则（用户 2026…
 
 协作模式（collab）persona 追加规则（用户 2026-10-01 要求）：**没有要求行动时先分类请求**——若属于知识型任务（概念 / 原因 / 对比 / 建议 / 原理，关于本仓库或任何其它东西），就直接、完整地用对话回答，不走「先对齐再等确认」的循环、不附带改动方案、不追问是否继续；
 
@@ -52,7 +54,7 @@ persona 现由工作区文件 `dsh-desktop-presets\personas\collab.txt` 维护�
 
 <!-- 20261001-015 -->
 
-## dsh-temp-root 插件已加 ensureFullControl（默认 true…
+## dsh-temp-root 插件已加 ensureFull…
 
 `dsh-temp-root` 插件已加 `ensureFullControl`（默认 true）：采纳 temp 根前用 `icacls <root> /grant "<DOMAIN\user>:(OI)(CI)F"` 补当前用户 FullControl（已存在或继承到就跳过；
 
@@ -64,7 +66,7 @@ persona 现由工作区文件 `dsh-desktop-presets\personas\collab.txt` 维护�
 
 <!-- 20261001-016 -->
 
-## 5 个旧模式已迁入桌面版（@deepseek-ai/dsh-agent-preset 行…
+## 5 个旧模式已迁入桌面版（@deepseek-ai/dsh-a…
 
 5 个旧模式已迁入桌面版（`@deepseek-ai/dsh-agent-preset` 行，追加在 `profiles\desktop\cordis.patch.yml` 里由脚本生成的段落）：`collab` 协作模式 order 10、`plan` 规划模式 11、`introvert` 内向模式 12、`pity` 卖惨模式 13、`slacker` 撂挑子模式 14（`chat` 对话模式是 9）；
 
@@ -78,7 +80,7 @@ profile patch 里用户自建的内容现在是 chat + temp-root + spill-local �
 
 <!-- 20261001-017 -->
 
-## 预设迁移的工具与重跑方式（都在工作区 dsh-desktop-presets\）…
+## 预设迁移的工具与重跑方式（都在工作区 dsh-desktop-…
 
 预设迁移的工具与重跑方式（都在工作区 `dsh-desktop-presets\`）：`generate.mjs`（`node generate.mjs [--append]`）从 unpkg 取/缓存 `standard.patch.yml`，把它的 `plugins:` 列表按**顶层行**切片，每个模式只替换 persona 并增删指定行，产出 `generated.patch.yml`；
 
@@ -92,9 +94,9 @@ GUI 卡片文案用 `MODES[].descriptionOverride` 覆盖
 
 <!-- 20261001-018 -->
 
-## 迁移留下的两处已知缺口（都留了处理线索）…
+## 迁移留下的两处已知缺口（都留了处理线索）
 
-迁移留下的两处已知缺口（都留了处理线索）：①**python 模式未迁**——旧预设引用的 `@deepseek-ai/dsh-tool-python` 在 0.2.0-rc.2 里不存在（app.asar 内 289 个 `@deepseek-ai` 包里没有该包、npm registry 返回 404、checkout 与工作区都没有源码），即无残留可用，用户明确要求先不迁；
+①**python 模式未迁**——旧预设引用的 `@deepseek-ai/dsh-tool-python` 在 0.2.0-rc.2 里不存在（app.asar 内 289 个 `@deepseek-ai` 包里没有该包、npm registry 返回 404、checkout 与工作区都没有源码），即无残留可用，用户明确要求先不迁；
 
 日后若有实现，在该预设的 `plugins` 里加 `- id: tool-python` / `name: <实现>` 即可。
 

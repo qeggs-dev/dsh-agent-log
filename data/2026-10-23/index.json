@@ -1,6 +1,6 @@
 {
   "schemaVersion": 4,
-  "generator": "build_data.py 3.4.0",
+  "generator": "build_data.py 3.2.0",
   "date": "2026-10-23",
   "weekday": "周五",
   "entries": 10,
@@ -8,22 +8,22 @@
   "items": [
     {
       "id": "20261023-037",
-      "title": "新增桌面版预设调查模式（config.id investigate…",
+      "title": "新增桌面版预设调查模式（config.id inves…",
       "project": "DSH Agent Preset"
     },
     {
       "id": "20261023-038",
-      "title": "三个「整活」预设已归档（用户当日要求「归档所有整活 Agent Preset」）…",
+      "title": "三个「整活」预设已归档",
       "project": "DSH Agent Preset"
     },
     {
       "id": "20261023-034",
-      "title": "dsh-temp-root 已从旧写法改成新版 bundle 写法（旧写法＝单个 sr…",
+      "title": "dsh-temp-root 已从旧写法改成新版 bundle 写法",
       "project": "DSH 插件：temp 目录根（dsh-temp-root）"
     },
     {
       "id": "20261023-035",
-      "title": "桌面 profile 的 temp-root 现状（当日实测）…",
+      "title": "桌面 profile 的 temp-root 现状",
       "project": "DSH 插件：temp 目录根（dsh-temp-root）"
     },
     {
@@ -33,27 +33,27 @@
     },
     {
       "id": "20261023-020",
-      "title": "修掉 Requester「运行一次后新建块选不中 / 侧边栏卡在上一个块」（用户报的现象…",
+      "title": "修掉 Requester「运行一次后新建块选不中 / 侧边栏卡在上一个块」",
       "project": "Requester（HTTP 编排客户端）"
     },
     {
       "id": "20261023-032",
-      "title": "repeater-backend 新增 excludeWorkspaces…",
+      "title": "repeater-backend 新增 excludeWork…",
       "project": "Repeater 后端插件（repeater-backend）"
     },
     {
       "id": "20261023-027",
-      "title": "决策（QQBot 旁听）：把 MaiBot 与 qq-bridge 两套「输入多…",
+      "title": "决策（QQBot 旁听）",
       "project": "决策"
     },
     {
       "id": "20261023-030",
-      "title": "决策（repeater-backend v0.3，取代 024）…",
+      "title": "决策（repeater-backend v0.3，取代 024）",
       "project": "决策"
     },
     {
       "id": "20261023-031",
-      "title": "待办（repeater-backend v0.4 之后，见 029/030/033）…",
+      "title": "待办（repeater-backend v0.4 之后，见 02…",
       "project": "待办"
     }
   ],

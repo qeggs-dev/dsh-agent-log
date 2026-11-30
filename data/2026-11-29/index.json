@@ -1,6 +1,6 @@
 {
   "schemaVersion": 4,
-  "generator": "build_data.py 3.4.0",
+  "generator": "build_data.py 3.2.0",
   "date": "2026-11-29",
   "weekday": "周日",
   "entries": 11,
@@ -8,37 +8,37 @@
   "items": [
     {
       "id": "20261129-001",
-      "title": "Session Utils 新增工具 session_search（2026-11-29…",
+      "title": "Session Utils 新增工具 session_sear…",
       "project": "Session Utils"
     },
     {
       "id": "20261129-006",
-      "title": "Session Utils 客户端工具行实验（2026-11-29，已回退）…",
+      "title": "Session Utils 客户端工具行实验（2026-11-2…",
       "project": "Session Utils"
     },
     {
       "id": "20261129-008",
-      "title": "Session Utils 全部工具加上审计用的必填 description 参数（2026…",
+      "title": "Session Utils 全部工具加上审计用的必填 desc…",
       "project": "Session Utils"
     },
     {
       "id": "20261129-010",
-      "title": "Session Utils session_search 并行化（2026-11-29）…",
+      "title": "Session Utils session_search 并…",
       "project": "Session Utils"
     },
     {
       "id": "20261129-002",
-      "title": "dsh-quick-restart 1.4.0（commit 30a5269 + 修正 4a98…",
+      "title": "dsh-quick-restart 1.4.0（commit 3…",
       "project": "dsh-ui-port-mirror（界面端口镜像）"
     },
     {
       "id": "20261129-003",
-      "title": "@local/dsh-tool-sleep 定位从「仅调试」改为通用等待工具…",
+      "title": "@local/dsh-tool-sleep 定位从「仅调试」改为通用等待工具，并按 R-006 把面向模型的文本统一成英文",
       "project": "DSH 插件：后台任务等待控制（dsh-job-wait）"
     },
     {
       "id": "20261129-009",
-      "title": "sleep 工具按 R-005 补上审计必填 description（2026-…",
+      "title": "sleep 工具按 R-005 补上审计必填 description",
       "project": "DSH 插件：后台任务等待控制（dsh-job-wait）"
     },
     {
@@ -48,17 +48,17 @@
     },
     {
       "id": "20261129-005",
-      "title": "决策（2026-11-29，做 workspace-skills 时用户选定）…",
+      "title": "决策（2026-11-29，做 workspace-skills 时用户选定）",
       "project": "决策"
     },
     {
       "id": "20261129-007",
-      "title": "规范正文改存 MEMORY.db 的 skills 表（schema v8）…",
+      "title": "规范正文改存 MEMORY.db 的 skills 表（schema v8）",
       "project": "决策"
     },
     {
       "id": "20261129-011",
-      "title": "决策/进展（2026-11-29，用户要求「新增功能，添加白名单…",
+      "title": "决策/进展（2026-11-29，用户要求「新增功能，添加白名单",
       "project": "决策"
     }
   ],

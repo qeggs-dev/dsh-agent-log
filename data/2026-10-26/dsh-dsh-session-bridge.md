@@ -1,8 +1,8 @@
 <!-- 20261026-011 -->
 
-## 会话桥接追加三个工具（同一插件…
+## 会话桥接追加三个工具
 
-**会话桥接追加三个工具**（同一插件，仍然是 `@local/dsh-session-bridge`，配置新增 `maxListedSessions` / `markSender`）：`send_session_message({sessionId,text,delivery?})`、`list_sessions({scope?,limit?})`（**每行带会话名字**）、`get_session_metadata({sessionId?})`（省略 id = 查自己）。
+（同一插件，仍然是 `@local/dsh-session-bridge`，配置新增 `maxListedSessions` / `markSender`）：`send_session_message({sessionId,text,delivery?})`、`list_sessions({scope?,limit?})`（**每行带会话名字**）、`get_session_metadata({sessionId?})`（省略 id = 查自己）。
 
 ### 五条实测事实
 
@@ -30,19 +30,25 @@
 
 <!-- 20261026-012 -->
 
-## list_sessions 改为默认「全部列表」（同日第三次调整）…
+## list_sessions 改为默认「全部列表」
 
-**`list_sessions` 改为默认「全部列表」**（同日第三次调整）：默认列出**全部工作区**的会话（实测 407 条，覆盖 7 个工作区）、**按 `updatedAt` 倒序**（不再「运行中优先」）；
+（同日第三次调整）：默认列出**全部工作区**的会话（实测 407 条，覆盖 7 个工作区）、**按 `updatedAt` 倒序**（不再「运行中优先」）；`workspace` 参数按工作区筛选（标题 / 目录路径 / id 三选一，找不到时错误里列出全部工作区及其 id 与路径）；
 
-`workspace` 参数按工作区筛选（标题 / 目录路径 / id 三选一，找不到时错误里列出全部工作区及其 id 与路径）；`limit` 默认 30、上限 100（配置 `maxListedSessions` 同步改 30）；`scope` 默认 `all`；
+`limit` 默认 30、上限 100（配置 `maxListedSessions` 同步改 30）；`scope` 默认 `all`；
 
 新增 **`currentWorkspaceOnly: boolean`**（默认 false）用来还原旧的「只列当前工作区」行为，与 `workspace` 同时给出时以 `workspace` 为准。
 
-实现：`sessionController.list()` 一次拿全量 summary，用 `workspaceRegistry.list()` 的 `sessionIds` 建 sessionId→workspace 映射（`owned`），未归属的会话再按 `cwd` 与工作区路径比较；
+### 实现
 
-每行加 `workspace` 字段（工作区标题）并在 render 里显示。实测：默认 6 行时间从「2 分钟前」到「58 分钟前」单调递减；`workspace: 'DSH-QQBot'` 返回该工作区 9 条；
+`sessionController.list()` 一次拿全量 summary，用 `workspaceRegistry.list()` 的 `sessionIds` 建 sessionId→workspace 映射（`owned`），未归属的会话再按 `cwd` 与工作区路径比较；
 
-`currentWorkspaceOnly: true` 与 `workspace: 'Deepseek_Harness_Workspace'` 都返回 213 条；未知工作区错误里正确列出 7 个工作区。
+每行加 `workspace` 字段（工作区标题）并在 render 里显示。
+
+### 实测
+
+默认 6 行时间从「2 分钟前」到「58 分钟前」单调递减；`workspace: 'DSH-QQBot'` 返回该工作区 9 条；`currentWorkspaceOnly: true` 与 `workspace: 'Deepseek_Harness_Workspace'` 都返回 213 条；
+
+未知工作区错误里正确列出 7 个工作区。
 
 ### 遗留
 
@@ -50,9 +56,9 @@
 
 <!-- 20261026-010 -->
 
-## 新插件「会话桥接」（〈项目目录〉/Deepseek_Harness_Work…
+## 新插件「会话桥接」
 
-**新插件「会话桥接」**（`〈工作区〉/dsh-session-bridge`，包 `@local/dsh-session-bridge` v1.0.0，desktop profile bundle，行 id `session-bridge`，`application: applied`）：一半是 Client（输入框左侧 `conversation.input.left` 里 id `session-id-copy` order 10 的紧凑控件「会话 ID」，点击复制当前 Session ID，就地显示「已复制/复制失败」1.6 秒，悬停标题带完整 id），一半是 Host 工具 `read_session({ sessionId, limit?, includeToolCalls? })`。
+（`〈工作区〉/dsh-session-bridge`，包 `@local/dsh-session-bridge` v1.0.0，desktop profile bundle，行 id `session-bridge`，`application: applied`）：一半是 Client（输入框左侧 `conversation.input.left` 里 id `session-id-copy` order 10 的紧凑控件「会话 ID」，点击复制当前 Session ID，就地显示「已复制/复制失败」1.6 秒，悬停标题带完整 id），一半是 Host 工具 `read_session({ sessionId, limit?, includeToolCalls? })`。
 
 ### 三条运行版事实
 

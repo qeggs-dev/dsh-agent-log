@@ -1,8 +1,8 @@
 <!-- 20261023-034 -->
 
-## dsh-temp-root 已从旧写法改成新版 bundle 写法（旧写法＝单个 sr…
+## dsh-temp-root 已从旧写法改成新版 bundle 写法
 
-**dsh-temp-root 已从旧写法改成新版 bundle 写法**（旧写法＝单个 `src/temp-root.mjs` + profile patch 里手写 `file://` 行）。
+（旧写法＝单个 `src/temp-root.mjs` + profile patch 里手写 `file://` 行）。
 
 工作区 `dsh-temp-root\` 现在是一个完整包：`package.json` 里 `dsh.bundle.patch: ./cordis.patch.yml`、`exports` 为 `.` / `./locale/*.json` / `./icon`、`files` 只列 `index.js`+patch+locale+icon+README；
 
@@ -18,9 +18,9 @@
 
 <!-- 20261023-035 -->
 
-## 桌面 profile 的 temp-root 现状（当日实测）…
+## 桌面 profile 的 temp-root 现状
 
-**桌面 profile 的 temp-root 现状**（当日实测）：`@local/dsh-temp-root` 经 `plugin_manager install_bundle`（target = 工作区目录）装进 desktop profile —— profile `package.json` 多一条 `"@local/dsh-temp-root": "link:〈工作区〉/dsh-temp-root"`，`dsh.profile.bundles` 末尾追加 `@local/dsh-temp-root`；
+（当日实测）：`@local/dsh-temp-root` 经 `plugin_manager install_bundle`（target = 工作区目录）装进 desktop profile —— profile `package.json` 多一条 `"@local/dsh-temp-root": "link:〈工作区〉/dsh-temp-root"`，`dsh.profile.bundles` 末尾追加 `@local/dsh-temp-root`；
 
 插件行 id `temp-root` 现在由 bundle 自带 patch 提供（`Config.listConfigs` 用 name `@local/dsh-temp-root` 可查到 `patchId: temp-root`，`status: absent` 表示插件没声明 Config schema）；
 
@@ -34,7 +34,9 @@ profile 自己的 `cordis.patch.yml` 的 temp 段只剩注释与 `- id: spill-lo
 
 两个 temp-root 实例同时活着时，**先卸载的那个会把 env 还原成自己 apply 前的值** —— `restore()` 只判断「当前值是否仍等于自己写的 root」，两个实例写的 root 相同就区分不开，于是进程退回 `〈临时目录〉`（沙箱与所有受限调用全挂）。
 
-本次实际顺序：①profile patch 里把旧行 id 改名 `temp-root` → `temp-root-legacy`（避免与 bundle 行同 id）②`install_bundle` ③删掉旧行（此时 env 确实被还原成 `〈临时目录〉`）④立刻重启，由 bundle 行在 boot 时重新采纳。
+### 本次实际顺序
+
+①profile patch 里把旧行 id 改名 `temp-root` → `temp-root-legacy`（避免与 bundle 行同 id）②`install_bundle` ③删掉旧行（此时 env 确实被还原成 `〈临时目录〉`）④立刻重启，由 bundle 行在 boot 时重新采纳。
 
 ### 更稳的顺序
 

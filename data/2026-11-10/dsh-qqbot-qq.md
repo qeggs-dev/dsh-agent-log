@@ -1,8 +1,8 @@
 <!-- 20261110-001 -->
 
-## tencent-connect/dsh-qqbot 是腾讯 QQ 官方出的 DSH…
+## tencent-connect/dsh-qqbot
 
-**`tencent-connect/dsh-qqbot`** 是腾讯 QQ 官方出的 DSH 接入插件（MIT、TypeScript、npm `@tencent-connect/dsh-qqbot`，2026-08-14 建库，查时 v0.5.5 / 569 star / 46 open issues）。
+是腾讯 QQ 官方出的 DSH 接入插件（MIT、TypeScript、npm `@tencent-connect/dsh-qqbot`，2026-08-14 建库，查时 v0.5.5 / 569 star / 46 open issues）。
 
 形态是**纯 Cordis 插件**（`export const inject = ['agents']`，配 `dsh.bundle.patch: ./cordis.patch.yml` 与 `dsh.client` web 半包），不是独立服务：LLM/会话/工具全由宿主提供，插件只做 IM 协议驱动。
 
