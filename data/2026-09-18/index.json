@@ -38,7 +38,7 @@
     },
     {
       "id": "20260918-034",
-      "title": "install/uninstall 一次只接受一个*…",
+      "title": "install/uninstall 一次只接受一个…",
       "project": "VES"
     },
     {
@@ -48,7 +48,7 @@
     },
     {
       "id": "20260918-036",
-      "title": "freeze <env> 在命令行模式下不打印任何结果*…",
+      "title": "freeze <env> 在命令行模式下不打印任何结果…",
       "project": "VES"
     },
     {

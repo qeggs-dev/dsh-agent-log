@@ -40,7 +40,7 @@ create、chbase、ifr、shell、repl、install、uninstall、copy、cmdls、free
 
 <!-- 20260918-034 -->
 
-## install/uninstall 一次只接受一个*…
+## install/uninstall 一次只接受一个…
 
 `install`/`uninstall` 一次只接受**一个**包（签名 `(env_name, package)`），装多个包必须分多次调用；要一次装多包需用 `ifr <env> [requirements_file]`，该文件默认 `./requirements.txt`（相对 cwd）
 
@@ -54,7 +54,7 @@ create、chbase、ifr、shell、repl、install、uninstall、copy、cmdls、free
 
 <!-- 20260918-036 -->
 
-## freeze <env> 在命令行模式下不打印任何结果*…
+## freeze <env> 在命令行模式下不打印任何结果…
 
 `freeze <env>` 在命令行模式下**不打印任何结果**（返回值被忽略，只有传 `output_file` 参数才落盘），要拿依赖清单直接调 `envs\<env>\.venv\Scripts\pip.exe freeze`
 

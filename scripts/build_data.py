@@ -104,8 +104,9 @@ def _split_title_raw(content: str) -> tuple[str, str]:
             return title, _strip_lead(text[m.end():])
 
     # 冒号前缀只在第一句之内成立，避免把「A。B：C」当成标题
+    # `(?!//)` 排除 URL 协议里的冒号（`https://…` 不是「标题：正文」）
     head = re.split(r"[。\n]", text, 1)[0]
-    colon = re.search(r"[：:]", head[:40])
+    colon = re.search(r"[：:](?!//)", head[:40])
     if colon:
         title = head[:colon.start()].strip()
         if 2 <= len(title) <= 48:
@@ -121,7 +122,19 @@ def _split_title_raw(content: str) -> tuple[str, str]:
     first = re.split(r"[。\n]", text, 1)[0]
     if len(first) <= 40:
         return first.strip(), text[len(first):].lstrip("。\n ").strip()
-    return text[:32].strip() + "…", text
+    return _cut_title(text), text
+
+
+def _cut_title(text: str, limit: int = 32) -> str:
+    """首句过长时截成标题：截断点落在 URL 内部时，退到 URL 起点之前。
+
+    其余情况保持原来的 `text[:limit]` 硬截断，避免改动既有标题。
+    """
+    head = text[:limit]
+    m = re.search(r"[A-Za-z][A-Za-z0-9+.-]*://\S*", head)
+    if m and m.end() >= len(head):
+        head = head[: m.start()]
+    return head.strip().rstrip("*").strip() + "…"
 
 
 def top_keywords(tags: list[str], limit: int = 6) -> list[str]:
@@ -649,6 +662,13 @@ def self_test() -> int:
     short_label, _ = split_title("待办：第 0 节的 011–015 描述的是旧启动器")
     assert short_label.startswith("待办：第 0 节"), short_label
     assert len(short_label) <= 48
+
+    # URL 里的冒号不是「标题：正文」分隔符（2026-11-30 MCP 面板条目曾切成 "…为 https"）
+    url_title, url_body = split_title(
+        "MCP 面板插件已开源为 **https://github.com/qeggs-dev/dsh-mcp-panel**（public，默认分支 main）")
+    assert url_title == "MCP 面板插件已开源为…", url_title
+    assert url_body.startswith("MCP 面板插件已开源为 **https://github.com/qeggs-dev/dsh-mcp-panel**"), url_body
+    assert "https://" in split_title("dsh-web：入口见 https://example.com/a")[1]
 
     # 条目块：标题来自数据字段，不解析正文
     block = entry_block({"id": "20261126-007", "title": "标题", "body": "正文"},
