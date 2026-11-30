@@ -1,6 +1,6 @@
 {
   "schemaVersion": 4,
-  "generator": "build_data.py 3.2.0",
+  "generator": "build_data.py 3.4.0",
   "date": "2026-11-18",
   "weekday": "周三",
   "entries": 10,
@@ -75,7 +75,8 @@
         "compaction",
         "cover",
         "deepseek-api"
-      ]
+      ],
+      "sections": 3
     },
     {
       "name": "DSH 插件：Token 总用量（dsh-usage-total）",
@@ -91,7 +92,8 @@
         "plugin",
         "subagent",
         "token"
-      ]
+      ],
+      "sections": 3
     },
     {
       "name": "Aurora Chat",
@@ -109,7 +111,8 @@
         "builtin-style-pack",
         "rebrand",
         "动效"
-      ]
+      ],
+      "sections": 3
     },
     {
       "name": "DSH 插件：子智能体广播（subagent-broadcast）",
@@ -125,7 +128,8 @@
         "subagent-broadcast",
         "tool",
         "插件"
-      ]
+      ],
+      "sections": 1
     },
     {
       "name": "决策",
@@ -141,7 +145,8 @@
         "permission",
         "plugin",
         "ssh"
-      ]
+      ],
+      "sections": 2
     }
   ]
 }

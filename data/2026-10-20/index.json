@@ -1,6 +1,6 @@
 {
   "schemaVersion": 4,
-  "generator": "build_data.py 3.2.0",
+  "generator": "build_data.py 3.4.0",
   "date": "2026-10-20",
   "weekday": "周二",
   "entries": 10,
@@ -81,7 +81,8 @@
         "async",
         "cache",
         "download"
-      ]
+      ],
+      "sections": 0
     }
   ]
 }

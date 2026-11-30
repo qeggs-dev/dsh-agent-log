@@ -1,6 +1,6 @@
 {
   "schemaVersion": 4,
-  "generator": "build_data.py 3.2.0",
+  "generator": "build_data.py 3.4.0",
   "date": "2026-11-27",
   "weekday": "周五",
   "entries": 3,
@@ -37,7 +37,8 @@
         "rawcall",
         "sdk",
         "win32"
-      ]
+      ],
+      "sections": 5
     },
     {
       "name": "决策",
@@ -52,7 +53,8 @@
         "sdk",
         "契约",
         "调用约定"
-      ]
+      ],
+      "sections": 0
     },
     {
       "name": "MC /fill 分包器（mc-fill-pack）",
@@ -68,7 +70,8 @@
         "html",
         "mc",
         "minecraft"
-      ]
+      ],
+      "sections": 2
     }
   ]
 }

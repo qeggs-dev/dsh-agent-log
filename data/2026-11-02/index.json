@@ -1,6 +1,6 @@
 {
   "schemaVersion": 4,
-  "generator": "build_data.py 3.2.0",
+  "generator": "build_data.py 3.4.0",
   "date": "2026-11-02",
   "weekday": "周一",
   "entries": 1,
@@ -27,7 +27,8 @@
         "dlcore",
         "sha256",
         "status"
-      ]
+      ],
+      "sections": 5
     }
   ]
 }

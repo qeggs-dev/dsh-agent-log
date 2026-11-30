@@ -1,6 +1,6 @@
 {
   "schemaVersion": 4,
-  "generator": "build_data.py 3.2.0",
+  "generator": "build_data.py 3.4.0",
   "date": "2026-11-15",
   "weekday": "周日",
   "entries": 15,
@@ -99,7 +99,8 @@
         "dsh",
         "dsh-ssh",
         "host-key"
-      ]
+      ],
+      "sections": 11
     },
     {
       "name": "Session Utils",
@@ -117,7 +118,8 @@
         "session_wait",
         "waitcontrol",
         "deadlock"
-      ]
+      ],
+      "sections": 2
     },
     {
       "name": "DSH 插件：后台任务等待控制（dsh-job-wait）",
@@ -132,7 +134,8 @@
         "provider",
         "sleep",
         "wait_agent"
-      ]
+      ],
+      "sections": 4
     },
     {
       "name": "DSH 插件：开发者控制台（dsh-developer-console）",
@@ -148,7 +151,8 @@
         "eval",
         "page-console",
         "sse"
-      ]
+      ],
+      "sections": 3
     },
     {
       "name": "dsh-ui-port-mirror（界面端口镜像）",
@@ -164,7 +168,8 @@
         "pnpm",
         "skill",
         "打包"
-      ]
+      ],
+      "sections": 5
     },
     {
       "name": "DSH 插件：回收站删除（take-out-trash）",
@@ -180,7 +185,8 @@
         "purpose",
         "r-005",
         "r-006"
-      ]
+      ],
+      "sections": 3
     },
     {
       "name": "DSH 插件：差异编辑（diff-edit）",
@@ -196,7 +202,8 @@
         "lib-cache",
         "plugin",
         "tool"
-      ]
+      ],
+      "sections": 4
     },
     {
       "name": "dsh-opener（开屏动画）",
@@ -212,7 +219,8 @@
         "plugin",
         "skill",
         "tgz"
-      ]
+      ],
+      "sections": 3
     },
     {
       "name": "离线导航地图（Android）",
@@ -229,7 +237,8 @@
         "交互设计",
         "地图共享",
         "轨迹采集"
-      ]
+      ],
+      "sections": 4
     }
   ]
 }

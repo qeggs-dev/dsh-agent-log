@@ -1,6 +1,6 @@
 {
   "schemaVersion": 4,
-  "generator": "build_data.py 3.2.0",
+  "generator": "build_data.py 3.4.0",
   "date": "2026-10-21",
   "weekday": "周三",
   "entries": 34,
@@ -211,7 +211,8 @@
         "core",
         "dest",
         "node"
-      ]
+      ],
+      "sections": 13
     },
     {
       "name": "MC Downloader（mcdl）",
@@ -239,7 +240,8 @@
         "core",
         "sha1",
         "electron"
-      ]
+      ],
+      "sections": 13
     },
     {
       "name": "待办",
@@ -254,7 +256,8 @@
         "plan",
         "root",
         "sha1"
-      ]
+      ],
+      "sections": 1
     }
   ]
 }

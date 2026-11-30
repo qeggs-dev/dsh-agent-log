@@ -1,6 +1,6 @@
 {
   "schemaVersion": 4,
-  "generator": "build_data.py 3.2.0",
+  "generator": "build_data.py 3.4.0",
   "date": "2026-11-14",
   "weekday": "周六",
   "entries": 13,
@@ -89,7 +89,8 @@
         "agents-md",
         "rules",
         "settings"
-      ]
+      ],
+      "sections": 4
     },
     {
       "name": "DSH 插件：后台任务等待控制（dsh-job-wait）",
@@ -104,7 +105,8 @@
         "terminal",
         "wait_agent",
         "重启"
-      ]
+      ],
+      "sections": 7
     },
     {
       "name": "DSH 插件：文件看门狗（watchdog）",
@@ -120,7 +122,8 @@
         "fs.watch",
         "watchdog",
         "插件"
-      ]
+      ],
+      "sections": 8
     },
     {
       "name": "桌面版窗口尺寸（dsh-window-keeper）",
@@ -136,7 +139,8 @@
         "插件",
         "状态文件",
         "窗口"
-      ]
+      ],
+      "sections": 2
     },
     {
       "name": "MC Downloader（mcdl）",
@@ -154,7 +158,8 @@
         "gdl",
         "release",
         "工作区"
-      ]
+      ],
+      "sections": 5
     },
     {
       "name": "MC 裸机（Minecraft appliance）",
@@ -164,7 +169,8 @@
         "20261114-029",
         "20261114-030"
       ],
-      "keywords": []
+      "keywords": [],
+      "sections": 5
     },
     {
       "name": "dsh-ui-port-mirror（界面端口镜像）",
@@ -179,7 +185,8 @@
         "remember",
         "审批",
         "端口镜像"
-      ]
+      ],
+      "sections": 3
     },
     {
       "name": "会话标题（dsh-title）",
@@ -195,7 +202,8 @@
         "title",
         "会话标题",
         "插件"
-      ]
+      ],
+      "sections": 3
     }
   ]
 }

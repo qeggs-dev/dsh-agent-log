@@ -1,6 +1,6 @@
 {
   "schemaVersion": 4,
-  "generator": "build_data.py 3.2.0",
+  "generator": "build_data.py 3.4.0",
   "date": "2026-10-02",
   "weekday": "周五",
   "entries": 6,
@@ -56,7 +56,8 @@
         "qqbot",
         "ace",
         "acl"
-      ]
+      ],
+      "sections": 2
     },
     {
       "name": "待办",
@@ -71,7 +72,8 @@
         "checkout",
         "dsh",
         "qqbot"
-      ]
+      ],
+      "sections": 1
     }
   ]
 }

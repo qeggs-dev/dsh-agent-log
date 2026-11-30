@@ -1,6 +1,6 @@
 {
   "schemaVersion": 4,
-  "generator": "build_data.py 3.2.0",
+  "generator": "build_data.py 3.4.0",
   "date": "2026-11-19",
   "weekday": "周四",
   "entries": 6,
@@ -52,7 +52,8 @@
         "llm-stream",
         "official-protocol-switch",
         "pi-ai"
-      ]
+      ],
+      "sections": 3
     },
     {
       "name": "Aurora Chat",
@@ -68,7 +69,8 @@
         "宣发",
         "用户反馈",
         "需求"
-      ]
+      ],
+      "sections": 2
     },
     {
       "name": "memory-system-kit",
@@ -84,7 +86,8 @@
         "memory.db",
         "skill-bundle",
         "sqlite"
-      ]
+      ],
+      "sections": 4
     },
     {
       "name": "DSH 插件：正则路径筛选（dsh-regex-paths）",
@@ -100,7 +103,8 @@
         "plugin",
         "regex",
         "插件"
-      ]
+      ],
+      "sections": 5
     },
     {
       "name": "DSH 插件：回收站删除（take-out-trash）",
@@ -117,7 +121,8 @@
         "批量删除",
         "base_path",
         "dry_run"
-      ]
+      ],
+      "sections": 7
     }
   ]
 }

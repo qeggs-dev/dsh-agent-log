@@ -1,6 +1,6 @@
 {
   "schemaVersion": 4,
-  "generator": "build_data.py 3.2.0",
+  "generator": "build_data.py 3.4.0",
   "date": "2026-11-13",
   "weekday": "周五",
   "entries": 8,
@@ -64,7 +64,8 @@
         "approval",
         "callback",
         "cordis-plugin"
-      ]
+      ],
+      "sections": 0
     },
     {
       "name": "DSH 插件：插件批量管理（plugins-manager）",
@@ -80,7 +81,8 @@
         "lib-cache",
         "plugin-manager",
         "plugins-manager"
-      ]
+      ],
+      "sections": 6
     },
     {
       "name": "AD Downloader（adl）",
@@ -96,7 +98,8 @@
         "hash校验",
         "typescript",
         "下载器"
-      ]
+      ],
+      "sections": 4
     },
     {
       "name": "DSH 插件：TODO 列表（dsh-todo-list）",
@@ -112,7 +115,8 @@
         "session",
         "todo-list",
         "tools"
-      ]
+      ],
+      "sections": 3
     },
     {
       "name": "DSH 插件：SQLite 数据库（dsh-sqlite）",
@@ -128,7 +132,8 @@
         "sqlite",
         "参数",
         "工具"
-      ]
+      ],
+      "sections": 1
     },
     {
       "name": "DSH 插件：回收站删除（take-out-trash）",
@@ -144,7 +149,8 @@
         "sandbox",
         "take-out-trash",
         "trash"
-      ]
+      ],
+      "sections": 3
     }
   ]
 }

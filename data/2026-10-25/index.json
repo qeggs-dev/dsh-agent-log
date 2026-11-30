@@ -1,6 +1,6 @@
 {
   "schemaVersion": 4,
-  "generator": "build_data.py 3.2.0",
+  "generator": "build_data.py 3.4.0",
   "date": "2026-10-25",
   "weekday": "周日",
   "entries": 4,
@@ -43,7 +43,8 @@
         "core",
         "develop",
         "glob"
-      ]
+      ],
+      "sections": 1
     },
     {
       "name": "dsh-agent-bus",
@@ -60,7 +61,8 @@
         "dsh",
         "host",
         "kind"
-      ]
+      ],
+      "sections": 7
     }
   ]
 }

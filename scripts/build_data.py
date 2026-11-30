@@ -32,7 +32,7 @@ import sqlite3
 import sys
 
 SCHEMA_VERSION = 4
-GENERATOR = "build_data.py 3.2.0"
+GENERATOR = "build_data.py 3.4.0"
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 DATA_DIR = ROOT / "data"
 ROOT_INDEX = ROOT / "index.json"
@@ -278,7 +278,9 @@ def day_index(date: str, projects: list[dict], items: list[dict]) -> dict:
         "entries": total,
         "overview": f"data/{date}/overview.svg",
         "items": [
-            {"id": i["id"], "title": i["title"], "project": i["project"]} for i in items
+            ({"id": i["id"], "title": i["title"], "project": i["project"]}
+             | ({"derived": True} if i.get("derived") else {}))
+            for i in items
         ],
         "projects": [
             {
@@ -287,6 +289,7 @@ def day_index(date: str, projects: list[dict], items: list[dict]) -> dict:
                 "entries": len(p["ids"]),
                 "ids": p["ids"],
                 "keywords": p["keywords"],
+                "sections": p.get("sections", 0),
             }
             for p in projects
         ],
@@ -347,7 +350,7 @@ def fetch_rows(db_path: str, ids: list[str] | None = None) -> list[dict]:
         if ids:
             # 试跑 / 预览：显式给 id，绕开白名单（仍要求条目 active）
             sql = """
-                SELECT e.id, e.date, e.section_key, e.group_label, e.content, e.sort_order
+                SELECT e.id, e.title, e.body, e.date, e.section_key, e.group_label, e.content, e.sort_order
                   FROM entries e
                  WHERE e.status = 'active' AND e.id IN ({ph})
                  ORDER BY e.sort_order
@@ -355,7 +358,7 @@ def fetch_rows(db_path: str, ids: list[str] | None = None) -> list[dict]:
             rows = [dict(r) for r in con.execute(sql, ids)]
         else:
             sql = """
-                SELECT e.id, e.date, e.section_key, e.group_label, e.content, e.sort_order
+                SELECT e.id, e.title, e.body, e.date, e.section_key, e.group_label, e.content, e.sort_order
                   FROM entries e
                   JOIN entry_public p ON p.entry_id = e.id
                  WHERE e.status = 'active'
@@ -414,17 +417,31 @@ def build_day(date: str, sections: dict[str, list[dict]], attachments_root: path
                 copies.append((src, dst))
                 item["images"].append((att["description"] or "配图", filename))
 
-            item["title"], item["body"] = split_title(sanitize(item["content"]))
-            items_meta.append({"id": item["id"], "title": item["title"], "project": name})
+            # 标题与正文是数据字段（entries.title / entries.body）；生成器不解析正文
+            stored_title = (item.get("title") or "").strip()
+            stored_body = item.get("body")
+            if stored_title and stored_body is not None:
+                item["title"] = clean_title(stored_title)
+                item["body"] = stored_body
+                derived = False
+            else:
+                item["title"], item["body"] = split_title(sanitize(item["content"]))
+                derived = True
+            meta = {"id": item["id"], "title": item["title"], "project": name}
+            if derived:
+                meta["derived"] = True
+            items_meta.append(meta)
 
         tags = [t for i in items for t in i["tags"]]
+        body_md = render_body(items)
         projects.append({
             "name": name,
             "slug": slug,
             "ids": [i["id"] for i in items],
             "keywords": top_keywords(tags),
+            "sections": sum(1 for line in body_md.splitlines() if line.startswith("### ")),
         })
-        files[f"{slug}.md"] = render_body(items)
+        files[f"{slug}.md"] = body_md
 
     index = day_index(date, projects, items_meta)
     files["overview.svg"] = overview_svg(
@@ -593,8 +610,12 @@ def rebuild_search_index(now: str) -> dict:
 
 def cmd_check(db_path: str) -> int:
     problems = 0
-    expected = {r["id"]: r["date"] for r in fetch_rows(db_path)}
+    rows = fetch_rows(db_path)
+    expected = {r["id"]: r["date"] for r in rows}
+    untitled = [r["id"] for r in rows if not (r.get("title") or "").strip()]
+    bodyless = [r["id"] for r in rows if r.get("body") is None]
     seen: set[str] = set()
+    dup_blocks: list[str] = []
 
     for child in sorted(DATA_DIR.glob("*/index.json")):
         idx = json.loads(child.read_text(encoding="utf-8"))
@@ -609,6 +630,24 @@ def cmd_check(db_path: str) -> int:
                 problems += 1
                 continue
             text = body_path.read_text(encoding="utf-8")
+
+            # 分节（###）数只允许增，不允许骤降
+            actual = sum(1 for line in text.splitlines() if line.startswith("### "))
+            recorded = project.get("sections")
+            if isinstance(recorded, int) and actual < recorded:
+                print(f"! {project['body']} 分节从 {recorded} 掉到 {actual}")
+                problems += 1
+
+            # 正文以标题开头 = 标题句在正文里重复
+            for match in re.finditer(
+                r"<!-- (\d{8}-\d{3}) -->\n+(?:## (.*?)\n+)?(.*?)(?=\n*<!-- \d{8}-\d{3} -->|\Z)",
+                text, flags=re.S,
+            ):
+                block_title = bm_norm(match.group(2) or "")
+                block_body = bm_norm(match.group(3) or "")
+                if block_title and block_body.startswith(block_title[:12]):
+                    dup_blocks.append(match.group(1))
+
             for match in re.finditer(r"!\[[^\]]*\]\(([^)\s]+)\)", text):
                 image = (body_path.parent / match.group(1)).resolve()
                 if not image.exists():
@@ -627,8 +666,24 @@ def cmd_check(db_path: str) -> int:
         print(f"! {entry_id} 在白名单里，但没有出现在任何索引")
         problems += 1
 
+    for line in (
+        [f"! 缺 title 的条目 {len(untitled)} 条（生成时回落派生标题）：{'、'.join(untitled[:8])}"] if untitled else []
+    ) + (
+        [f"! 缺 body 的条目 {len(bodyless)} 条（生成时回落派生正文）：{'、'.join(bodyless[:8])}"] if bodyless else []
+    ) + (
+        [f"! 正文以标题开头 {len(dup_blocks)} 条（历史遗留，建议补 title）：{'、'.join(dup_blocks[:8])}"]
+        if dup_blocks else []
+    ):
+        print(line)
+
     print(f"check: {len(seen)} 条被索引，{problems} 个问题")
     return 0 if problems == 0 else 2
+
+
+def bm_norm(text: str) -> str:
+    """比对用：去掉 Markdown 记号与空白。"""
+    text = re.sub(r"^#{2,3} .*$", "", text, flags=re.M)
+    return re.sub(r"\s+", "", text.replace("**", "").replace("`", ""))
 
 
 # ---------------------------------------------------------------- 自检

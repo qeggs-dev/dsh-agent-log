@@ -1,6 +1,6 @@
 {
   "schemaVersion": 4,
-  "generator": "build_data.py 3.2.0",
+  "generator": "build_data.py 3.4.0",
   "date": "2026-10-10",
   "weekday": "周六",
   "entries": 4,
@@ -44,7 +44,8 @@
         "patch",
         "profile",
         "append"
-      ]
+      ],
+      "sections": 4
     },
     {
       "name": "QQBot 本地生成服务（绘图 API）",
@@ -60,7 +61,8 @@
         "mask",
         "model_id",
         "qqbot"
-      ]
+      ],
+      "sections": 1
     }
   ]
 }

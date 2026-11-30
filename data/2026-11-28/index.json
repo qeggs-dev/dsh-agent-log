@@ -1,6 +1,6 @@
 {
   "schemaVersion": 4,
-  "generator": "build_data.py 3.2.0",
+  "generator": "build_data.py 3.4.0",
   "date": "2026-11-28",
   "weekday": "周六",
   "entries": 8,
@@ -65,7 +65,8 @@
         "dsh_plugins",
         "get_access_token",
         "image-chat-background"
-      ]
+      ],
+      "sections": 9
     },
     {
       "name": "DSH 插件：聊天背景（image-chat-background）",
@@ -81,7 +82,8 @@
         "壁纸",
         "聊天背景",
         "设置页"
-      ]
+      ],
+      "sections": 8
     },
     {
       "name": "DSH 插件：界面重载（ui-restart）",
@@ -97,7 +99,8 @@
         "quick-restart",
         "reload",
         "sse"
-      ]
+      ],
+      "sections": 2
     },
     {
       "name": "mcbot（MC 协议机器人）",
@@ -113,7 +116,8 @@
         "node",
         "wasmoon",
         "webui"
-      ]
+      ],
+      "sections": 1
     },
     {
       "name": "SEC:02",
@@ -128,7 +132,8 @@
         "wasmoon",
         "协程",
         "沙箱"
-      ]
+      ],
+      "sections": 1
     }
   ]
 }

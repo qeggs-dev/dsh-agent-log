@@ -168,3 +168,7 @@ tests/markdown.test.mjs    渲染器测试
 
 * 当日索引的 `items` 是**标题的唯一来源**：`[{id, title, project}]`。页面不解析 Markdown 结构取标题，
   md 里那行 `## 标题` 只为了在 GitHub 上直接读文件时有层次。
+* 标题与正文在数据层就分开了：生成器只读 `entries.title` + `entries.body`，**不做任何前缀匹配或解析**；
+  `content` 是原稿、不参与渲染。缺 `title` / `body` 的条目才回落派生，并在 `items[]` 里标 `derived: true`。
+* `projects[].sections` 记录该 md 的 `###` 分节数，`--check` 用它检测「分节骤降」；同时提示
+  「正文以标题开头」的重复块（历史遗留，补 title 即可消除）。

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 4,
-  "generator": "build_data.py 3.2.0",
+  "generator": "build_data.py 3.4.0",
   "date": "2026-10-15",
   "weekday": "周四",
   "entries": 4,
@@ -43,7 +43,8 @@
         "pid",
         "python",
         "tool"
-      ]
+      ],
+      "sections": 2
     },
     {
       "name": "决策",
@@ -60,7 +61,8 @@
         "dsh",
         "hmr",
         "mvp"
-      ]
+      ],
+      "sections": 1
     }
   ]
 }

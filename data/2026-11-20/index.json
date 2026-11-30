@@ -1,6 +1,6 @@
 {
   "schemaVersion": 4,
-  "generator": "build_data.py 3.2.0",
+  "generator": "build_data.py 3.4.0",
   "date": "2026-11-20",
   "weekday": "周五",
   "entries": 2,
@@ -32,7 +32,8 @@
         "persona",
         "readable-preset",
         "system-prompt"
-      ]
+      ],
+      "sections": 1
     },
     {
       "name": "DSH 插件：远端中继（dsh-relay）",
@@ -48,7 +49,8 @@
         "relay",
         "steer",
         "websocket"
-      ]
+      ],
+      "sections": 3
     }
   ]
 }

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 4,
-  "generator": "build_data.py 3.2.0",
+  "generator": "build_data.py 3.4.0",
   "date": "2026-10-26",
   "weekday": "周一",
   "entries": 16,
@@ -101,7 +101,8 @@
         "index.js",
         "preset",
         "sessionid"
-      ]
+      ],
+      "sections": 0
     },
     {
       "name": "DSH 插件：会话桥接（dsh-session-bridge）",
@@ -119,7 +120,8 @@
         "agent",
         "boolean",
         "bundle"
-      ]
+      ],
+      "sections": 10
     },
     {
       "name": "DSH 插件：受限会话（dsh-scoped-session）",
@@ -135,7 +137,8 @@
         "dsh-scoped-session",
         "host",
         "profile"
-      ]
+      ],
+      "sections": 6
     },
     {
       "name": "RPE（Role Play Engine，DSH 插件）",
@@ -160,7 +163,8 @@
         "bundle",
         "cordis",
         "include"
-      ]
+      ],
+      "sections": 11
     },
     {
       "name": "Active memory（DSH 插件）",
@@ -176,7 +180,8 @@
         "desktop",
         "include",
         "profile"
-      ]
+      ],
+      "sections": 4
     }
   ]
 }

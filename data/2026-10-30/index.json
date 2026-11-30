@@ -1,6 +1,6 @@
 {
   "schemaVersion": 4,
-  "generator": "build_data.py 3.2.0",
+  "generator": "build_data.py 3.4.0",
   "date": "2026-10-30",
   "weekday": "周五",
   "entries": 4,
@@ -45,7 +45,8 @@
         "desktop",
         "dsh-mermaid",
         "profile"
-      ]
+      ],
+      "sections": 8
     }
   ]
 }

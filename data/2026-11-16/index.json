@@ -1,6 +1,6 @@
 {
   "schemaVersion": 4,
-  "generator": "build_data.py 3.2.0",
+  "generator": "build_data.py 3.4.0",
   "date": "2026-11-16",
   "weekday": "周一",
   "entries": 7,
@@ -58,7 +58,8 @@
         "地图共享",
         "存储策略",
         "算法"
-      ]
+      ],
+      "sections": 2
     },
     {
       "name": "DSH 插件：整屏截图（dsh-screenshot）",
@@ -74,7 +75,8 @@
         "printwindow",
         "windows",
         "多窗口"
-      ]
+      ],
+      "sections": 3
     },
     {
       "name": "决策",
@@ -91,7 +93,8 @@
         "rules",
         "ssh",
         "凭据"
-      ]
+      ],
+      "sections": 3
     },
     {
       "name": "DSH 插件：Agent 循环暂停（dsh-agent-stop）",
@@ -107,7 +110,8 @@
         "pre-step",
         "ui",
         "会话"
-      ]
+      ],
+      "sections": 5
     },
     {
       "name": "DSH 插件：JS 库缓存（dsh-lib-cache）",
@@ -123,7 +127,8 @@
         "semver",
         "unpkg",
         "插件"
-      ]
+      ],
+      "sections": 4
     }
   ]
 }

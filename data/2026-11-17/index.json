@@ -1,6 +1,6 @@
 {
   "schemaVersion": 4,
-  "generator": "build_data.py 3.2.0",
+  "generator": "build_data.py 3.4.0",
   "date": "2026-11-17",
   "weekday": "周二",
   "entries": 5,
@@ -47,7 +47,8 @@
         "main_doc",
         "pybatch",
         "pyserver"
-      ]
+      ],
+      "sections": 7
     },
     {
       "name": "Session Utils",
@@ -62,7 +63,8 @@
         "session_create",
         "session_title",
         "title"
-      ]
+      ],
+      "sections": 1
     },
     {
       "name": "DSH 插件：外观样式（change-style）",
@@ -78,7 +80,8 @@
         "settings",
         "ui-theme",
         "外观"
-      ]
+      ],
+      "sections": 3
     },
     {
       "name": "DSH 插件：通知卡片（notice）",
@@ -94,7 +97,8 @@
         "tool",
         "ui",
         "浮层"
-      ]
+      ],
+      "sections": 5
     },
     {
       "name": "dsh-super-workspace",
@@ -109,7 +113,8 @@
         "工具",
         "插件",
         "菜单"
-      ]
+      ],
+      "sections": 2
     }
   ]
 }

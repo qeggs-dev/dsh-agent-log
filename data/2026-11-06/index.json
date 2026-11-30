@@ -1,6 +1,6 @@
 {
   "schemaVersion": 4,
-  "generator": "build_data.py 3.2.0",
+  "generator": "build_data.py 3.4.0",
   "date": "2026-11-06",
   "weekday": "周五",
   "entries": 4,
@@ -43,7 +43,8 @@
         "close",
         "header",
         "host"
-      ]
+      ],
+      "sections": 3
     },
     {
       "name": "DSH 插件：后台任务等待控制（dsh-job-wait）",
@@ -59,7 +60,8 @@
         "dsh-job-wait",
         "host",
         "profile"
-      ]
+      ],
+      "sections": 7
     },
     {
       "name": "DSH 插件：可读预设（dsh-readable-preset）",
@@ -75,7 +77,8 @@
         "host",
         "include",
         "node"
-      ]
+      ],
+      "sections": 6
     }
   ]
 }

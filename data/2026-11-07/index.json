@@ -1,6 +1,6 @@
 {
   "schemaVersion": 4,
-  "generator": "build_data.py 3.2.0",
+  "generator": "build_data.py 3.4.0",
   "date": "2026-11-07",
   "weekday": "周六",
   "entries": 4,
@@ -44,7 +44,8 @@
         "chat",
         "desktop",
         "patch"
-      ]
+      ],
+      "sections": 1
     },
     {
       "name": "DSH 插件：可读预设（dsh-readable-preset）",
@@ -60,7 +61,8 @@
         "dsh",
         "dsh-readable-preset",
         "token"
-      ]
+      ],
+      "sections": 0
     }
   ]
 }

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 4,
-  "generator": "build_data.py 3.2.0",
+  "generator": "build_data.py 3.4.0",
   "date": "2026-11-12",
   "weekday": "周四",
   "entries": 17,
@@ -108,7 +108,8 @@
         "cancelled",
         "exit",
         "install_bundle"
-      ]
+      ],
+      "sections": 11
     },
     {
       "name": "DSH 插件：整屏截图（dsh-screenshot）",
@@ -125,7 +126,8 @@
         "electron",
         "node",
         "printwindow"
-      ]
+      ],
+      "sections": 7
     },
     {
       "name": "DSH 插件：后台资源管理（backend-resource）",
@@ -143,7 +145,8 @@
         "create",
         "desktop",
         "dsh"
-      ]
+      ],
+      "sections": 12
     },
     {
       "name": "决策",
@@ -162,7 +165,8 @@
         "编译器",
         "datapack",
         "minecraft"
-      ]
+      ],
+      "sections": 4
     },
     {
       "name": "QQBot 后端主服务（Backend/develop core）",
@@ -177,7 +181,8 @@
         "repeater",
         "sub_agent",
         "代码事实"
-      ]
+      ],
+      "sections": 0
     },
     {
       "name": "dsh-ui-port-mirror（界面端口镜像）",
@@ -191,7 +196,8 @@
         "qrcode",
         "ui-plugin",
         "端口镜像"
-      ]
+      ],
+      "sections": 0
     },
     {
       "name": "Premiere 音频工具（pr-audio）",
@@ -209,7 +215,8 @@
         "apvts",
         "cep",
         "frida"
-      ]
+      ],
+      "sections": 4
     },
     {
       "name": "待办",
@@ -222,7 +229,8 @@
         "产品设计",
         "少儿编程",
         "待办"
-      ]
+      ],
+      "sections": 0
     }
   ]
 }

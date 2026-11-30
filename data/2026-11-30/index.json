@@ -1,6 +1,6 @@
 {
   "schemaVersion": 4,
-  "generator": "build_data.py 3.2.0",
+  "generator": "build_data.py 3.4.0",
   "date": "2026-11-30",
   "weekday": "周一",
   "entries": 12,
@@ -92,7 +92,8 @@
         "session_subagent_list",
         "namespace",
         "session_create"
-      ]
+      ],
+      "sections": 18
     },
     {
       "name": "dsh-mcp-panel",
@@ -107,7 +108,8 @@
         "mcp",
         "plugin",
         "发布"
-      ]
+      ],
+      "sections": 1
     }
   ]
 }

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 4,
-  "generator": "build_data.py 3.2.0",
+  "generator": "build_data.py 3.4.0",
   "date": "2026-11-24",
   "weekday": "周二",
   "entries": 25,
@@ -147,7 +147,8 @@
         "export",
         "import",
         "sqlite"
-      ]
+      ],
+      "sections": 1
     },
     {
       "name": "DSH 插件：常规插件设置（dsh-general-plugins）",
@@ -163,7 +164,8 @@
         "ui",
         "插件",
         "设置页"
-      ]
+      ],
+      "sections": 1
     },
     {
       "name": "DSH 插件：环境预设（environment-preset）",
@@ -179,7 +181,8 @@
         "skill",
         "unpack_env",
         "zip"
-      ]
+      ],
+      "sections": 4
     },
     {
       "name": "手机本地 Harness（DSH Mobile）",
@@ -195,7 +198,8 @@
         "mobile",
         "node",
         "termux"
-      ]
+      ],
+      "sections": 2
     },
     {
       "name": "手机 Agent App（代理树）",
@@ -231,7 +235,8 @@
         "android",
         "sqlite",
         "v1"
-      ]
+      ],
+      "sections": 33
     }
   ]
 }

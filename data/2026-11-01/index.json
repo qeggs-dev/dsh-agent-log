@@ -1,6 +1,6 @@
 {
   "schemaVersion": 4,
-  "generator": "build_data.py 3.2.0",
+  "generator": "build_data.py 3.4.0",
   "date": "2026-11-01",
   "weekday": "周日",
   "entries": 7,
@@ -59,7 +59,8 @@
         "host",
         "profile",
         "agent"
-      ]
+      ],
+      "sections": 5
     },
     {
       "name": "DSH 插件：pwsh_dotenv / bash_dotenv（独立工具）",
@@ -77,7 +78,8 @@
         "patch",
         "active",
         "bundle"
-      ]
+      ],
+      "sections": 2
     },
     {
       "name": "决策",
@@ -92,7 +94,8 @@
         "dsh",
         "hmr",
         "pwsh"
-      ]
+      ],
+      "sections": 1
     }
   ]
 }

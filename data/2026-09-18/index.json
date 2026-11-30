@@ -1,6 +1,6 @@
 {
   "schemaVersion": 4,
-  "generator": "build_data.py 3.2.0",
+  "generator": "build_data.py 3.4.0",
   "date": "2026-09-18",
   "weekday": "周五",
   "entries": 25,
@@ -157,7 +157,8 @@
         "envs",
         "create",
         "exit"
-      ]
+      ],
+      "sections": 0
     },
     {
       "name": "net 环境与操作手台",
@@ -184,7 +185,8 @@
         "probe",
         "python",
         "ascii"
-      ]
+      ],
+      "sections": 0
     },
     {
       "name": "决策",
@@ -199,7 +201,8 @@
         "python",
         "venv",
         "ves"
-      ]
+      ],
+      "sections": 1
     },
     {
       "name": "待办",
@@ -214,7 +217,8 @@
         "dsh_starter.py.orig",
         "dsh_temp_root",
         "log_dir"
-      ]
+      ],
+      "sections": 0
     }
   ]
 }

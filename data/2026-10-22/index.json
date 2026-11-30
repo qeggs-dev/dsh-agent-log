@@ -1,6 +1,6 @@
 {
   "schemaVersion": 4,
-  "generator": "build_data.py 3.2.0",
+  "generator": "build_data.py 3.4.0",
   "date": "2026-10-22",
   "weekday": "周四",
   "entries": 15,
@@ -111,7 +111,8 @@
         "node",
         "electron",
         "core"
-      ]
+      ],
+      "sections": 33
     }
   ]
 }

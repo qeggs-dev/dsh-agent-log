@@ -1,6 +1,6 @@
 {
   "schemaVersion": 4,
-  "generator": "build_data.py 3.2.0",
+  "generator": "build_data.py 3.4.0",
   "date": "2026-10-18",
   "weekday": "周日",
   "entries": 6,
@@ -52,7 +52,8 @@
         "patch",
         "preset",
         "profile"
-      ]
+      ],
+      "sections": 1
     },
     {
       "name": "DataServer（QQBot 静态数据服务）",
@@ -68,7 +69,8 @@
         "qqbot",
         "venv",
         "write"
-      ]
+      ],
+      "sections": 0
     },
     {
       "name": "桌面版窗口尺寸（dsh-window-keeper）",
@@ -87,7 +89,8 @@
         "electron",
         "win32",
         "app.asar"
-      ]
+      ],
+      "sections": 2
     }
   ]
 }

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 4,
-  "generator": "build_data.py 3.2.0",
+  "generator": "build_data.py 3.4.0",
   "date": "2026-11-22",
   "weekday": "周日",
   "entries": 4,
@@ -43,7 +43,8 @@
         "koffi",
         "代理",
         "全页截图"
-      ]
+      ],
+      "sections": 8
     },
     {
       "name": "聊天记录工坊（mock_chatui）",
@@ -59,7 +60,8 @@
         "i18n",
         "localstorage",
         "mock_chatui"
-      ]
+      ],
+      "sections": 2
     },
     {
       "name": "DSH 插件：审批拦截（approval-intercept）",
@@ -75,7 +77,8 @@
         "notice",
         "plugin",
         "restart"
-      ]
+      ],
+      "sections": 7
     }
   ]
 }

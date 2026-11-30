@@ -1,6 +1,6 @@
 {
   "schemaVersion": 4,
-  "generator": "build_data.py 3.2.0",
+  "generator": "build_data.py 3.4.0",
   "date": "2026-11-10",
   "weekday": "周二",
   "entries": 3,
@@ -37,7 +37,8 @@
         "host",
         "node",
         "profile"
-      ]
+      ],
+      "sections": 2
     },
     {
       "name": "dsh-ui-port-mirror（界面端口镜像）",
@@ -53,7 +54,8 @@
         "rgba",
         "sha256",
         "vendor"
-      ]
+      ],
+      "sections": 2
     },
     {
       "name": "DSH 插件：整屏截图（dsh-screenshot）",
@@ -69,7 +71,8 @@
         "dsh-screenshot",
         "host",
         "node"
-      ]
+      ],
+      "sections": 4
     }
   ]
 }

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 4,
-  "generator": "build_data.py 3.2.0",
+  "generator": "build_data.py 3.4.0",
   "date": "2026-11-23",
   "weekday": "周一",
   "entries": 4,
@@ -43,7 +43,8 @@
         "vars",
         "凭据",
         "变量"
-      ]
+      ],
+      "sections": 2
     },
     {
       "name": "DSH 插件：自定义标签页（dsh-new-page）",
@@ -60,7 +61,8 @@
         "edge",
         "离屏渲染",
         "超时"
-      ]
+      ],
+      "sections": 4
     }
   ]
 }

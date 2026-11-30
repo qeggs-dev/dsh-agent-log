@@ -1,6 +1,6 @@
 {
   "schemaVersion": 4,
-  "generator": "build_data.py 3.2.0",
+  "generator": "build_data.py 3.4.0",
   "date": "2026-11-29",
   "weekday": "周日",
   "entries": 11,
@@ -80,7 +80,8 @@
         "audit",
         "description",
         "performance"
-      ]
+      ],
+      "sections": 9
     },
     {
       "name": "dsh-ui-port-mirror（界面端口镜像）",
@@ -96,7 +97,8 @@
         "工具",
         "插件",
         "测试"
-      ]
+      ],
+      "sections": 0
     },
     {
       "name": "DSH 插件：后台任务等待控制（dsh-job-wait）",
@@ -113,7 +115,8 @@
         "description",
         "r-005",
         "审计"
-      ]
+      ],
+      "sections": 0
     },
     {
       "name": "DSH 插件：工作区技能（workspace-skills）",
@@ -129,7 +132,8 @@
         "skill",
         "workspace-skills",
         "安全"
-      ]
+      ],
+      "sections": 8
     },
     {
       "name": "决策",
@@ -147,7 +151,8 @@
         "dsh_plugins",
         "get_access_token",
         "memory.db"
-      ]
+      ],
+      "sections": 7
     }
   ]
 }

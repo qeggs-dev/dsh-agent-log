@@ -1,6 +1,6 @@
 {
   "schemaVersion": 4,
-  "generator": "build_data.py 3.2.0",
+  "generator": "build_data.py 3.4.0",
   "date": "2026-10-23",
   "weekday": "周五",
   "entries": 10,
@@ -73,7 +73,8 @@
         "agent",
         "chat",
         "deepseek-ai"
-      ]
+      ],
+      "sections": 4
     },
     {
       "name": "DSH 插件：temp 目录根（dsh-temp-root）",
@@ -91,7 +92,8 @@
         "profile",
         "desktop",
         "import"
-      ]
+      ],
+      "sections": 2
     },
     {
       "name": "Requester（HTTP 编排客户端）",
@@ -107,7 +109,8 @@
         "requester",
         "smoke",
         "undefined"
-      ]
+      ],
+      "sections": 3
     },
     {
       "name": "Repeater 后端插件（repeater-backend）",
@@ -123,7 +126,8 @@
         "stat",
         "tmp-live",
         "workspace.json"
-      ]
+      ],
+      "sections": 1
     },
     {
       "name": "决策",
@@ -140,7 +144,8 @@
         "dsh",
         "python",
         "qqbot"
-      ]
+      ],
+      "sections": 1
     },
     {
       "name": "待办",
@@ -155,7 +160,8 @@
         "plugin_manager",
         "repeater-backend",
         "token"
-      ]
+      ],
+      "sections": 0
     }
   ]
 }
