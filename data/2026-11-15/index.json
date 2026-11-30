@@ -48,12 +48,12 @@
     },
     {
       "id": "20261115-006",
-      "title": "dsh-ui-port-mirror 打包成「给 Agent 的 skill bundle」（0.2.0）",
+      "title": "dsh-ui-port-mirror 打包成 skill bundle（0.2.0）",
       "project": "dsh-ui-port-mirror（界面端口镜像）"
     },
     {
       "id": "20261115-008",
-      "title": "trash 工具加必填 description（R-005 合规），并把模型可见文案全部改成英文（R-006）",
+      "title": "trash 加必填 description（R-005），文案改英文（R-006）",
       "project": "DSH 插件：回收站删除（take-out-trash）"
     },
     {
@@ -63,7 +63,7 @@
     },
     {
       "id": "20261115-014",
-      "title": "dsh-opener 打包成「给 Agent 的 skill bundle」（0.1.0，2026-11-15）",
+      "title": "dsh-opener 打包成 skill bundle（0.1.0，2026-11-15）",
       "project": "dsh-opener（开屏动画）"
     },
     {

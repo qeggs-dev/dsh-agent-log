@@ -138,7 +138,7 @@
     },
     {
       "id": "20261021-028",
-      "title": "ADL core 的公开 API 在本轮有多处破坏性变化，mcdl 直接 import 这些模块，升级后必须重新 typecheck",
+      "title": "ADL core 公开 API 破坏性变化，mcdl 升级后需重新 typecheck",
       "project": "MC Downloader（mcdl）"
     },
     {

@@ -1,6 +1,6 @@
 <!-- 20261002-002 -->
 
-## 0.1.0-rc.5 → 0.2.0-rc.2 的 grantWrite 幂等跳过条件收紧了，这是卡死"该只付一次却付了"的直接原因
+## 0.1.0-rc.5 → 0.2.0-rc.2：grantWrite 幂等跳过条件收紧
 
 旧版只检查「能力 SID 的 Allow ACE（mask 0x00110156、OI|CI）」且只写 DACL；
 
@@ -46,7 +46,7 @@ persona 源文件为工作区 `dsh-desktop-presets\personas\discuss.txt`（4350 
 
 <!-- 20261002-011 -->
 
-## generate.mjs --append 曾会静默删掉 profile patch 尾部的 - id: agent-preset-registry
+## generate.mjs --append 静默删掉 profile patch 尾部条目
 
 （原来从 marker 一路 `slice` 到文件末尾），后果是预设都还在、但 `default: standard` / `selectedDefault: collab` 被一起抹掉且不报错。
 

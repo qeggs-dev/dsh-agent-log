@@ -28,7 +28,7 @@
 
 <!-- 20261022-003 -->
 
-## node --test 的默认隔离模式在「受限沙箱（workspace-write）」下必失败，在 danger-full-access 下正常
+## node --test 隔离模式在 workspace-write 下必失败
 
 （同日两种模式都实测过，44 项用例：前者 `Error: spawn EPERM` errno -4048、一条用例都没跑；后者默认隔离 846ms 全过）。原因是默认隔离会给每个测试文件 spawn 子进程并走管道 stdio，受限令牌下起不了子进程。
 
@@ -216,7 +216,7 @@ GUI 子系统 exe 必须用 `Start-Process -Wait -PassThru` 才拿得到退出�
 
 <!-- 20261022-017 -->
 
-## Requester 加了 JSON 请求体编辑器（树形 + 源码双视图，Unicode / ANSI 只差转义）
+## Requester 加 JSON 请求体编辑器（树形 + 源码双视图）
 
 （用户要「不手写、用 UI 和代码保证语法正确」，并要分开 `JSON - Unicode` 与 `JSON - ANSI`；单测 134 → **152 项全过**，安装包 23:48 / smoke exit 0）。
 

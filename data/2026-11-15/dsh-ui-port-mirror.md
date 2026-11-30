@@ -1,6 +1,6 @@
 <!-- 20261115-006 -->
 
-## dsh-ui-port-mirror 打包成「给 Agent 的 skill bundle」（0.2.0）
+## dsh-ui-port-mirror 打包成 skill bundle（0.2.0）
 
 用户明确「目标产物是给 Agent 的，所以需要 SKILL.md 文档提供安装，插件本体也包含在内」。
 

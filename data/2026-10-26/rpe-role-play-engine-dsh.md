@@ -34,7 +34,7 @@ RPE 核对的四条运行版事实（0.2.1-rc.3，`cordis_inspect_query` + 包 R
 
 <!-- 20261026-004 -->
 
-## 双预设 spike 结论（读 dsh-agent-preset-registry/lib/index.js 得出，未安装任何东西）
+## 双预设 spike 结论（读 dsh-agent-preset-registry 源码得出）
 
 ①一个 Agent 只绑一个 preset —— `join()` 用 `bindScopeParent(key, generation.key)` 给 agent 的 scope 设**唯一父 scope**，换 preset 走 `binding.parent.rebind(generation.key)`（覆盖，不是叠加）；
 

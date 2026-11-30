@@ -82,7 +82,7 @@ CLI 共四个动作：`--plan` / `--export` / `--download` / `--smoke-check`，�
 
 <!-- 20261021-028 -->
 
-## ADL core 的公开 API 在本轮有多处破坏性变化，mcdl 直接 import 这些模块，升级后必须重新 typecheck
+## ADL core 公开 API 破坏性变化，mcdl 升级后需重新 typecheck
 
 `ResolvedTask` 新增必填 `limit`（`number | null`）；`ResourceProgress` 新增必填 `parts`；
 

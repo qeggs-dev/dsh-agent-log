@@ -64,7 +64,7 @@ Cordis 宿主 App **MVP 已交付并全绿**（`〈工作区〉/cordis-host/`，
 
 <!-- 20261104-007 -->
 
-## cordis 4.0.0-rc.12 的三条硬规则（全部实测，探针在 cordis-host/probe/）
+## cordis 4.0.0-rc.12 的三条硬规则（全部实测）
 
 ①**插件的返回值会被当作 effect 校验**——返回 `undefined`/函数（disposable）/Promise/可迭代对象都合法，返回普通对象（哪怕只是 `{hello(){}}` 或类实例）或数字则抛 `TypeError: Invalid effect`；
 

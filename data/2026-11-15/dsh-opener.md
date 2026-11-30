@@ -1,6 +1,6 @@
 <!-- 20261115-014 -->
 
-## dsh-opener 打包成「给 Agent 的 skill bundle」（0.1.0，2026-11-15）
+## dsh-opener 打包成 skill bundle（0.1.0，2026-11-15）
 
 用户原话「帮我打包一下 dsh-opener 插件 / zip 格式，我给我朋友的 Agent 发过去 / 要带一个 SKILL.md 用于安装」，随后补充「对面也是 DSH」——所以 SKILL.md 走 DSH 自己的安装路径（plugin_manager install_bundle + restart_dsh），不需要为别的宿主写兼容说明。
 

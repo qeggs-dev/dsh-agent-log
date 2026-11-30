@@ -8,7 +8,7 @@
   "items": [
     {
       "id": "20261026-008",
-      "title": "子代理接缝的权限机制（本次读 0.2.1-rc.3 的 dsh-subagent/lib/index.js 实测得出，做同类插件必须知道）",
+      "title": "子代理接缝的权限机制（实测 0.2.1-rc.3 的 dsh-subagent）",
       "project": "子代理接缝：权限与创建窗口（机制记录）"
     },
     {
@@ -48,7 +48,7 @@
     },
     {
       "id": "20261026-004",
-      "title": "双预设 spike 结论（读 dsh-agent-preset-registry/lib/index.js 得出，未安装任何东西）",
+      "title": "双预设 spike 结论（读 dsh-agent-preset-registry 源码得出）",
       "project": "RPE（Role Play Engine，DSH 插件）"
     },
     {

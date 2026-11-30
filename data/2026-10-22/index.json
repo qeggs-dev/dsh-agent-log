@@ -13,7 +13,7 @@
     },
     {
       "id": "20261022-003",
-      "title": "node --test 的默认隔离模式在「受限沙箱（workspace-write）」下必失败，在 danger-full-access 下正常",
+      "title": "node --test 隔离模式在 workspace-write 下必失败",
       "project": "Requester（HTTP 编排客户端）"
     },
     {
@@ -63,7 +63,7 @@
     },
     {
       "id": "20261022-017",
-      "title": "Requester 加了 JSON 请求体编辑器（树形 + 源码双视图，Unicode / ANSI 只差转义）",
+      "title": "Requester 加 JSON 请求体编辑器（树形 + 源码双视图）",
       "project": "Requester（HTTP 编排客户端）"
     },
     {

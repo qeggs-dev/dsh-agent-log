@@ -1,7 +1,7 @@
 {
   "schemaVersion": 4,
   "generator": "build_data.py 3.4.0",
-  "updated": "2026-12-01T02:19:36+08:00",
+  "updated": "2026-12-01T02:22:08+08:00",
   "count": 376,
   "entries": [
     {
@@ -262,7 +262,7 @@
       "d": "2026-11-29",
       "i": "20261129-003",
       "p": "DSH 插件：后台任务等待控制（dsh-job-wait）",
-      "t": "@local/dsh-tool-sleep 定位从「仅调试」改为通用等待工具，并按 R-006 把面向模型的文本统一成英文",
+      "t": "@local/dsh-tool-sleep 改为通用等待工具，文案英文（R-006）",
       "k": [
         "dsh-tool-sleep",
         "sleep",
@@ -412,7 +412,7 @@
       "d": "2026-11-28",
       "i": "20261128-003",
       "p": "DSH 插件：聊天背景（image-chat-background）",
-      "t": "image-chat-background（@local/image-chat-background 0.1.0）新建并安装",
+      "t": "image-chat-background 插件新建并安装（0.1.0）",
       "k": [
         "dsh_plugins",
         "image-chat-background",
@@ -1516,7 +1516,7 @@
       "d": "2026-11-19",
       "i": "20261119-004",
       "p": "memory-system-kit",
-      "t": "记忆系统复刻包 memory-system-kit 1.0.0（工作区 memory-system-kit/）",
+      "t": "记忆系统复刻包 memory-system-kit 1.0.0",
       "k": [
         "dsh-sqlite",
         "install.py",
@@ -2023,7 +2023,7 @@
       "d": "2026-11-15",
       "i": "20261115-006",
       "p": "dsh-ui-port-mirror（界面端口镜像）",
-      "t": "dsh-ui-port-mirror 打包成「给 Agent 的 skill bundle」（0.2.0）",
+      "t": "dsh-ui-port-mirror 打包成 skill bundle（0.2.0）",
       "k": [
         "dist",
         "dsh-ui-port-mirror",
@@ -2038,7 +2038,7 @@
       "d": "2026-11-15",
       "i": "20261115-008",
       "p": "DSH 插件：回收站删除（take-out-trash）",
-      "t": "trash 工具加必填 description（R-005 合规），并把模型可见文案全部改成英文（R-006）",
+      "t": "trash 加必填 description（R-005），文案改英文（R-006）",
       "k": [
         "compliance",
         "description",
@@ -2068,7 +2068,7 @@
       "d": "2026-11-15",
       "i": "20261115-014",
       "p": "dsh-opener（开屏动画）",
-      "t": "dsh-opener 打包成「给 Agent 的 skill bundle」（0.1.0，2026-11-15）",
+      "t": "dsh-opener 打包成 skill bundle（0.1.0，2026-11-15）",
       "k": [
         "dsh-opener",
         "install_bundle",
@@ -2973,7 +2973,7 @@
       "d": "2026-11-04",
       "i": "20261104-007",
       "p": "Cordis 宿主 App（Android 端 agent 运行时）",
-      "t": "cordis 4.0.0-rc.12 的三条硬规则（全部实测，探针在 cordis-host/probe/）",
+      "t": "cordis 4.0.0-rc.12 的三条硬规则（全部实测）",
       "k": [
         "android",
         "cordis",
@@ -3346,7 +3346,7 @@
       "d": "2026-10-26",
       "i": "20261026-008",
       "p": "子代理接缝：权限与创建窗口（机制记录）",
-      "t": "子代理接缝的权限机制（本次读 0.2.1-rc.3 的 dsh-subagent/lib/index.js 实测得出，做同类插件必须知道）",
+      "t": "子代理接缝的权限机制（实测 0.2.1-rc.3 的 dsh-subagent）",
       "k": [
         "append",
         "danger-full-access",
@@ -3465,7 +3465,7 @@
       "d": "2026-10-26",
       "i": "20261026-004",
       "p": "RPE（Role Play Engine，DSH 插件）",
-      "t": "双预设 spike 结论（读 dsh-agent-preset-registry/lib/index.js 得出，未安装任何东西）",
+      "t": "双预设 spike 结论（读 dsh-agent-preset-registry 源码得出）",
       "k": [
         "engine",
         "rpe",
@@ -3809,7 +3809,7 @@
       "d": "2026-10-22",
       "i": "20261022-003",
       "p": "Requester（HTTP 编排客户端）",
-      "t": "node --test 的默认隔离模式在「受限沙箱（workspace-write）」下必失败，在 danger-full-access 下正常",
+      "t": "node --test 隔离模式在 workspace-write 下必失败",
       "k": [
         "requester",
         "cookie",
@@ -3959,7 +3959,7 @@
       "d": "2026-10-22",
       "i": "20261022-017",
       "p": "Requester（HTTP 编排客户端）",
-      "t": "Requester 加了 JSON 请求体编辑器（树形 + 源码双视图，Unicode / ANSI 只差转义）",
+      "t": "Requester 加 JSON 请求体编辑器（树形 + 源码双视图）",
       "k": [
         "requester",
         "cookie",
@@ -4409,7 +4409,7 @@
       "d": "2026-10-21",
       "i": "20261021-028",
       "p": "MC Downloader（mcdl）",
-      "t": "ADL core 的公开 API 在本轮有多处破坏性变化，mcdl 直接 import 这些模块，升级后必须重新 typecheck",
+      "t": "ADL core 公开 API 破坏性变化，mcdl 升级后需重新 typecheck",
       "k": [
         "downloader",
         "mcdl",
@@ -5008,7 +5008,7 @@
       "d": "2026-10-02",
       "i": "20261002-002",
       "p": "DSH Agent Preset",
-      "t": "0.1.0-rc.5 → 0.2.0-rc.2 的 grantWrite 幂等跳过条件收紧了，这是卡死\"该只付一次却付了\"的直接原因",
+      "t": "0.1.0-rc.5 → 0.2.0-rc.2：grantWrite 幂等跳过条件收紧",
       "k": [
         "preset",
         "collab",
@@ -5068,7 +5068,7 @@
       "d": "2026-10-02",
       "i": "20261002-011",
       "p": "DSH Agent Preset",
-      "t": "generate.mjs --append 曾会静默删掉 profile patch 尾部的 - id: agent-preset-registry",
+      "t": "generate.mjs --append 静默删掉 profile patch 尾部条目",
       "k": [
         "preset",
         "collab",

@@ -18,7 +18,7 @@
     },
     {
       "id": "20261104-007",
-      "title": "cordis 4.0.0-rc.12 的三条硬规则（全部实测，探针在 cordis-host/probe/）",
+      "title": "cordis 4.0.0-rc.12 的三条硬规则（全部实测）",
       "project": "Cordis 宿主 App（Android 端 agent 运行时）"
     },
     {
