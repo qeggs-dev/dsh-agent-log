@@ -20,7 +20,7 @@
 
 ## 桌面 profile 的 temp-root 现状
 
-（当日实测）：`@local/dsh-temp-root` 经 `plugin_manager install_bundle`（target = 工作区目录）装进 desktop profile —— profile `package.json` 多一条 `"@local/dsh-temp-root": "link:D:/Projects/Deepseek_Harness_Workspace/dsh-temp-root"`，`dsh.profile.bundles` 末尾追加 `@local/dsh-temp-root`；
+（当日实测）：`@local/dsh-temp-root` 经 `plugin_manager install_bundle`（target = 工作区目录）装进 desktop profile —— profile `package.json` 多一条 `"@local/dsh-temp-root": "link:〈工作区〉/dsh-temp-root"`，`dsh.profile.bundles` 末尾追加 `@local/dsh-temp-root`；
 
 插件行 id `temp-root` 现在由 bundle 自带 patch 提供（`Config.listConfigs` 用 name `@local/dsh-temp-root` 可查到 `patchId: temp-root`，`status: absent` 表示插件没声明 Config schema）；
 

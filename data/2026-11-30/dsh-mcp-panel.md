@@ -1,0 +1,11 @@
+<!-- 20261130-015 -->
+
+## MCP 面板插件已开源为 https
+
+//github.com/qeggs-dev/dsh-mcp-panel**（public，默认分支 `main`，首次推送 `dee17b3`，MIT、版权行 `Copyright (c) 2026 Qeggs`）：包名从 `@local/dsh-mcp-panel` 改为 **`@qeggs-dev/dsh-mcp-panel` 0.1.0**（author Qeggs，带 repository/bugs/homepage/keywords），改包名后必须 `remove_bundle` + `install_bundle`（行 id 仍是 `mcp-panel`，宿主里的模块名变了）；
+
+仓库结构按 R-073 拆开——README 只留概览/能力/安装/文档索引/许可证，细节在 `docs/usage.md`��`docs/configuration.md`、`docs/boundaries.md`、`docs/verification.md`；
+
+测试移到 `tests/patch-rows.test.mjs` 与 `tests/host-probe.mjs`（`npm test` 串跑，探针用临时 DSH_HOME，不碰真实选择）；新增 `.gitattributes`（`* text=auto eol=lf`）与 `LICENSE`。
+
+推送通道完全走 R-064 的 SSH（`git@github.com:qeggs-dev/dsh-mcp-panel.git`，沙箱内 `git push` 一次成功，无需提权）；仓库描述与 topics 仍为空，需账号侧填。

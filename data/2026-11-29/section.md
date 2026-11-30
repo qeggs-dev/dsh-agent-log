@@ -58,4 +58,8 @@ originAllowed 按 R-067 放行 Origin 缺失/null/dsh-app；设置页与 chip �
 
 建 15 分钟授权（白名单空）→ 设置页列表出现该会话（标题/剩余/原因/白名单 0）→ 详情里配置 pwsh/developer_console/ui_restart 且勾选正确 → 带 danger-full-access 的 pwsh 无卡通过 → 详情点「撤销授权」后列表变空、/grants 返回 0、chip 消失；
 
-到期走同一 prune 路径删除记录与白名单。旧版全局白名单条目已被本条取代。
+到期走同一 prune 路径删除记录与白名单。旧版全局白名单条目已被本条取代。 2026-11-30 追加（用户问「白名单 AI 是可以申请的吧」）：get_access_token 增加可选参数 `allowedTools`（AI 提案），审批卡直接列出这份列表，批准即按此名单生效并替换本会话当前名单；
+
+不传则新授权为空、替换授权保留原名单。AI 不能静默扩权：改名单要么走一次新的审批卡，要么由用户在设置页详情里改。提交 dee51f2，已 remove_bundle + install_bundle 生效；单测 35 条通过。
+
+现场用 allowedTools:[ “pwsh” ] 建 5 分钟授权（未打开设置页配置），结果与系统提示都显示批准后的名单为 pwsh，带 danger-full-access 的 pwsh 无卡通过，随后撤销。

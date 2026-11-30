@@ -70,9 +70,9 @@ RPE 核对的四条运行版事实（0.2.1-rc.3，`cordis_inspect_query` + 包 R
 
 ## RPE 的两个机制结论 + doctor 通道
 
-①`cordis:include` 在 preset 里**不能用**——`config.path` 是 URL 不是路径（实现为 `fileURLToPath(new URL(config.path, ctx.baseUrl))`，裸 `D:/...` 解析成 scheme `d:`，报 `The URL must be of scheme file`；
+①`cordis:include` 在 preset 里**不能用**——`config.path` 是 URL 不是路径（实现为 `fileURLToPath(new URL(config.path, ctx.baseUrl))`，裸 `〈本机路径〉` 解析成 scheme `d:`，报 `The URL must be of scheme file`；
 
-写 `file:///D:/...` 后又变成 24 行全 `never started`：include 是 `EntryGroup`，预设注册表在 group 的子行拿到 fiber 之前就审计，`auditRows` 把 `entry.fiber === undefined` 当硬失败，而 `activate()` 失败即 dispose 整棵树、`broken` 是终局）。
+写 `file:///〈本机路径〉` 后又变成 24 行全 `never started`：include 是 `EntryGroup`，预设注册表在 group 的子行拿到 fiber 之前就审计，`auditRows` 把 `entry.fiber === undefined` 当硬失败，而 `activate()` 失败即 dispose 整棵树、`broken` 是终局）。
 
 **结论：preset 里组合另一个 preset 只能把行复制进声明**，代价是改子模板要重新生成 + 重启。
 
