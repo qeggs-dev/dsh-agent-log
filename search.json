@@ -1,9 +1,159 @@
 {
   "schemaVersion": 4,
   "generator": "build_data.py 3.4.0",
-  "updated": "2026-12-01T02:22:08+08:00",
-  "count": 376,
+  "updated": "2026-12-02T00:00:54+08:00",
+  "count": 386,
   "entries": [
+    {
+      "d": "2026-12-01",
+      "i": "20261201-001",
+      "p": "Session Utils",
+      "t": "Session Utils 设置页新增「常规」标签（2026-1…",
+      "k": [
+        "dsh",
+        "session-utils",
+        "api-session-status",
+        "general-tab",
+        "metadata",
+        "offset"
+      ],
+      "x": "Session Utils 设置页新增「常规」标签（2026-12-01，提交 b5cb269）：把原来只读插件 config 的六个常量做成可运行时修改的设置：allowCrossWorkspace（布尔）、markSender（布尔）、waitTimeoutMs（1s–600s）、wakeGraceMs（0–30s）、maxListedSessions（1–100）、maxChars（≥1）。 ### 实现 host 里用可变的 `general` 对象 + `applyGeneralSettings(patch)` 钳制，替换了原来 28 处常量引用；GET `/session-utils/api/state` 返回 general； POST `/session-utils/api/general` 应用并写入 profile 的 `session-utils.json` 的 `general` 字段（启动时异步加载覆盖 config 默认）； 客户端 SettingsPage 增加「常规」tab（4 个 tab：常规/权限/提供方/关于），表单含两个布尔 + 四个数字字段，保存后立即生效。config 仍是未保存文件时的默认值。 ### 验证 接口 GET/POST 正常（maxChars 9000→12000 回滚）、文件写入、tab 与 6 个字段渲染、单测 93 项全过。用户可以使用子代理，但本次由主会话直接完成。"
+    },
+    {
+      "d": "2026-12-01",
+      "i": "20261201-007",
+      "p": "Session Utils",
+      "t": "Session Utils 新增 session_export…",
+      "k": [
+        "dsh",
+        "session-utils",
+        "api-session-status",
+        "general-tab",
+        "metadata",
+        "offset"
+      ],
+      "x": "Session Utils 新增 session_export / session_import（2026-12-01，提交 df544a3）：导出把一个会话（header + 全部事件 + title）写成 zip，zip 内单个 `session.json`（format `dsh-session-utils/session-export`、version 1、exportedAt、header、title、events）； 导入读 zip → sessionController.create 新建会话 → 用 live.append(type,data,opts) 逐事件回放（带 surfaceOp/sourceEventSeqs），失败则归档半成品。 两工具都属于写工具（默认审批），参数：export 有 session_id/path/overwrite/workspace_id，import 有 path/workspace_id。zip 读写自带在 `archive.js`（STORE 写、STORE/DEFLATE 读、CRC32），无第三方依赖； package files/exports 加 archive.js。 ### 实测 导出子代理会话 60aa5fcd 得到 23 事件的 234070 字节 zip；导入得到 session-672a226c（回放 23 事件，标题保留，session_info 显示 29 事件因创建时自动追加），随后归档测试会话。 ### 测试 archive 3 + host 94 全过，版本升 0.4.0，徽章 tools-18。"
+    },
+    {
+      "d": "2026-12-01",
+      "i": "20261201-008",
+      "p": "Session Utils",
+      "t": "Session Utils",
+      "k": [
+        "dsh",
+        "session-utils",
+        "api-session-status",
+        "general-tab",
+        "metadata",
+        "offset"
+      ],
+      "x": "`session_title` → `session_set_info`（2026-12-01，提交 bd62288 + bcbf6c0）：与 session_info 相对，一次可设置 title / model / reasoning_effort / agent_preset（至少一个）。 ### 实现 title 走 sessionController.rename；model 走 resolveModelChoice + sessionController.selectModel；preset 走 ctx.get('agentPresets').select(agent, preset)。 应用顺序 model → agent_preset → title（避免模型不可用时标题已改的半成品；实测 deepseek-pro 在此部署不可用，失败后标题未被改）。 输出 `{ ok, sessionId, applied: [...], title?, previousTitle?, model?, reasoningEffort?, agentPreset? }`。 provider 操作 `rename` → `setInfo`，WRITE_TOOLS/settings/测试/文档同步；本地 provider 映射 runLocalTool('session_set_info')。 ### 注意 session_info 的 agentPreset 来自 header（初始 preset），preset 切换是运行时的 agent-preset/selected 事件，所以两者可能不同。 ### 测试 host 96 + archive 3 全过；版本 0.4.1。 ### 实测 创建临时会话后 set_info(title+model) 首轮因 deepseek-pro 不可用报错（当时顺序 title 先应用）；换 deepseek-flash 成功；单独 title、preset 均成功；修正顺序后复测失败调用不再改标题；临时会话已归档。"
+    },
+    {
+      "d": "2026-12-01",
+      "i": "20261201-009",
+      "p": "Session Utils",
+      "t": "Session Utils",
+      "k": [
+        "dsh",
+        "session-utils",
+        "api-session-status",
+        "general-tab",
+        "metadata",
+        "offset"
+      ],
+      "x": "去掉轮询等待（2026-12-01，提交 a0dd307）。 原来 waitUntilIdle/waitUntilRunning 用 setInterval 每 400ms 轮询 ctx.agents.get(id).status（POLL_MS=400），用于 session_wait 和写工具前面的 settleBeforeWrite。 DSH 其实有事件 `api-session/status'(sessionId, running)`（以及 `agent/status`），于是改成 `waitForStatus`：先查当前 status 覆盖竞态，再 ctx.on('api-session/status') 订阅，超时 setTimeout 返回 {matched:false, waitedMs}，abort 走 reject； 去掉 pollUntil 与 POLL_MS。测试 harness 增加 setAgentStatus 辅助（更新 state.agents 并触发 state.listeners.get('api-session/status')），session_wait 的 50ms 翻转测试改用它。 剩余 setTimeout 都是超时/UI 计时（callback 超时、复制按钮 1.6s），不是轮询。 ### 实测 临时会话 create(text)+session_wait 返回 produced，waitedMs=2050（turn 结束时立即返回），随后归档。测试 host 96 + archive 3 全过。"
+    },
+    {
+      "d": "2026-12-01",
+      "i": "20261201-010",
+      "p": "Session Utils",
+      "t": "Session Utils 新增 session_active…",
+      "k": [
+        "dsh",
+        "session-utils",
+        "api-session-status",
+        "general-tab",
+        "metadata",
+        "offset"
+      ],
+      "x": "Session Utils 新增 session_active / session_sort，并给 session_list 加 offset（2026-12-01，提交 e6a6276，版本 0.5.0，工具 20 个）。 session_active（只读）：用 ctx.agents.get(id)?.status==='running' 找运行会话，沿 summary.parentSessionId 上溯到根，运行中的子代理归到根会话；返回 via（running 后代 id）与 runningSessions； 默认跨工作区，workspace_id 可筛选。session_sort（写，审批）：把目标移到 index（0 起）或 top/bottom； DSH 自身按 updatedAt 排序、无手动顺序 API，所以顺序存在 profile `session-utils.json` 的 `order` 数组，session_list 优先按它排、未列入的按 updatedAt；注意 GUI 侧栏不受影响； total/previousIndex 基于 controller.list() 全量（含归档/子代理），与 session_list 的 total 可能不同。session_list 新增 offset：排序后 slice(offset, offset+limit)，total 不变。 provider ops 增加 active/sort；文档/README/徽章 tools-20/settings 同步。 ### 测试 host 100 + archive 3 全过。 ### 实测 session_active 正确把运行子代理 2bb5a803 归到父会话 51c50d4a；session_list offset=1 limit=1 返回第二行；sort top 后目标变第一，恢复 index 7 后回到原顺序。"
+    },
+    {
+      "d": "2026-12-01",
+      "i": "20261201-011",
+      "p": "Session Utils",
+      "t": "Session Utils 移除 session_sort，新增…",
+      "k": [
+        "dsh",
+        "session-utils",
+        "api-session-status",
+        "general-tab",
+        "metadata",
+        "offset"
+      ],
+      "x": "Session Utils 移除 session_sort，新增 session_stop / session_cancel（2026-12-01，提交 aefe9d6，版本 0.6.0，工具 21 个）。 ### 原因 DSH 按 updatedAt 排序、没有手动顺序 API，插件级 `order` 只影响自己的 session_list，用户决定去掉。session_cancel（写，审批）等价用户停止按钮：`ctx.sessionController.cancel({ sessionId })`，保留 inbox； 返回 {cancelled, accepted, running}；未运行则返回 cancelled:false 不弹审批。 session_stop（写，审批）像 agent_stop：`ctx.agents.get(id).cancel({ kind: 'user' })`（不带 keepInbox，丢弃排队/steering），随后 waitUntilIdle 最多 30s；未运行返回 stopped:false 不审批； 返回 {stopped, running, cancelled?, waitedMs?}。provider ops：sort → stop/cancel；WRITE_TOOLS/settings/文档/locale 同步；version 0.6.0，徽章 tools-21。 ### 测试 harness agentFor 增加 cancel（记录 cause/options 并置 idle+发 api-session/status），sessionController 增加 cancel fake；host 102 + archive 3 全过。 ### 实测 两个临时会话各 sleep 30s，cancel A 返回 accepted:true 并随后 idle，stop B 返回 stopped:true/waitedMs:4；两者已归档。"
+    },
+    {
+      "d": "2026-12-01",
+      "i": "20261201-002",
+      "p": "dsh-ui-port-mirror（界面端口镜像）",
+      "t": "端口镜像局域网 API 失败的定位与修复",
+      "k": [
+        "端口镜像",
+        "cookie",
+        "har",
+        "http2",
+        "tls",
+        "局域网"
+      ],
+      "x": "（用户报「局域网模式无法传递 API，如会话列表、模型列表」）：根因之一是**自签名证书页面在 Chromium/Edge 里属于 certificate-error origin，浏览器会拒收带 `Secure` 的 Cookie**——镜像给 `uipm_session` 加了 Secure，于是 Chrome 家族里会话根本存不下来（实测 `presence` 一直 401、`GET /` 回扫码壳页），而 DSH 自身的 cookie 是代理持有的、不受影响。 ### 修法 `LanGate.cookieFor` 只在 `secureCookies === true`（即使用用户提供的 `tlsCertFile/tlsKeyFile`）时才加 Secure，自动生成的自签证书一律不加；其余属性（HttpOnly/SameSite=Lax/Path=// 2h）不变。 ### 第二个改动 LAN 请求把 `Sec-Fetch-Site` 统一改写成 `same-origin`（Host/Origin 已重写成上游 authority，若保留浏览器的 cross-site/none 会让栅栏误判）。 ### 第三个 内存环形缓冲记录最近 80 条 LAN API/升级请求（方法、路径、上游状态、浏览器 Origin、Sec-Fetch-Site），本机 `GET /ui-port-mirror/traffic` 可读，用于抓真实浏览器失败。 ### 实测 修复前 Chromium 探针 `presence 401`、首页 9278 B（壳页）；修复后同一页面 `presence 200`、`GET /` 返回 60466 B 应用页，WSS 仍 101。`verify-gate.mjs` 现在记录 `secure=false`（自签模式预期）。 ### 未完成 手头没有能稳定保留 Cookie 的自动化浏览器（Playwright 工具每次 load 换 context），真实 Firefox/Android 的 API 失败还需要用户重试后读 `/ui-port-mirror/traffic` 确认。"
+    },
+    {
+      "d": "2026-12-01",
+      "i": "20261201-003",
+      "p": "dsh-ui-port-mirror（界面端口镜像）",
+      "t": "端口镜像 LAN 断点：请求都成功，故障在页面",
+      "k": [
+        "端口镜像",
+        "cookie",
+        "har",
+        "http2",
+        "tls",
+        "局域网"
+      ],
+      "x": "用户手机（Firefox/160.0）打开 `/__mirror/diag` 输出：`presence=200`、`ws open`（`ws close code=1005` 是 diag 自己 close 的，不算失败）、`settings/describe`、`session/modelCatalog`、`agentPresets/list` 全部 200 且返回完整 JSON（modelCatalog 里有 provider/模型列表）。 traffic 日志也显示手机发起的 `session/modelCatalog`、`agentPresets/list`、`commands/list`、`session/create` 全 200。**结论：代理与 API 层没问题，问题在客户端页面（JS 异常或 UI 层拒收）**。 为此在注入脚本 `vendor/presence.js` 里加了页面错误上报：捕获 `window.onerror` 与 `unhandledrejection`，2 秒/20 条批量用 `sendBeacon` POST 到 `/__mirror/errors`（新端点，仅记录 type/message/source/line/stack，不含用户输入）； Host 保留最近 50 条，本机 `GET /ui-port-mirror/client-errors` 读取。实测 POST 后能读回。 ### 注意 每次 `set_plugin` 重载都会清空 sessions/devices，用户必须重扫；这也是反复测试的成本。另：`/__mirror/diag` 页面对未登录用户也可打开，但此时 WS 升级会被闸门 401，表现为「WS 连接失败」——诊断前必须先扫码进入。"
+    },
+    {
+      "d": "2026-12-01",
+      "i": "20261201-005",
+      "p": "dsh-ui-port-mirror（界面端口镜像）",
+      "t": "端口镜像根因确认并修复：HTTP/1.1 单 host 6 连接上限，TLS 监听改 HTTP/2",
+      "k": [
+        "端口镜像",
+        "cookie",
+        "har",
+        "http2",
+        "tls",
+        "局域网"
+      ],
+      "x": "用户先后提供两份 HAR，第二份显示：应用同时持有 6+ 条长连接（`/__mirror/presence`、`/plugins/events`、`/dsh-developer-console/events`、`/ui-restart/events`、`/ui-port-mirror/events` 以及若干长轮询），其余请求 `status=0` 长时间 pending（第一份 HAR 里 `blocked` 达 17–85 秒而 `wait≈0`），模型/会话/插件列表因此永远停在“正在刷新”； 切出去再回来会断开旧连接释放名额，所以第二次正常；桌面端走 IPC 不占 HTTP 连接，故不复现。 ### 修法 TLS 监听改用 `http2.createSecureServer({allowHTTP1:true})`，只挂 `on('request')`（Node 兼容层会把 h2 stream 映射成同样的 req/res），`on('upgrade')` 继续服务 h1 WebSocket； 代理转发前过滤 `:` 开头的伪头，响应侧过滤 `connection/keep-alive/transfer-encoding/upgrade/proxy-connection`（h2 禁止这些 HTTP/1 专有头）。 ### 关键坑 不能同时挂 `on('stream')` 再手写适配器——会与兼容层重复处理并把 `:path` 等伪头传给 `http.request`，直接抛 `ERR_INVALID_HTTP_TOKEN` 导致 DSH 加载崩溃（上次事故的原因）。 ### 验证 mock 上游下 h2 GET/POST/SSE/10 并发全 200、h1 GET 200； 线上 `GET /` h1 与 h2 均 200（59877 B），h2 POST `/api/settings/describe` 返回正常 JSON，h1 WebSocket 升级仍 101 并收到 `$events` ready；浏览器实测 `nextHopProtocol` 全为 `h2`。 ### 另修 每次请求重新读 `webServer.getOrigin()`（重启换端口后旧 origin 会让换 token 永远 502），`state` 增加 `mint`/`connectionReady` 便于诊断；HAK 文件不再纳入 git。"
+    },
+    {
+      "d": "2026-12-01",
+      "i": "20261201-006",
+      "p": "DSH 插件：图片工具集（dsh-image-utils）",
+      "t": "图片三插件合并为 dsh-image-utils（旧三个已禁用）",
+      "k": [
+        "capture_screen",
+        "dsh-image-utils",
+        "read_image_delta",
+        "read_image_region",
+        "图片工具集",
+        "插件合并"
+      ],
+      "x": "dsh-image-utils（@local/dsh-image-utils 1.0.0）把三个图片插件合并成一个：dsh-screenshot（capture_screen）、dsh-image-region（read_image_region）、image-delta（read_image_delta）→ 目录 `dsh_plugins\\dsh-image-utils`（独立 git 仓库，初始提交 f407400），bundle `@local/dsh-image-utils`、行 id `image-utils`、配置 `defaultDirectory: screenshots`（键沿用旧插件的）。 ### 结构 `index.js` 只做组合；`lib/capture`、`lib/region`、`lib/delta` 各管一件工具； `lib/decoder.js`、`lib/policy.js`、`lib/paths.js`、`lib/names.js`、`lib/purpose.js` 是共用件（旧插件里 sharp 解析、safeStem、description 校验各写了两遍）。 ### 行为保持 三个工具的名称、参数、输出 schema、错误文案全部照搬；截屏的审批契约、窗口模式脱离沙箱、region 的 attachments 注册条件与图片能力门、delta 的同尺寸要求都没变；差别只在注册作用域（每个工具在自己的 inject 域内注册）。 ### 测试 100 项单元测试（`node --test-isolation=none --test \"tests/*.test.mjs\"`）全绿。 ### 安装顺序的坑 旧 bundle 仍启用时直接装新插件会报同名工具已注册；「装好但未激活」的 bundle 再 install_bundle 只报 already-installed，必须 remove_bundle 再 install_bundle 才重新激活。 ### 当前状态 三个旧 bundle 已禁用（目录与仓库保留）；新插件已激活并实跑通过三个工具。顺带发现 session-utils 激活报 `ReferenceError: waitTimeoutMs is not defined`（待查）。"
+    },
     {
       "d": "2026-11-30",
       "i": "20261130-001",

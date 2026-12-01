@@ -1,0 +1,129 @@
+{
+  "schemaVersion": 4,
+  "generator": "build_data.py 3.4.0",
+  "date": "2026-12-01",
+  "weekday": "周二",
+  "entries": 10,
+  "overview": "data/2026-12-01/overview.svg",
+  "items": [
+    {
+      "id": "20261201-001",
+      "title": "Session Utils 设置页新增「常规」标签（2026-1…",
+      "project": "Session Utils",
+      "derived": true
+    },
+    {
+      "id": "20261201-007",
+      "title": "Session Utils 新增 session_export…",
+      "project": "Session Utils",
+      "derived": true
+    },
+    {
+      "id": "20261201-008",
+      "title": "Session Utils",
+      "project": "Session Utils",
+      "derived": true
+    },
+    {
+      "id": "20261201-009",
+      "title": "Session Utils",
+      "project": "Session Utils",
+      "derived": true
+    },
+    {
+      "id": "20261201-010",
+      "title": "Session Utils 新增 session_active…",
+      "project": "Session Utils",
+      "derived": true
+    },
+    {
+      "id": "20261201-011",
+      "title": "Session Utils 移除 session_sort，新增…",
+      "project": "Session Utils",
+      "derived": true
+    },
+    {
+      "id": "20261201-002",
+      "title": "端口镜像局域网 API 失败的定位与修复",
+      "project": "dsh-ui-port-mirror（界面端口镜像）",
+      "derived": true
+    },
+    {
+      "id": "20261201-003",
+      "title": "端口镜像 LAN 断点：请求都成功，故障在页面",
+      "project": "dsh-ui-port-mirror（界面端口镜像）",
+      "derived": true
+    },
+    {
+      "id": "20261201-005",
+      "title": "端口镜像根因确认并修复：HTTP/1.1 单 host 6 连接上限，TLS 监听改 HTTP/2",
+      "project": "dsh-ui-port-mirror（界面端口镜像）",
+      "derived": true
+    },
+    {
+      "id": "20261201-006",
+      "title": "图片三插件合并为 dsh-image-utils（旧三个已禁用）",
+      "project": "DSH 插件：图片工具集（dsh-image-utils）"
+    }
+  ],
+  "projects": [
+    {
+      "name": "Session Utils",
+      "body": "data/2026-12-01/session-utils.md",
+      "entries": 6,
+      "ids": [
+        "20261201-001",
+        "20261201-007",
+        "20261201-008",
+        "20261201-009",
+        "20261201-010",
+        "20261201-011"
+      ],
+      "keywords": [
+        "dsh",
+        "session-utils",
+        "api-session-status",
+        "general-tab",
+        "metadata",
+        "offset"
+      ],
+      "sections": 14
+    },
+    {
+      "name": "dsh-ui-port-mirror（界面端口镜像）",
+      "body": "data/2026-12-01/dsh-ui-port-mirror.md",
+      "entries": 3,
+      "ids": [
+        "20261201-002",
+        "20261201-003",
+        "20261201-005"
+      ],
+      "keywords": [
+        "端口镜像",
+        "cookie",
+        "har",
+        "http2",
+        "tls",
+        "局域网"
+      ],
+      "sections": 10
+    },
+    {
+      "name": "DSH 插件：图片工具集（dsh-image-utils）",
+      "body": "data/2026-12-01/dsh-dsh-image-utils.md",
+      "entries": 1,
+      "ids": [
+        "20261201-006"
+      ],
+      "keywords": [
+        "capture_screen",
+        "dsh-image-utils",
+        "read_image_delta",
+        "read_image_region",
+        "图片工具集",
+        "插件合并"
+      ],
+      "sections": 5
+    }
+  ]
+}
