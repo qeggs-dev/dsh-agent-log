@@ -1,14 +1,31 @@
 {
   "schemaVersion": 4,
   "generator": "build_data.py 3.4.0",
-  "updated": "2026-12-02T00:00:54+08:00",
+  "updated": "2026-12-03T00:01:58+08:00",
   "latest": {
-    "id": "20261201-011",
-    "date": "2026-12-01",
-    "project": "Session Utils"
+    "id": "20261202-004",
+    "date": "2026-12-02",
+    "project": "决策"
   },
   "search": "search.json",
   "days": [
+    {
+      "date": "2026-12-02",
+      "weekday": "周三",
+      "entries": 2,
+      "sections": 2,
+      "index": "data/2026-12-02/index.json",
+      "keywords": [
+        "git",
+        "qeggs",
+        "提交",
+        "改写",
+        "dsh-developer-console",
+        "force-push",
+        "备份",
+        "沙箱"
+      ]
+    },
     {
       "date": "2026-12-01",
       "weekday": "周二",

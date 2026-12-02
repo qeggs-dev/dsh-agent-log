@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 4,
+  "generator": "build_data.py 3.4.0",
+  "date": "2026-12-02",
+  "weekday": "周三",
+  "entries": 2,
+  "overview": "data/2026-12-02/overview.svg",
+  "items": [
+    {
+      "id": "20261202-002",
+      "title": "dsh-developer-console 提交署名改写为 Qeggs",
+      "project": "DSH 插件：开发者控制台（dsh-developer-console）"
+    },
+    {
+      "id": "20261202-004",
+      "title": "署名统一改写完成：28 仓库 234 提交",
+      "project": "决策"
+    }
+  ],
+  "projects": [
+    {
+      "name": "DSH 插件：开发者控制台（dsh-developer-console）",
+      "body": "data/2026-12-02/dsh-dsh-developer-console.md",
+      "entries": 1,
+      "ids": [
+        "20261202-002"
+      ],
+      "keywords": [
+        "dsh-developer-console",
+        "git",
+        "qeggs",
+        "提交",
+        "改写",
+        "沙箱"
+      ],
+      "sections": 2
+    },
+    {
+      "name": "决策",
+      "body": "data/2026-12-02/section.md",
+      "entries": 1,
+      "ids": [
+        "20261202-004"
+      ],
+      "keywords": [
+        "force-push",
+        "git",
+        "qeggs",
+        "备份",
+        "提交",
+        "改写"
+      ],
+      "sections": 3
+    }
+  ]
+}
