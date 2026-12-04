@@ -70,6 +70,10 @@ chip 计数 + 可关闭面板（点面板外 / Esc / 滚动 / 右上角 × 都�
 
 改 `index.js` 仍须重启 App 才载入新模块（与 `id:20261112-003` 一致），改 `client.js` 刷新页面即可。
 
+【2026-12-04 后续】该插件已改名 @qeggs-dev/dsh-backend-resource 并开源到 github.com/qeggs-dev/dsh-backend-resource，目录移到 dsh_plugins/dsh-backend-resource；
+
+本条里的 @local 包名与旧路径已过时，现行事实见 id:20261204-001。
+
 ![backend-resource 实机截图：会话标题右侧的「1 个资源」chip 与展开后的可关闭面板（标题/计数/× 关闭、`demo 示例资源` 行 + 「关闭」按钮、注册提示行）](backend-resource-panel-20261112.png)
 
 ![backend-resource 实机截图（插件关→开后）：面板仍在原位并重新显示被重新登记的 `demo 示例资源`，证明 UI 轮询能跨 Host 重启自愈](backend-resource-restored-20261112.png)

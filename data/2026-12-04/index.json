@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 4,
+  "generator": "build_data.py 3.4.0",
+  "date": "2026-12-04",
+  "weekday": "周五",
+  "entries": 1,
+  "overview": "data/2026-12-04/overview.svg",
+  "items": [
+    {
+      "id": "20261204-001",
+      "title": "backend-resource 开源到 qeggs-dev",
+      "project": "DSH 插件：后台资源管理（backend-resource）"
+    }
+  ],
+  "projects": [
+    {
+      "name": "DSH 插件：后台资源管理（backend-resource）",
+      "body": "data/2026-12-04/dsh-backend-resource.md",
+      "entries": 1,
+      "ids": [
+        "20261204-001"
+      ],
+      "keywords": [],
+      "sections": 6
+    }
+  ]
+}
