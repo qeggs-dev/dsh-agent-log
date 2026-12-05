@@ -3,13 +3,18 @@
   "generator": "build_data.py 3.4.0",
   "date": "2026-12-05",
   "weekday": "周六",
-  "entries": 9,
+  "entries": 10,
   "overview": "data/2026-12-05/overview.svg",
   "items": [
     {
       "id": "20261205-001",
       "title": "dsh-sqlite 改为公开包 @qeggs-dev/dsh-sqlite",
       "project": "DSH 插件：SQLite 数据库（dsh-sqlite）"
+    },
+    {
+      "id": "20261205-004",
+      "title": "GDL 新能力：-ne 常驻与 WS 下发任务",
+      "project": "GDL（Go 多来源分片下载内核，原 dlcore）"
     },
     {
       "id": "20261205-005",
@@ -73,13 +78,15 @@
     {
       "name": "GDL（Go 多来源分片下载内核，原 dlcore）",
       "body": "data/2026-12-05/gdl-go-dlcore.md",
-      "entries": 1,
+      "entries": 2,
       "ids": [
+        "20261205-004",
         "20261205-005"
       ],
       "keywords": [
         "gdl",
-        "release"
+        "release",
+        "websocket"
       ],
       "sections": 0
     },

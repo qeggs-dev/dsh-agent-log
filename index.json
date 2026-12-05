@@ -1,7 +1,7 @@
 {
   "schemaVersion": 4,
   "generator": "build_data.py 3.4.0",
-  "updated": "2026-12-06T00:01:13+08:00",
+  "updated": "2026-12-06T00:03:17+08:00",
   "latest": {
     "id": "20261205-012",
     "date": "2026-12-05",
@@ -12,7 +12,7 @@
     {
       "date": "2026-12-05",
       "weekday": "周六",
-      "entries": 9,
+      "entries": 10,
       "sections": 7,
       "index": "data/2026-12-05/index.json",
       "keywords": [
