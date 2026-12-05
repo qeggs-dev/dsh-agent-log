@@ -1,0 +1,150 @@
+{
+  "schemaVersion": 4,
+  "generator": "build_data.py 3.4.0",
+  "date": "2026-12-05",
+  "weekday": "周六",
+  "entries": 9,
+  "overview": "data/2026-12-05/overview.svg",
+  "items": [
+    {
+      "id": "20261205-001",
+      "title": "dsh-sqlite 改为公开包 @qeggs-dev/dsh-sqlite",
+      "project": "DSH 插件：SQLite 数据库（dsh-sqlite）"
+    },
+    {
+      "id": "20261205-005",
+      "title": "GDL 0.2.0：tag v0.2.0、公开仓库、-v 能力行、Release 待上传",
+      "project": "GDL（Go 多来源分片下载内核，原 dlcore）"
+    },
+    {
+      "id": "20261205-006",
+      "title": "gdl-ui：一键从 GitHub 构建 GDL 内核（含 TEMP 坑）",
+      "project": "GDL 下载器（gdl-ui）"
+    },
+    {
+      "id": "20261205-007",
+      "title": "Session Utils 0.8.0 新增工作区级任务板 wo…",
+      "project": "Session Utils",
+      "derived": true
+    },
+    {
+      "id": "20261205-008",
+      "title": "新增 DSH 插件 tool-template：工具调用模板夹层",
+      "project": "DSH 插件：工具模板（tool-template）"
+    },
+    {
+      "id": "20261205-009",
+      "title": "本机生图 API 4.11 支持参考图，骨架/剪影卡可控制姿势",
+      "project": "QQBot 本地生成服务（绘图 API）"
+    },
+    {
+      "id": "20261205-010",
+      "title": "bonecard：分件模板卡契约、四方向部件清单与坐标系",
+      "project": "骨卡（bonecard）"
+    },
+    {
+      "id": "20261205-011",
+      "title": "bonecard：腿部拆成左右两卡，轮廓补肩顶/颅顶/鞋底",
+      "project": "骨卡（bonecard）"
+    },
+    {
+      "id": "20261205-012",
+      "title": "bonecard 定调：Live2D 式分层骨骼 + 四方向视图",
+      "project": "骨卡（bonecard）"
+    }
+  ],
+  "projects": [
+    {
+      "name": "DSH 插件：SQLite 数据库（dsh-sqlite）",
+      "body": "data/2026-12-05/dsh-sqlite-dsh-sqlite.md",
+      "entries": 1,
+      "ids": [
+        "20261205-001"
+      ],
+      "keywords": [
+        "dsh-sqlite",
+        "github",
+        "license",
+        "包名",
+        "发布"
+      ],
+      "sections": 1
+    },
+    {
+      "name": "GDL（Go 多来源分片下载内核，原 dlcore）",
+      "body": "data/2026-12-05/gdl-go-dlcore.md",
+      "entries": 1,
+      "ids": [
+        "20261205-005"
+      ],
+      "keywords": [
+        "gdl",
+        "release"
+      ],
+      "sections": 0
+    },
+    {
+      "name": "GDL 下载器（gdl-ui）",
+      "body": "data/2026-12-05/gdl-gdl-ui.md",
+      "entries": 1,
+      "ids": [
+        "20261205-006"
+      ],
+      "keywords": [
+        "build",
+        "electron",
+        "gdl-ui"
+      ],
+      "sections": 0
+    },
+    {
+      "name": "Session Utils",
+      "body": "data/2026-12-05/session-utils.md",
+      "entries": 1,
+      "ids": [
+        "20261205-007"
+      ],
+      "keywords": [],
+      "sections": 4
+    },
+    {
+      "name": "DSH 插件：工具模板（tool-template）",
+      "body": "data/2026-12-05/dsh-tool-template.md",
+      "entries": 1,
+      "ids": [
+        "20261205-008"
+      ],
+      "keywords": [
+        "storage-domain",
+        "tl_call",
+        "tool-template",
+        "单元测试",
+        "持久化",
+        "插件"
+      ],
+      "sections": 4
+    },
+    {
+      "name": "QQBot 本地生成服务（绘图 API）",
+      "body": "data/2026-12-05/qqbot-api.md",
+      "entries": 1,
+      "ids": [
+        "20261205-009"
+      ],
+      "keywords": [],
+      "sections": 1
+    },
+    {
+      "name": "骨卡（bonecard）",
+      "body": "data/2026-12-05/bonecard.md",
+      "entries": 3,
+      "ids": [
+        "20261205-010",
+        "20261205-011",
+        "20261205-012"
+      ],
+      "keywords": [],
+      "sections": 9
+    }
+  ]
+}
