@@ -1,14 +1,33 @@
 {
   "schemaVersion": 4,
   "generator": "build_data.py 3.4.0",
-  "updated": "2026-12-06T00:03:17+08:00",
+  "updated": "2026-12-07T00:01:01+08:00",
   "latest": {
-    "id": "20261205-012",
-    "date": "2026-12-05",
-    "project": "骨卡（bonecard）"
+    "id": "20261206-018",
+    "date": "2026-12-06",
+    "project": "nine-rings"
   },
   "search": "search.json",
   "days": [
+    {
+      "date": "2026-12-06",
+      "weekday": "周日",
+      "entries": 17,
+      "sections": 6,
+      "index": "data/2026-12-06/index.json",
+      "keywords": [
+        "access_run",
+        "插件",
+        "UI",
+        "agent-created",
+        "agent-preset",
+        "canvas",
+        "dsh-plugin",
+        "dsh-quick-restart",
+        "github",
+        "nine-rings"
+      ]
+    },
     {
       "date": "2026-12-05",
       "weekday": "周六",

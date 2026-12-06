@@ -1,9 +1,243 @@
 {
   "schemaVersion": 4,
   "generator": "build_data.py 3.4.0",
-  "updated": "2026-12-06T00:03:17+08:00",
-  "count": 399,
+  "updated": "2026-12-07T00:01:01+08:00",
+  "count": 416,
   "entries": [
+    {
+      "d": "2026-12-06",
+      "i": "20261206-001",
+      "p": "决策",
+      "t": "DSH-SSH 的「每个目标自带审批开关」（2026-12-06…",
+      "k": [
+        "插件",
+        "设置页",
+        "UI",
+        "github",
+        "settings",
+        "access_run"
+      ],
+      "x": "DSH-SSH 的「每个目标自带审批开关」（2026-12-06 用户要求，为了以后复用）：hosts.json 的条目新增 `approval` 字段，取值 `ask`（默认，每一步都弹卡）或 `skip`（该目标上的步骤不再弹审批卡）。 设置页「SSH → 目标」每行有「审批：开 / 关」按钮：**关闭需要两次点击**（第一次变成「确认关闭」，第二次才提交 `POST /dsh-ssh/hosts/approval`），**打开是一次点击**；改完提示「已关闭/已重新打开 {item} 的每步审批」。 开关保存在条目里（旧条目读出 `ask`），`ssh_list` / `ssh_connections` 会返回 `approval`，`ssh_shell` / `ssh_file` / `ssh_read` / `ssh_edit` / `ssh_write` / `ssh_copy` / `ssh_tunnel` / `ssh_session` 的所有 per-step 审批点都把 `connection` 传给 `requireApproval`，由它在 `connection.approval === \"skip\"` 时直接放行； 模式在**连接建立时**从条目复制，所以切换后要重新 link 才生效。`rememberTarget` 会保留已有条目的设置，`ssh_fork` 复制源条目的设置。 ### 测试 24 单测 + 45 实测（含「skip 时 approvals 计数不增加」「改回 ask 后恢复弹卡」「坏值 400 / 未知条目 404」）。提交 34840ac。"
+    },
+    {
+      "d": "2026-12-06",
+      "i": "20261206-004",
+      "p": "决策",
+      "t": "决策/进展（2026-12-06，用户要求「新增工具 access_run",
+      "k": [
+        "插件",
+        "设置页",
+        "UI",
+        "github",
+        "settings",
+        "access_run"
+      ],
+      "x": "传入一个列表，列表里有多个工具和参数，这些工具在调用时只需要 access_run 的这一次审查（可以理解为组合任务）」）：`@local/session-access-token` 新增 `access_run`（提交 fec9a45，remove_bundle + install_bundle 生效，无需重启）。 ### 形态 参数 `description` + `steps: [{tool, arguments}]`（≤8 步、参数总大小 ≤64KB）；`lib/batch.js` 负责步骤校验、卡片预览、嵌套审批匹配（callId + 会话；无 callId 的工具内部询问按会话 + 工具名）与结果截断； `access_run` 自己走一次 `ctx.approval.request`（卡片列出每步工具与参数预览，`callId` 关联），批准后用 `ctx.tools.execute` 顺序执行，每步把临时 callId 注册进 batch registry，`approval/request` 监听器把嵌套审批作为批处理的一部分放行； 首个失败即停；`access_run` 与 `get_access_token` 不能作为步骤；未知或当前会话不可见的工具在弹卡前报错；会话授权白名单永不自动放行 `access_run`（监听器里显式排除）； `danger-full-access` 会话按权限授权、不弹卡（结果 `approvedBy: \"permission\"`）。 嵌套调用不写各自的 `tool/call`/`tool/result` 事件（调用 `ctx.tools.execute` 时不传 `log`），这次 `access_run` 的调用与结果就是持久记录，嵌套审批仍记录 `approval/asked`+`approval/decided`。 单测 50 条通过（新增 `test/batch.test.mjs` 10 条：校验/排除/大小、预览、registry 匹配与计数、结果提取与截断）。 ### 现场 一个两步批处理（带 danger-full-access 的 pwsh + read）只用一张审批卡跑完，嵌套 pwsh 没有二次弹卡；`get_access_token` 与不存在的工具作为步骤都在弹卡前报错。 2026-12-06 追加（用户要求「还有，支持一下 PTC」）：`access_run` 支持 PTC / Code Mode。 ### 问题 PTC executor 的 pipeline 只接受嵌套的 `run_code` 直接调用（`reject(name, nested)`），所以 `access_run` 内部的 `ctx.tools.execute` 在 PTC 会话里会派发失败。 ### 修法 新增 `lib/native-pipeline.js`，从运行中安装（`DSH_INSTALL_DIR`，打包场景回退 `process.resourcesPath/app.asar/dsh/...`）解析 `@deepseek-ai/dsh-tools/pipeline`，构造与 native executor 相同的 `ToolExecutionPipeline`，用 `executeToolBatch` 执行每个步骤； 解析失败才回退 `ctx.tools.execute`。这样审批/守卫/pre-execute/参数校验与普通会话一致，且不依赖会话当前 executor。提交 61a5201；单测 54 条通过（新增 `test/native-pipeline.test.mjs` 4 条）。 ### 现场 在 PTC 会话的 `run_code` 里调用 `tools.access_run`，一个两步批处理（带 danger-full-access 的 pwsh + read）只弹一张卡，嵌套 pwsh 没有二次弹卡，结果正常跨 PTC 桥返回。 ### 注意 PTC 预设下 `plugin_manager` 不在工具/SDK 绑定里，加载 Host 插件改动只能 `restart_dsh`（本次重启一次；PTC 覆盖层由 readable-preset 在重启后重新应用）。 2026-12-06 追加（用户报「工具撤销没有真的让它撤销」）：服务端 `revoke_access_token` 本身是好的——撤销后 `pwsh` 的提权审批会重新弹卡（用户点的那张卡就是它），系统提示里的授权上下文也立即消失。 真正的问题是客户端 chip：持有授权后完全停止轮询，宿主侧（工具）撤销没有客户端事件，chip 会一直显示到本地倒计时到期。 ### 修法 chip 在可见页面里未持授权 3 秒发现轮询、持授权每 10 秒做一次校准读（`ACTIVE_POLL_MS`），读到 inactive 立即清掉并恢复发现轮询；本地倒计时仍负责文字。改 `client.js` + 更新单测（54 条通过），提交 88d12b2； ### 现场复验 chip 显示「自动审批 02:48」→ `revoke_access_token` → 11 秒后 composer 里 chip 消失。`ui_restart` 会超时但页面确实重载（本次重载后落到了另一个会话，再切回本会话即可）。"
+    },
+    {
+      "d": "2026-12-06",
+      "i": "20261206-008",
+      "p": "决策",
+      "t": "README 只做入口、细节进 docs；DSH 插件另加 SKILL.md",
+      "k": [
+        "插件",
+        "设置页",
+        "UI",
+        "github",
+        "settings",
+        "access_run"
+      ],
+      "x": "任意项目的 README 只作为入口页：定位、特性、安装、快速开始、文档索引、环境要求；详细内容（工具、设置、API、开发等）放 `docs/` 分页，并在 README 建可解析的索引。 DSH 插件仓库还必须在根目录提供 `SKILL.md`（frontmatter name/description + 安装与验收步骤），并按 skill bundle 打包。存量仓库下次触碰时顺手拆分即可，不强制一次性返工。"
+    },
+    {
+      "d": "2026-12-06",
+      "i": "20261206-009",
+      "p": "决策",
+      "t": "设置页必须沿用宿主设置页的视觉与控件",
+      "k": [
+        "插件",
+        "设置页",
+        "UI",
+        "github",
+        "settings",
+        "access_run"
+      ],
+      "x": "写设置页面之前先看宿主/项目已有的设置页：沿用分区结构、间距、字号、控件样式和配色 token，不要自造一套视觉。DSH 插件通过 `settings.section` 注册，配色走宿主主题 token，改完在浅色与深色下各看一次。"
+    },
+    {
+      "d": "2026-12-06",
+      "i": "20261206-010",
+      "p": "决策",
+      "t": "设置页标签页必须带图标",
+      "k": [
+        "插件",
+        "设置页",
+        "UI",
+        "github",
+        "settings",
+        "access_run"
+      ],
+      "x": "每个设置标签页/分区入口都要有图标。DSH 插件注册 `settings.section` 时同时注册 `settings.section.icon`（同 id），用 16×16、`stroke=currentColor` 的单色 SVG，风格与宿主现有设置页一致；没有图标的分区视为未完成。"
+    },
+    {
+      "d": "2026-12-06",
+      "i": "20261206-011",
+      "p": "决策",
+      "t": "默认以 GitHub 公开为开发基线",
+      "k": [
+        "插件",
+        "设置页",
+        "UI",
+        "github",
+        "settings",
+        "access_run"
+      ],
+      "x": "除非用户明确说不会公开，所有仓库默认按「将提交到 GitHub 并可能公开」的基线开发：不写入本机路径/用户名/会话 id/凭据（R-081）；README 只做入口、细节进 `docs/`（R-082）；DSH 插件带 `SKILL.md` 与 skill bundle； 补 `.gitignore`、MIT LICENSE（署名 Qeggs，R-072）和 package.json 的 author/license/keywords；有远端且用户未反对时尽早提交并推送。"
+    },
+    {
+      "d": "2026-12-06",
+      "i": "20261206-012",
+      "p": "决策",
+      "t": "工作区根目录整理与 _archive 约定",
+      "k": [
+        "插件",
+        "设置页",
+        "UI",
+        "github",
+        "settings",
+        "access_run"
+      ],
+      "x": "2026-12-06 整理工作区根目录：散落文件 40+ → 12，只留入口与运行必需（`AGENTS.md`、`.env`、`dsh_starter.py`、启动/venv 批处理、`super_workspace.json`、`MEMORY.db`）。 根级旧产物按类归入 `_archive/`：`bundles/`（插件与工具 zip）、`docs/`（workspace-docs 全文/速查、mod-audit、session-utils 简报）、`shots/`（卡片测试截图）、`web/`（repeater / vector-arith 页面）、`probes/`（qqbot 探针与原始流、dslike 效果校验）、`out-20261007/`（旧图标与预设产出）、`scratch-20261206/`（`_inspect`、`_prompt-lab`、`dsh-scratch3`、`dsh-window-state`、`scratch`、`experiments`、`go-probe`、`tmp`）。 `procwatch.ps1`、`fetch_urls.py`、`net_console.py`、`net-requirements.txt` 移入 `tools/`。 一次性清理 31 项进回收站（145.5 MB）：根 `__pycache__`、9 个空 `pip-*` 目录、`.tmp_pip_test`、11 个 `.tmp-*` 一次性目录、空 `dsh-window-keeper`、旧 `.venv-monitor`、`.dsh-active-memory`、`traceback/`、8 MB `payload.bin`、`debug.log`、`procwatch.log`、`dsh_starter.py.orig`。 ### 未动 项目目录、`dsh_plugins/`、工具链与缓存点目录（`.npm-cache`、`.pnpm-store`、`.go*`、`.cargo-*`、`.gradle-home`、`.toolchain`、`.venv`）、`envs/`（VES 以 cwd/envs 为基目录）、`logs/`、`screenshots/`、`MEMORYS_ATTACHMENTS/`、`.backup/`（署名重写前 40 个 bundle）。 后续整理沿用同一分法，删除仍走 `trash`。"
+    },
+    {
+      "d": "2026-12-06",
+      "i": "20261206-002",
+      "p": "DSH 插件：可读预设（dsh-readable-preset）",
+      "t": "可读预设 1.3.0：加载是运行时覆盖层，且覆盖层跨重启存活",
+      "k": [
+        "readable-preset",
+        "dsh-plugin",
+        "ui",
+        "access_run",
+        "agent-created",
+        "agent-preset"
+      ],
+      "x": "（`dsh_plugins/dsh-readable-preset`，commit `961db15`）。 中间版本 1.2.0 的「写 `agent-preset/selected`」方案被用户当场否决（原话「这个修改怎么会导致主模式也改了」）并已回退——写那个事件等于把加载变成换主模式：标题栏标签、`session_info.agentPreset`、宿主恢复路径全认新值。 ### 最终设计 ①**会话日志不动**：load/unload 只 `recompose`，不写任何事件，`session_info.agentPreset` 与标题栏标签保持会话原有预设。 ②**覆盖层记在插件侧**：`$DSH_HOME/plugin-data/dsh-readable-preset.json`，结构 `{version:1, sessions:{sessionId: presetId}}`，临时文件+rename 原子写；写失败不影响本次切换，只在工具结果里注明。 ③**重启恢复靠 `agent/created`**：该事件是 serial 且被宿主 await（文档原话「listeners run in order and are awaited before creation resolves. AgentLoop holds queued input until all listeners finish」），监听器里 `recompose(agent.ctx, overlay)`，所以在第一步之前覆盖层已就位； 顺序是工厂 setup（挂载会话自己的预设）→ enter → announce(`agent/created`)，因此在 announce 里重绑不会被 setup 覆盖；recompose 失败（预设已删）就丢掉记录并 warning。 ④卸载 = recompose 回 `recordedPreset`（`agentPreset` 投影）+ 删记录。验证（本会话实测）：load minimal 后 `session_info.agentPreset` 仍是 cordis、`agent-preset/selected` 仍是 3 条（历史遗留）； 重启后 `list_agent_presets` 报 “started as cordis, currently runs minimal”，`session_info.agentPreset` 仍是 cordis； unload 后记录删除（store 里只剩别的会话一条）、`/state` 回 `baseline:cordis current:cordis loaded:false`。 ⑤**已知副作用**：minimal 预设下的 `pwsh` 在本机起不来（`PTY shell exited during startup`）——minimal 只装 `persistent-pwsh`（PTY 持久 shell + `isolate: terminals`），与覆盖层无关，切回 cordis 立即恢复； 换模式后第一次 shell 调用也可能因旧 PTY 被销毁而失败。⑥覆盖层按 session id 记忆：fork 不继承；已删会话会留一行，预设不可用时自动丢弃。"
+    },
+    {
+      "d": "2026-12-06",
+      "i": "20261206-005",
+      "p": "DSH 插件：可读预设（dsh-readable-preset）",
+      "t": "可读预设 1.3.1：模式浮层「点开就消失」已修",
+      "k": [
+        "readable-preset",
+        "dsh-plugin",
+        "ui",
+        "access_run",
+        "agent-created",
+        "agent-preset"
+      ],
+      "x": "（`dsh_plugins/dsh-readable-preset/client.js`，commit `ea28dac`）。症状（用户原话）：「点击加号后，悬浮框消失而已」「直到我再次点击它之前，不会自己回来」「会话调用新工具时会消失」。 ### 根因 面板打开时挂了 `window.addEventListener('scroll', onScroll, true)`，任何面板外的滚动都 `setOpen(false)`；而聊天区在 agent 每次工具调用 / 流式输出时自动滚到底 → 一调用工具菜单就自关。 ### 修法 滚动不再关闭，改为按 `+` 按钮的 `getBoundingClientRect()` 重新 `place()` 定位；只有按钮 `rect.bottom < 0 || rect.top > window.innerHeight`（滚出视口）、外部 `mousedown`、Escape、切换成功才关。 另加模块级 `openSession`：`useState(() => openSession === sessionId)`，组件被槽位重挂时恢复展开态（重挂会清空 React state，否则面板直接被吞）。 ### 验证 重启后在本会话用 developer_console 打开菜单（rect 597,82）并真实滚动会话容器 5464→5224，面板仍存在、位置不变、4 项齐全（旧版会立刻关闭）。 ### 另记一条工具事实 `access_run` 在本 PTC 组装里**无法派发只经 `run_code` 暴露的工具**（如 `developer_console`），会返回 `unknown tool \"developer_console\": only run_code is callable directly`——批次审批只能包「直接可调用」的工具； 用户 2026-12-06 建议「用 access_run 组合审批」本身可行，但在这类工具上要退回 run_code 单独调用。"
+    },
+    {
+      "d": "2026-12-06",
+      "i": "20261206-007",
+      "p": "DSH 插件：可读预设（dsh-readable-preset）",
+      "t": "可读预设 1.3.2：快速连点模式「只保留最后一次」",
+      "k": [
+        "readable-preset",
+        "dsh-plugin",
+        "ui",
+        "access_run",
+        "agent-created",
+        "agent-preset"
+      ],
+      "x": "（`dsh_plugins/dsh-readable-preset`，commit `cdc3b6a`）。用户 2026-12-06 澄清：要的是「希望只有最后一次修改生效，前面的修改会被覆盖」，不是排队全部执行（我 1.3.1 一度反着改成 FIFO 全部排队，已回退）。 ### 改法 ①客户端 `run()` 只把最新一次写进 `pendingRef`，并加 `CLICK_COALESCE_MS = 120` 防抖——连点合并成一次 `/apply`； `drain()` 用 `while (pendingRef.current !== null) { const next = pendingRef.current; pendingRef.current = null; await applyOne(next) }`，请求在飞时来的点击替换待发送的那一条而不是排队； `drain` 结束后 `hide()` 关菜单。 ②Host 加 `serializeApply(sessionId, task)`：同会话 load/unload 用 promise 链串行（`applyChains` Map + `previous.then(()=>undefined,()=>undefined).then(task)`，尾部清理），避免两个并发 `recompose` 在 registry 的异步 rebind 里交错并覆盖写 `$DSH_HOME/plugin-data/dsh-readable-preset.json`。 ③所有入口（load/unload 工具、HTTP `/apply`）都走 `serializeApply`。 ### 注意 客户端改动刷新页面即生效；Host 串行化要重启进程才生效。 ### 验证 `node --check` 两侧通过；页面实测没做（`ui_restart` 审批两次 15s 超时，用户当时不在），刷新后可直接连点几个模式确认最终停在最后一个。"
+    },
+    {
+      "d": "2026-12-06",
+      "i": "20261206-015",
+      "p": "DSH 插件：可读预设（dsh-readable-preset）",
+      "t": "可读预设 1.3.3：标题栏「+ 与模式胶囊有时整个消失」= React 钩子顺序错误",
+      "k": [
+        "readable-preset",
+        "dsh-plugin",
+        "ui",
+        "access_run",
+        "agent-created",
+        "agent-preset"
+      ],
+      "x": "（`dsh_plugins/dsh-readable-preset/client.js`，commit `fe12fc5`）。症状（用户 2026-12-06 下午）：「有的时候整个 UI 都消失了」，进一步澄清是**功能还在，但 + 与胶囊没了**；截图为证（标题栏只剩「创造模式」标签与子智能体）。 ### 根因 1.3.2 加连点合并时把 `useRef`/`useEffect` 写在了组件两个 `return null`（`sessionId` 为空 / `live.status === 'unavailable'`）**之后**； 只要 `/state` 有一次失败把状态翻成 unavailable，下一次渲染的钩子数就与上次不同 → React 抛 “Rendered more hooks than during the previous render” → **整个 slot entry 被清空**，表现就是控件消失且不会自己回来。 ### 修法 把 `pendingRef`/`drainingRef`/`timerRef` 与清理 `useEffect` 全部移到早退之前；另给 `glyphOf(name)` 与 `row.description` 加类型兜底，避免脏数据在 render 里抛错。 ### 可复用教训 客户端 slot 组件里任何 hook 都必须在早退/条件渲染之前；slot entry 抛一次错就整块消失，且控制台只有 “slot entry crashed”，页面上很难联想到插件。 ### 验证 `node --check` 通过；用户 2026-12-06 刷新页面后确认「正常了」，+ 与胶囊恢复显示。"
+    },
+    {
+      "d": "2026-12-06",
+      "i": "20261206-017",
+      "p": "DSH 插件：可读预设（dsh-readable-preset）",
+      "t": "可读预设 1.3.3→1.4.0：卸载时也注入上下文",
+      "k": [
+        "readable-preset",
+        "dsh-plugin",
+        "ui",
+        "access_run",
+        "agent-created",
+        "agent-preset"
+      ],
+      "x": "（`dsh_plugins/dsh-readable-preset/index.js`，commit `004de64`）。用户要求「取消时加一个上下文注入」。 ### 实现 `unloadPreset` 在 `recompose(agent.ctx, baseline)` 与 `forgetOverlay` 之后调用新的 `deliverUnloadNotice(ctx, agent, loaded, baseline)`——先 `presetDeclaresPersona(ctx, baseline)` 判断恢复的预设是否自带 persona 行； 有则用 `readPresetPrompt`（走 `systemPrompt.assemble`，读到的是恢复后的真实系统提示词）并截断到 `MAX_PROMPT_CHARS`，拼进 `renderUnloadNotice` 的 `<persona-prompt>` 块；没有则只发一句「该预设不声明 persona」。 notice 走 `agent.inject(createUserMessage({ source: { kind: NOTICE_KIND, form: 'notice', summary } }))`，与加载时同一 kind。工具结果里会写注入是否成功（成功且带 prompt 时给字符数）。 旧的「卸载不碰提示词」的设计被这条覆盖：**被卸载模式的提示词不删不改，只是恢复的预设重新领衔**。版本 1.4.0；`node --check` 通过；Host 改动需重启 DSH 生效（未重启验证）。"
+    },
+    {
+      "d": "2026-12-06",
+      "i": "20261206-003",
+      "p": "dsh-ui-port-mirror（界面端口镜像）",
+      "t": "dsh-quick-restart 1.4.1（commit 9…",
+      "k": [
+        "dsh-quick-restart",
+        "ptc",
+        "resume",
+        "run_code",
+        "插件",
+        "测试"
+      ],
+      "x": "dsh-quick-restart 1.4.1（commit 9d56814，2026-12-06）修复 PTC / Code Mode 下重启不续跑：旧续跑状态位只扫顶层 tool/call，而 PTC 的 restart_dsh / acknowledge_restart 是 run_code 子调用，记成 tool/ptc-dispatch（旧版 tool/code-dispatch），且 arguments 是对象而非 JSON 字符串。 新模块 src/resume-bit.js 统一识别顶层与子调用；要求最新、成功、未 opt-out；未落定的 start、错误结果、续跑消息都不触发。新增 8 个单测，全量 52/52 通过。 2026-12-06 02:35 的协调重启里本会话在 PTC 中用 run_code 调 acknowledge_restart，重启后已自动续跑，实测生效。"
+    },
+    {
+      "d": "2026-12-06",
+      "i": "20261206-013",
+      "p": "待办",
+      "t": "工作区二次整理待办",
+      "k": [],
+      "x": "首次整理后剩下的三件事：① `dsh-desktop-presets`、`dsh-desktop-shell`、`dsh-plugin-atlas`、`dsh-stall-monitor`、`repeater_plugins` 仍在 `dsh_plugins/` 之外，与 R-014 不一致； 迁移前先查 profile 是否 `link:` 到这些路径，且必须 `remove_bundle` + `install_bundle` 新路径再重启，不能直接移动。 ② `.tmp/` 里 2026-09～11 的一次性探针可整批入回收站，但其中的 `MEMORY.*.db`（body / title / before-* 备份）必须保留。③ `screenshots/` 只增不减，可定期按日期归档，默认输出目录本身不动。"
+    },
+    {
+      "d": "2026-12-06",
+      "i": "20261206-014",
+      "p": "dsh-new-window",
+      "t": "dsh-new-window 方案探针结论",
+      "k": [],
+      "x": "# dsh-new-window 探针结论（2026-12-06） ### 目标插件 `dsh_plugins/dsh-new-window`，接口 `open({ page, window })` —— 传入页面 + 窗口属性（大小、是否有边框等），打开新窗口显示该页面。 用户追问\"能不能用 Electron 的窗口接口\"\"或者用 Playwright 驱动\"，并指出源码部署的 WebUI 可能没有 Electron。 ## 已实测事实（本机，DSH 0.2.2-rc.5 桌面版） 1. **Electron 窗口接口可行**：`DeepSeek Harness.exe <app目录>` 可作为独立 Electron 应用启动（**不要**设 `ELECTRON_RUN_AS_NODE`），自定义 main.js 里 `new BrowserWindow({...})` 能创建窗口；`width/height/x/y/frame/resizable/alwaysOnTop/title` 都是原生构造参数。不改 app.asar，integrity 不受影响。 - 必须传可写的 `--user-data-dir`：不传时 Electron 在 `%APPDATA%` 建缓存失败（`Unable to move the cache: 拒绝访问`），进程可能立即退出。 - `ELECTRON_RUN_AS_NODE=1` 会进 Node 模式，`require('electron')` 报 MODULE_NOT_FOUND（退出码 1）。 2. **Chromium `--app` 也可行**（全权限实测）：`msedge.exe --app=<url> --window-size=W,H --window-position=X,Y --user-data-dir=...`，不同页面各自独立进程与窗口，尺寸精确；`--use-frameless-window` 使窗口样式从 `0x16cf0000` 变 `0x0ecf0000`（去掉 `WS_CAPTION|WS_THICKFRAME`）。`--window-position` 与 `--window-size` 都生效。 3. **Playwright 在 DSH 沙箱内不可用**：`sync_playwright()` 启动时 `asyncio.create_subprocess_exec` → `CreateFile` `PermissionError [WinError 5]`（沙箱禁止命名管道，与 id:20261125-012 一致）。有头窗口只有在非沙箱环境 + 常驻控制器下才能开，不能作为主 provider。 4. **当前 DSH 会话继承受限令牌**：pwsh / ELECTRON_RUN_AS_NODE 子进程 / DSH 自身进程完整性级别均为 `S-1-16-257,268435456,...`（含 0x10000000，非标准值）。沙箱内： - pwsh 拉起 Edge `--app`：msedge 起不来窗口（`platform_channel.cc` 拒绝访问），枚举窗口 0； - 拉起 Electron 应用：launcher 立即退出，窗口 0； - 同样命令在 danger-full-access 下：窗口正常。 → **\"从插件拉起 GUI 子进程\"在当前会话必然失败**，是环境问题，不是插件缺陷；普通安装的 DSH 宿主不是这个状态。 ## 事故与教训 用 `--user-data-dir` 起第二个 Electron 实例做探针后，DSH 桌面 renderer 崩溃并弹出\"应用无法启动或已意外停止\"恢复对话框（`crash-*-renderer.log`）。 ### 教训 **不要再起第二个 Electron 实例指向同一套 resources**；也不要 wide kill（`Get-Process 'DeepSeek Harness' | Kill` 连带杀掉宿主，run_code worker 退出）。 ## 设计决定 - provider 链：`electron`（Desktop 首选，属性最全）→ `chromium --app`（无 Electron 的 Web UI 部署）→ `playwright`（可选，仅非沙箱）。 - 窗口属性模型对齐 Electron BrowserWindow 构造参数，纯函数归一化 + 单测。 - 页面统一由插件自带回环 HTTP 服务提供（token 保护），避开 file:// 与 Windows 命令行 32KB 限制；CSP 收紧到 self/data/inline，避免被当成带凭据的代理。 - 模型 tool、Host service、本地回环 URL 三个入口共用同一份 open 实现。"
+    },
+    {
+      "d": "2026-12-06",
+      "i": "20261206-016",
+      "p": "dsh-new-window",
+      "t": "dsh-new-window 落地状态与测试",
+      "k": [],
+      "x": "# dsh-new-window 落地状态（2026-12-06） 工作区插件 `dsh_plugins/dsh-new-window`（独立 git 仓库，提交 d53de39，34 个文件，MIT / Qeggs）。 ## 交付形状 - **接口**：`newWindow` Host 服务 + 5 个模型工具 + 插件自带回环页面服务，三入口共用 `lib/window-manager.js` 一份实现。 - **窗口 ID 即句柄**：`new_window` 返回 `windowId`；`new_window_console`（页面里执行 JS，返回 value/valueType/logs/error）、`new_window_control`（bounds/move/focus）、`new_window_list`、`new_window_close` 全部按 ID 寻址；未知/已关闭 ID 明确报错。 - **provider 链**：`electron`（独立 Electron 窗口 + 主进程 IPC 控制，属性最全）→ `chromium`（Edge/Chrome `--app` + CDP 控制）。没有 Electron 的 Web UI 部署走 chromium。 - **页面**：url / 本地 HTML / 内联 HTML，统一经回环服务（token + 严格 CSP）提供，避开 file:// 与 Windows 命令行 32KB 限制。 - **窗口属性**：对齐 Electron `BrowserWindow`（宽高、x/y、center、frame、resizable、alwaysOnTop、title、backgroundColor、zoomFactor、min/max 尺寸、opacity、skipTaskbar、fullscreen、useContentSize），纯函数归一化 + 范围校验。 ## 测试与验证 - `npm test`：**66 项全部通过**（core 37 / control 10 / host 5 / cdp 16），覆盖属性归一化、页面来源、provider 选择、页面服务、控制契约、管理器生命周期、工具与服务接线、CDP 端口解析/连接应答/超时/关闭。 - **未做端到端窗口验证**：当前 DSH 会话继承受限令牌（见 id:20261206-014），任何 GUI 子进程都起不来；真实开窗需在正常权限的 DSH 里按 `docs/verification.md` 第 3 步人工走一遍。 - 插件尚未安装进 profile（无 plugin_manager 工具）；安装走 Plugins 面板或 `install_bundle`。 ## 设计取舍 - 不监听窗口标题/句柄（Chromium 窗口标题由页面覆盖），改为 provider 返回 control 句柄，生命周期靠 launcher 进程存活 + 控制调用超时。 - Electron 侧页面注入 console 转发 preload（不向页面暴露任何通道），执行走 `webContents.executeJavaScript`；Chromium 侧走 CDP `Runtime.evaluate`（`--remote-debugging-port=0` + `DevToolsActivePort`，只绑回环）。 - `chromiumArgv` 保持既有输出不变（core 测试断言它），调试端口在 provider `open()` 里追加。 - 已知限制：chromium 不能兑现 opacity / min-max 尺寸 / skipTaskbar，结果里写进 `limitations`；app 模式置顶无启动参数。"
+    },
+    {
+      "d": "2026-12-06",
+      "i": "20261206-018",
+      "p": "nine-rings",
+      "t": "九连环网页项目：右起第1环、方向键与 Canvas 动画",
+      "k": [
+        "canvas",
+        "nine-rings",
+        "restore",
+        "九连环",
+        "动画",
+        "单元测试"
+      ],
+      "x": "用户新建的静态网页项目 nine-rings（D:\\Projects\\Deepseek_Harness_Workspace\\nine-rings），已本地 git 提交 fdc5002。 ### 状态码约定 字符串左起是第 n 环、最右是第 1 环；舞台剑柄在左，环从柄向右侧剑尖排列。核心 src/core/solver.js 用格雷码路径：solve(code) 返回从当前状态到全 D 的最短合法环号列表（1 基），restore(code) 返回从当前状态到全 U（全挂起）的最短列表； 复原是从当前状态重新规划，不是历史倒放。MAX_RINGS=200，MAX_STEPS=1,000,000，超限返回 too-many-steps。UI 的「求解 →」调 solve、「← 复原」调 restore，方向键 ←/→ 各向全 U/全 D 单步（不回溯时间轴）；时间轴/Home/End 仍可查看当前路径。 D 环在舞台下方逐级降低。默认速度按总步数自适应到约 10 秒（九环全上 341 步落到 4×）。入口 index.html，单文件 nine-rings.html 由 npm run build 生成；npm start 零依赖服务器（默认 4318，占用顺延）；npm test 80 个 node:test 用例。 核心契约 docs/CORE_API.md。 ### 关键坑 类选择器 display 会覆盖 [hidden]，已加全局 [hidden]{display:none!important}。"
+    },
     {
       "d": "2026-12-05",
       "i": "20261205-001",

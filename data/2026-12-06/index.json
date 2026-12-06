@@ -1,0 +1,204 @@
+{
+  "schemaVersion": 4,
+  "generator": "build_data.py 3.4.0",
+  "date": "2026-12-06",
+  "weekday": "周日",
+  "entries": 17,
+  "overview": "data/2026-12-06/overview.svg",
+  "items": [
+    {
+      "id": "20261206-001",
+      "title": "DSH-SSH 的「每个目标自带审批开关」（2026-12-06…",
+      "project": "决策",
+      "derived": true
+    },
+    {
+      "id": "20261206-004",
+      "title": "决策/进展（2026-12-06，用户要求「新增工具 access_run",
+      "project": "决策",
+      "derived": true
+    },
+    {
+      "id": "20261206-008",
+      "title": "README 只做入口、细节进 docs；DSH 插件另加 SKILL.md",
+      "project": "决策"
+    },
+    {
+      "id": "20261206-009",
+      "title": "设置页必须沿用宿主设置页的视觉与控件",
+      "project": "决策"
+    },
+    {
+      "id": "20261206-010",
+      "title": "设置页标签页必须带图标",
+      "project": "决策"
+    },
+    {
+      "id": "20261206-011",
+      "title": "默认以 GitHub 公开为开发基线",
+      "project": "决策"
+    },
+    {
+      "id": "20261206-012",
+      "title": "工作区根目录整理与 _archive 约定",
+      "project": "决策"
+    },
+    {
+      "id": "20261206-002",
+      "title": "可读预设 1.3.0：加载是运行时覆盖层，且覆盖层跨重启存活",
+      "project": "DSH 插件：可读预设（dsh-readable-preset）",
+      "derived": true
+    },
+    {
+      "id": "20261206-005",
+      "title": "可读预设 1.3.1：模式浮层「点开就消失」已修",
+      "project": "DSH 插件：可读预设（dsh-readable-preset）",
+      "derived": true
+    },
+    {
+      "id": "20261206-007",
+      "title": "可读预设 1.3.2：快速连点模式「只保留最后一次」",
+      "project": "DSH 插件：可读预设（dsh-readable-preset）",
+      "derived": true
+    },
+    {
+      "id": "20261206-015",
+      "title": "可读预设 1.3.3：标题栏「+ 与模式胶囊有时整个消失」= React 钩子顺序错误",
+      "project": "DSH 插件：可读预设（dsh-readable-preset）",
+      "derived": true
+    },
+    {
+      "id": "20261206-017",
+      "title": "可读预设 1.3.3→1.4.0：卸载时也注入上下文",
+      "project": "DSH 插件：可读预设（dsh-readable-preset）",
+      "derived": true
+    },
+    {
+      "id": "20261206-003",
+      "title": "dsh-quick-restart 1.4.1（commit 9…",
+      "project": "dsh-ui-port-mirror（界面端口镜像）",
+      "derived": true
+    },
+    {
+      "id": "20261206-013",
+      "title": "工作区二次整理待办",
+      "project": "待办"
+    },
+    {
+      "id": "20261206-014",
+      "title": "dsh-new-window 方案探针结论",
+      "project": "dsh-new-window"
+    },
+    {
+      "id": "20261206-016",
+      "title": "dsh-new-window 落地状态与测试",
+      "project": "dsh-new-window"
+    },
+    {
+      "id": "20261206-018",
+      "title": "九连环网页项目：右起第1环、方向键与 Canvas 动画",
+      "project": "nine-rings"
+    }
+  ],
+  "projects": [
+    {
+      "name": "决策",
+      "body": "data/2026-12-06/section.md",
+      "entries": 7,
+      "ids": [
+        "20261206-001",
+        "20261206-004",
+        "20261206-008",
+        "20261206-009",
+        "20261206-010",
+        "20261206-011",
+        "20261206-012"
+      ],
+      "keywords": [
+        "插件",
+        "设置页",
+        "UI",
+        "github",
+        "settings",
+        "access_run"
+      ],
+      "sections": 10
+    },
+    {
+      "name": "DSH 插件：可读预设（dsh-readable-preset）",
+      "body": "data/2026-12-06/dsh-dsh-readable-preset.md",
+      "entries": 5,
+      "ids": [
+        "20261206-002",
+        "20261206-005",
+        "20261206-007",
+        "20261206-015",
+        "20261206-017"
+      ],
+      "keywords": [
+        "readable-preset",
+        "dsh-plugin",
+        "ui",
+        "access_run",
+        "agent-created",
+        "agent-preset"
+      ],
+      "sections": 13
+    },
+    {
+      "name": "dsh-ui-port-mirror（界面端口镜像）",
+      "body": "data/2026-12-06/dsh-ui-port-mirror.md",
+      "entries": 1,
+      "ids": [
+        "20261206-003"
+      ],
+      "keywords": [
+        "dsh-quick-restart",
+        "ptc",
+        "resume",
+        "run_code",
+        "插件",
+        "测试"
+      ],
+      "sections": 0
+    },
+    {
+      "name": "待办",
+      "body": "data/2026-12-06/section-2.md",
+      "entries": 1,
+      "ids": [
+        "20261206-013"
+      ],
+      "keywords": [],
+      "sections": 0
+    },
+    {
+      "name": "dsh-new-window",
+      "body": "data/2026-12-06/dsh-new-window.md",
+      "entries": 2,
+      "ids": [
+        "20261206-014",
+        "20261206-016"
+      ],
+      "keywords": [],
+      "sections": 2
+    },
+    {
+      "name": "nine-rings",
+      "body": "data/2026-12-06/nine-rings.md",
+      "entries": 1,
+      "ids": [
+        "20261206-018"
+      ],
+      "keywords": [
+        "canvas",
+        "nine-rings",
+        "restore",
+        "九连环",
+        "动画",
+        "单元测试"
+      ],
+      "sections": 2
+    }
+  ]
+}
