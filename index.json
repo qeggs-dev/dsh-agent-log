@@ -1,14 +1,29 @@
 {
   "schemaVersion": 4,
   "generator": "build_data.py 3.4.0",
-  "updated": "2026-12-07T00:01:01+08:00",
+  "updated": "2026-12-08T00:00:35+08:00",
   "latest": {
-    "id": "20261206-018",
-    "date": "2026-12-06",
-    "project": "nine-rings"
+    "id": "20261207-001",
+    "date": "2026-12-07",
+    "project": "决策"
   },
   "search": "search.json",
   "days": [
+    {
+      "date": "2026-12-07",
+      "weekday": "周一",
+      "entries": 1,
+      "sections": 1,
+      "index": "data/2026-12-07/index.json",
+      "keywords": [
+        "skill",
+        "新需求",
+        "查规则",
+        "规则",
+        "触发时机",
+        "记忆"
+      ]
+    },
     {
       "date": "2026-12-06",
       "weekday": "周日",
