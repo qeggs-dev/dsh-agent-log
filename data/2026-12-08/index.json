@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 4,
+  "generator": "build_data.py 3.4.0",
+  "date": "2026-12-08",
+  "weekday": "周二",
+  "entries": 2,
+  "overview": "data/2026-12-08/overview.svg",
+  "items": [
+    {
+      "id": "20261208-001",
+      "title": "插件梳理：停用 dsh-screenshot 与 dsh-tools-runas",
+      "project": "DSH 插件：冗余清理与停用"
+    },
+    {
+      "id": "20261208-002",
+      "title": "GDL v0.2.0 GitHub Release 已发布并验证",
+      "project": "GDL（Go 多来源分片下载内核，原 dlcore）"
+    }
+  ],
+  "projects": [
+    {
+      "name": "DSH 插件：冗余清理与停用",
+      "body": "data/2026-12-08/dsh.md",
+      "entries": 1,
+      "ids": [
+        "20261208-001"
+      ],
+      "keywords": [],
+      "sections": 3
+    },
+    {
+      "name": "GDL（Go 多来源分片下载内核，原 dlcore）",
+      "body": "data/2026-12-08/gdl-go-dlcore.md",
+      "entries": 1,
+      "ids": [
+        "20261208-002"
+      ],
+      "keywords": [
+        "gdl",
+        "github",
+        "release"
+      ],
+      "sections": 0
+    }
+  ]
+}
