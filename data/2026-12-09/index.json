@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 4,
+  "generator": "build_data.py 3.4.0",
+  "date": "2026-12-09",
+  "weekday": "周三",
+  "entries": 2,
+  "overview": "data/2026-12-09/overview.svg",
+  "items": [
+    {
+      "id": "20261209-001",
+      "title": "Requester 新增全局设置页（请求默认值/传输层/历史与 Cookie）",
+      "project": "Requester（HTTP 编排客户端）"
+    },
+    {
+      "id": "20261209-002",
+      "title": "Requester 超时收敛为请求块专属，删除通用 timeoutMs",
+      "project": "Requester（HTTP 编排客户端）"
+    }
+  ],
+  "projects": [
+    {
+      "name": "Requester（HTTP 编排客户端）",
+      "body": "data/2026-12-09/requester-http.md",
+      "entries": 2,
+      "ids": [
+        "20261209-001",
+        "20261209-002"
+      ],
+      "keywords": [
+        "requester",
+        "测试",
+        "超时",
+        "electron",
+        "engine",
+        "timeoutms"
+      ],
+      "sections": 4
+    }
+  ]
+}

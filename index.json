@@ -1,14 +1,29 @@
 {
   "schemaVersion": 4,
   "generator": "build_data.py 3.4.0",
-  "updated": "2026-12-09T00:00:55+08:00",
+  "updated": "2026-12-10T00:00:47+08:00",
   "latest": {
-    "id": "20261208-002",
-    "date": "2026-12-08",
-    "project": "GDL（Go 多来源分片下载内核，原 dlcore）"
+    "id": "20261209-002",
+    "date": "2026-12-09",
+    "project": "Requester（HTTP 编排客户端）"
   },
   "search": "search.json",
   "days": [
+    {
+      "date": "2026-12-09",
+      "weekday": "周三",
+      "entries": 2,
+      "sections": 1,
+      "index": "data/2026-12-09/index.json",
+      "keywords": [
+        "electron",
+        "engine",
+        "requester",
+        "timeoutms",
+        "测试",
+        "超时"
+      ]
+    },
     {
       "date": "2026-12-08",
       "weekday": "周二",
