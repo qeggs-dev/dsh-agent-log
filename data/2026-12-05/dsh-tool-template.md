@@ -25,7 +25,7 @@
 
 `ctx.storageDomain` 的 `tool_template` 域 / `sessions` 表，per-record，key=sha256(sessionId)，`invalidRecords=backup-and-skip`；
 
-文件在 `~/.dsh/storages/tool_template/sessions/`。实测重启后变量仍在，不写会话日志。
+文件在 `〈用户目录〉/.dsh/storages/tool_template/sessions/`。实测重启后变量仍在，不写会话日志。
 
 ## 操作与验证
 

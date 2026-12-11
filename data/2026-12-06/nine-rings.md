@@ -2,7 +2,7 @@
 
 ## 九连环网页项目：右起第1环、方向键与 Canvas 动画
 
-用户新建的静态网页项目 nine-rings（D:\Projects\Deepseek_Harness_Workspace\nine-rings），已本地 git 提交 fdc5002。
+用户新建的静态网页项目 nine-rings（〈工作区〉/nine-rings），已本地 git 提交 fdc5002。
 
 ### 状态码约定
 

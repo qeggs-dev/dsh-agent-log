@@ -1,0 +1,102 @@
+{
+  "schemaVersion": 4,
+  "generator": "build_data.py 3.4.0",
+  "date": "2026-12-10",
+  "weekday": "周四",
+  "entries": 7,
+  "overview": "data/2026-12-10/overview.svg",
+  "items": [
+    {
+      "id": "20261210-001",
+      "title": "新增 dsh-model-reasoning-effort（reasoning_effort 工具）",
+      "project": "DSH 插件：模型思考强度（dsh-model-reasoning-effort）"
+    },
+    {
+      "id": "20261210-002",
+      "title": "新增 dsh-token-usage：按模型定价的 Token 用量统计插件",
+      "project": "DSH 插件：Token 用量统计（dsh-token-usage）"
+    },
+    {
+      "id": "20261210-003",
+      "title": "dsh-token-usage 设置页拆成统计/排名/模型价格/导出四个标签页",
+      "project": "DSH 插件：Token 用量统计（dsh-token-usage）"
+    },
+    {
+      "id": "20261210-004",
+      "title": "dsh-token-usage 超时排查（扫描 stat 拖慢）与模型价格页纠正",
+      "project": "DSH 插件：Token 用量统计（dsh-token-usage）"
+    },
+    {
+      "id": "20261210-005",
+      "title": "dsh-token-usage 排名与价格改为紧凑行 + 点击展开，解决溢出",
+      "project": "DSH 插件：Token 用量统计（dsh-token-usage）"
+    },
+    {
+      "id": "20261210-006",
+      "title": "dsh-token-usage 支持按时段（循环节）定价",
+      "project": "DSH 插件：Token 用量统计（dsh-token-usage）"
+    },
+    {
+      "id": "20261210-008",
+      "title": "dsh-sql：SQLite / MySQL / PostgreSQL 通用 SQL 客户端",
+      "project": "DSH 插件：通用 SQL 客户端（dsh-sql）"
+    }
+  ],
+  "projects": [
+    {
+      "name": "DSH 插件：模型思考强度（dsh-model-reasoning-effort）",
+      "body": "data/2026-12-10/dsh-dsh-model-reasoning-effort.md",
+      "entries": 1,
+      "ids": [
+        "20261210-001"
+      ],
+      "keywords": [
+        "description",
+        "dsh-model-reasoning-effort",
+        "model-selection",
+        "reasoning",
+        "reasoning_effort",
+        "思考强度"
+      ],
+      "sections": 7
+    },
+    {
+      "name": "DSH 插件：Token 用量统计（dsh-token-usage）",
+      "body": "data/2026-12-10/dsh-token-dsh-token-usage.md",
+      "entries": 5,
+      "ids": [
+        "20261210-002",
+        "20261210-003",
+        "20261210-004",
+        "20261210-005",
+        "20261210-006"
+      ],
+      "keywords": [
+        "dsh-token-usage",
+        "排名",
+        "模型价格",
+        "UI",
+        "缓存",
+        "schedule"
+      ],
+      "sections": 9
+    },
+    {
+      "name": "DSH 插件：通用 SQL 客户端（dsh-sql）",
+      "body": "data/2026-12-10/dsh-sql-dsh-sql.md",
+      "entries": 1,
+      "ids": [
+        "20261210-008"
+      ],
+      "keywords": [
+        "dsh-sql",
+        "mysql",
+        "postgresql",
+        "sqlite",
+        "实例",
+        "审批"
+      ],
+      "sections": 7
+    }
+  ]
+}

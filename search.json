@@ -1,9 +1,303 @@
 {
   "schemaVersion": 4,
   "generator": "build_data.py 3.4.0",
-  "updated": "2026-12-10T00:00:47+08:00",
-  "count": 421,
+  "updated": "2026-12-12T00:03:16+08:00",
+  "count": 442,
   "entries": [
+    {
+      "d": "2026-12-11",
+      "i": "20261211-001",
+      "p": "DSH 插件：通用 SQL 客户端（dsh-sql）",
+      "t": "dsh-sql 支持 MySQL 8 caching_sha2（TLS / 公钥）",
+      "k": [
+        "dsh-sql",
+        "验收",
+        "postgresql",
+        "activity",
+        "csv",
+        "mysql"
+      ],
+      "x": "按用户 2026-12-11 要求补 MySQL 8 默认的 caching_sha2_password。 ### 原因 mysql2 在无 TLS 时要求服务器 RSA 公钥，之前测试只能把账号改成 mysql_native_password。 ### 实现 lib/config.js 新增 mysqlAllowPublicKeyRetrieval（默认 false）、mysqlSsl（默认 false）、mysqlSslRejectUnauthorized（默认 true）； lib/drivers/mysql.js 新增 mysqlConnectionOptions()，把这些映射到 mysql2 的 allowPublicKeyRetrieval 与 ssl.rejectUnauthorized； connect() 捕获 caching_sha2 的 RSA 报错并追加中文可用提示（改用 mysqlAllowPublicKeyRetrieval: true，或 mysqlSsl: true，自签证书再加 mysqlSslRejectUnauthorized: false）。 cordis.patch.yml 与 README 同步。 ### 验证 单测 37 项全绿（新增选项映射与错误提示两项）。真实容器 MySQL 8.0.46 实测：默认配置拒绝 caching_sha2 且带 Hint；mysqlAllowPublicKeyRetrieval: true 连接成功（current_user=sha@%）； ### mysqlSsl true + rejectUnauthorized: false 连接成功； ### mysqlSsl true 默认校验时被自签证书拒绝（预期）。重启 DSH 后 Host 内 open sha 账号复现默认拒绝与 Hint，native 账号 open/query/close 正常，close 状态已显示 closed。 ### 限制 caching_sha2 的成功路径目前只在驱动层验证；Host 工具要用需在配置里显式打开上述选项。提交 4b23ea0。"
+    },
+    {
+      "d": "2026-12-11",
+      "i": "20261211-002",
+      "p": "DSH 插件：通用 SQL 客户端（dsh-sql）",
+      "t": "dsh-sql PostgreSQL 真库验收；sql_schema 补齐主键与索引列",
+      "k": [
+        "dsh-sql",
+        "验收",
+        "postgresql",
+        "activity",
+        "csv",
+        "mysql"
+      ],
+      "x": "接 2026-12-11 MySQL 验收，用 Docker 镜像 postgres:16-alpine（docker.m.daocloud.io）在 5433 起 dsh_test，密码走 〈用户目录〉/.dsh/.credentials.yaml 的 SQL_TEST_PG_PASSWORD。 Host 工具实测：sql_lifespan_control 打开 postgresql://127.0.0.1:5433 + postgres + dsh_test 成功；sql_exec 建表并插入（changes=1）成功；sql_query 返回 pg-live； sql_lifespan_control close 显示 closed。 ### 发现并修正 原 PostgreSQL schema 把所有列标成 primaryKey=false，索引 unique 恒 false 且 columns 为空。 改为先查 information_schema 主键列集合，再用 pg_index + unnest(indkey) + json_agg 取索引的 unique/origin/partial/columns；json_agg 避免 name[] 被 pg 解析成字符串 {id}。 驱动层脚本验证 notes_pkey unique=true origin=primary columns=[id]，notes_body_uq unique=true columns=[body]；重启 DSH 后 Host 内 sql_schema 输出一致。单测 37 项全绿；提交 6633401。 Docker 经验：从 DSH 会话里 Start-Process 启动的 Docker Desktop 属于 DSH 的 job object，DSH 重启会一并终止；手动从开始菜单启动的实例不受影响。测试容器 dsh-mysql 与 dsh-pg 仍在本机运行。"
+    },
+    {
+      "d": "2026-12-11",
+      "i": "20261211-003",
+      "p": "DSH 插件：通用 SQL 客户端（dsh-sql）",
+      "t": "dsh-sql 新增 sql_trigger（list/create/drop/enable/disable）",
+      "k": [
+        "dsh-sql",
+        "验收",
+        "postgresql",
+        "activity",
+        "csv",
+        "mysql"
+      ],
+      "x": "按用户 2026-12-11 要求新增 sql_trigger，补齐 sql_schema 只能看到触发器名字的缺口。 ### 操作 list（按表可选，返回 name/table/timing/events/body）、create（name/table/timing/events 必填；SQLite/MySQL 用 body，PostgreSQL 用已有 function）、drop、enable/disable（仅 PostgreSQL）。 DDL 只接受简单标识符或 schema.name，由 lib/triggers.js 拼接并 quoteIdent，不接受整段裸 SQL；SQLite body 自动包 BEGIN...END；MySQL 不支持 INSTEAD OF 与 WHEN；PostgreSQL 触发器执行函数。 ### 驱动元数据 SQLite 从 sqlite_master.sql 解析 timing/events；MySQL 查 information_schema.TRIGGERS（按 action_order 聚合事件）； PostgreSQL 查 pg_trigger.pg_get_triggerdef，并用 tgtype 位掩码解码 timing/events；enable/disable 走 ALTER TABLE ... ENABLE/DISABLE TRIGGER。 ### 测试 新增 tests/triggers.test.mjs（DDL 三方言、非法定义、tgtype 解码、SQLite create/list/drop 端到端），全套 41 项全绿。 ### 真实容器 MySQL 8.0.46 与 PostgreSQL 16.16 均验证 create→fire→list→drop；PostgreSQL 另验证 disable 后不触发、enable 后恢复。 MySQL 验证中发现 binlog 开启时非 SUPER 账号建触发器需要 log_bin_trust_function_creators=1（已在 README 说明）。 Host 验收：重启后 sql_trigger 注册成功，SQLite 临时库 create/list/drop 全通过；drop 不带 table 时输出曾含 undefined 被 JSON 校验拒绝，已改为省略字段，并顺带修正 create 的动词文案。提交 04457ac、1c8506a、f75d691。"
+    },
+    {
+      "d": "2026-12-11",
+      "i": "20261211-004",
+      "p": "DSH 插件：通用 SQL 客户端（dsh-sql）",
+      "t": "dsh-sql 新增 sql_activity / sql_transaction / sql_table / sql_routine 与四项增强",
+      "k": [
+        "dsh-sql",
+        "验收",
+        "postgresql",
+        "activity",
+        "csv",
+        "mysql"
+      ],
+      "x": "按用户 2026-12-11 决定，把此前建议的工具全部实现，并交由 5 个子代理并行开发，lead 集成。 ### 提交 47bc412（模块化 tool-kit）、4cc2807（四个工具 + 增强）、52c006f（PG 会话过滤修正）。 ### 新工具 sql_activity（list/kill；MySQL processlist/KILL，PG pg_stat_activity + pg_cancel_backend/pg_terminate_backend，SQLite 提示无会话）； sql_transaction（begin/commit/rollback/savepoint/rollback_to/release，WeakMap 按连接保存状态，跨工具调用保持）； sql_table（结构化 create/drop/create_index/drop_index/create_view/drop_view，逻辑类型映射三方言，SQLite autoIncrement 限单列 INTEGER 主键，MySQL TEXT 索引自动 255 前缀）； sql_routine（PG 函数 list/create/drop，drop 支持 kind=function/procedure/routine）。 ### 增强 sql_script import 支持 CSV（RFC4180、表头、空值 NULL）；sql_query explain（SQLite EXPLAIN QUERY PLAN、MySQL EXPLAIN、PG EXPLAIN FORMAT JSON，只读检查针对内层语句）； MySQL/PG schema 支持 * → % 与 %/_ LIKE；MySQL schema-only dump（SHOW CREATE TABLE，拒绝 data/all，PG 仍不支持）。 ### 集成时修复的问题 ① lib/ops.js 原来在任何打开的 SQLite 事务后都 ROLLBACK，导致 sql_exec 会终结 sql_transaction；现在先判断外部事务，存在则加入且不回滚，并在脚本自带 COMMIT/ROLLBACK 时清理跟踪状态； ② MySQL 文本列建索引报 key length，sql_table 查 information_schema 自动补 (255) 前缀，DDL builder 增加 prefixes 参数； ③ sql_activity 的 PG 查询把 checkpointer 等后台进程也列出来，改为 backend_type='client backend'；④ sql_routine 只能 DROP FUNCTION，增加 kind 参数支持 procedure/routine。 ### 测试 93 项全绿（新增 activity 8、transaction 13、table 11、routine 7、enhancements 13）。 ### 真实容器验收 MySQL 8.0.46 与 PostgreSQL 16.16 上验证 sql_table 建表/索引/视图、schema pattern、explain、MySQL dump、sql_activity list、sql_transaction begin+insert+rollback、sql_routine create/list/drop； Host 内 SQLite 验证 sql_table、事务与 sql_exec 共存、CSV 导入、explain、activity 说明行，MySQL 验证 TEXT 索引自动前缀。 ### 遗留 MySQL/PG 的 activity kill 未真杀会话（避免影响容器）；CSV 导入只在 SQLite 真跑；PG dump 仍未实现；sql_table 的 MySQL 前缀固定 255，长索引键需求未开放参数。"
+    },
+    {
+      "d": "2026-12-11",
+      "i": "20261211-005",
+      "p": "DSH 插件：通用 SQL 客户端（dsh-sql）",
+      "t": "dsh-sql 补充验收：activity kill、MySQL/PG CSV 导入、PostgreSQL schema dump",
+      "k": [
+        "dsh-sql",
+        "验收",
+        "postgresql",
+        "activity",
+        "csv",
+        "mysql"
+      ],
+      "x": "接 20261211-004 的遗留，把剩余项补测/补齐。提交 4e1f3a5（PG dump + activity 时间戳）、88e8a7c（文档），测试增至 95 项全绿。 1) sql_activity kill 真实验证：后台 Node 进程各开一个连接跑 sleep(300)/pg_sleep(300)。 MySQL list 看到 id=16、state=User sleep、info=select sleep(300)，kill 后脚本收到 PROTOCOL_CONNECTION_LOST； PostgreSQL list 看到 pid=213，kill（pg_cancel_backend）后脚本收到 canceling statement due to user request，同 pid 再 kill terminate=true 后被 FATAL 57P01 断开。 2) CSV 导入 MySQL/PostgreSQL：同一份 CSV（表头 name,qty；含带逗号的 quote 字段与空 qty）分别导入 csv_items / csv_items_p，均 rows=3，查询得到 beta,2 与 qty=NULL，说明引号解析、空值 NULL、类型转换都正常。 3) PostgreSQL schema-only dump 实现并验证：新增 tableDdlForPostgres（columns/identity/default/not-null/PK）与 dumpPostgresSchema（information_schema 表列表 + pg_attribute.format_type + pg_index 主键），驱动 capabilities.dump=true，dump(data/all) 明确拒绝。 真实 PG 导出 6 张表，CREATE TABLE 含 identity/默认值/主键； ### 已知限制 serial 的 nextval 默认值会保留但序列本身不导出，其他索引/外键/触发器不包含（文件头已注明）。 4) 修 sql_activity 的 PG 输出：pg 返回 query_start 为 Date，Host JSON 校验报 value is not lossless JSON； 现在把 Date 统一转 ISO 字符串，真实 active 会话列表验证通过（query_start 为 2026-12-11T01:15:17.243Z）。 ### 剩余未做 MySQL 索引前缀长度仍固定 255（未开放参数）；PG dump 不含序列/外键/非主键索引。"
+    },
+    {
+      "d": "2026-12-11",
+      "i": "20261211-006",
+      "p": "DSH 插件：通用 SQL 客户端（dsh-sql）",
+      "t": "dsh-sql：自由模式（raw SQL / 多语句）与设置页（常规 + 白名单）",
+      "k": [
+        "dsh-sql",
+        "验收",
+        "postgresql",
+        "activity",
+        "csv",
+        "mysql"
+      ],
+      "x": "用户要求“像 SQL Client 一样自由”并要设置页管理白名单、改掉代码里的常数，随后指定设置页用两个标签：常规（常量）与白名单。 自由模式（提交 c13cef6、8577a3）：① sql_query 不再是只读单语句，支持多语句、DDL、DML、PRAGMA，走 execScript，返回最后一个结果集的 columns/rows 加 statements/changes；explain 仍只接受单条并返回计划。 ② sql_table / sql_trigger / sql_routine 新增 op=raw + sql，直接执行整段 SQL（也走 execScript，支持多语句）；非 raw 的结构化行为不变。③ 删除 sql_query 里的 isWriteStatement/isPragmaWrite 引用； SQLite authorizer 与实例审批约束保留。 设置页（提交 e70bb32）：新增 client.js（settings.section id sql-access、settings.section.icon 数据库+盾牌 SVG）、lib/settings-store.js、lib/access-routes.js。 ### 设置面板两个标签 常规默认，编辑十个运行参数（maxRows/maxBytes/maxTables/maxFileRows/busyTimeoutMs/connectTimeoutMs/allowOutsideWorkspace/mysqlAllowPublicKeyRetrieval/mysqlSsl/mysqlSslRejectUnauthorized），保存参数/刷新； 白名单标签列出 driver/target/addedAt/note/短 hash 并可逐条移除、刷新。 数据存在 $DSH_HOME/plugin-data/dsh-sql/settings.json（无 DSH_HOME 时 〈用户目录〉/.dsh/dsh-sql/settings.json），保存时 normalizeConfig 叠加到 bundle 配置并 Object.assign 到运行中的 config 对象，现有实例即时生效； 连接级参数只对之后新开的连接生效。Host API：GET/POST /dsh-sql/api/settings、GET /dsh-sql/api/access、POST /dsh-sql/api/access/forget，均过 connection.requestRejection 与写请求 Origin 检查。 ### 验证 121 项测试全绿（新增 access-routes 22、client-render 1）。 ### 页面实测 设置面板出现 SQL 白名单入口与自定义图标，常规标签显示全部十个参数并可保存（POST maxRows 150 后 GET 读回 150，再恢复 200），白名单标签显示已有条目，点移除后 /access count 变 0。 ### 截图 screenshots/sql-settings-page.png、screenshots/sql-settings-whitelist.png。 ### 常量展示与限制 连接级参数（busyTimeout/connectTimeout/mysqlSsl*）只影响新连接；设置文件与 access.json 同目录；旧 access 条目（.tmp/sql-live2.db）在验收移除测试中已删除。"
+    },
+    {
+      "d": "2026-12-11",
+      "i": "20261211-008",
+      "p": "DSH 插件：通用 SQL 客户端（dsh-sql）",
+      "t": "dsh-sql 设置页 UI 修正：溢出、改用开关、对齐官方样式",
+      "k": [
+        "dsh-sql",
+        "验收",
+        "postgresql",
+        "activity",
+        "csv",
+        "mysql"
+      ],
+      "x": "### 用户反馈三点 ① 设置页内容超出容器边缘；② 布尔项不应优先用勾选框，应用开关；③ 风格要与官方设置页一致，尽量复用官方样式。 处理（提交 7fd9919，仅改 client.js）：1) 溢出：白名单原六列表格固定列宽总和超过面板宽度，改为纵向条目行（驱动徽标 + 目标省略号 + 移除按钮一行，添加时间/备注/hash 一行），所有容器 min-width:0； 实测内容宽 564px，scrollWidth == clientWidth，无元素越过右边界。2) 开关：新增 Toggle 组件，button[role=switch][aria-checked] + thumb，替换四个布尔项的 input[type=checkbox]。 3) 官方样式：读取运行中官方设置页 CSS 规则，复制其值到本地类名（.dsh-sql-row/title/desc/switch/thumb/input）：行 border-bottom .5px var(--dsw-alias-border-l2)、padding 16px 0、gap 24；标题 14/20； 描述 12/18 secondary；开关 36x20、padding 2、圆角 999、品牌色 var(--dsw-alias-brand-primary)、thumb 16、checked translate(16px)；输入框 140px、圆角 8。常规改为标题+描述左、控件右的官方行布局，去卡片边框； 白名单改为官方行分隔样式；删除旧 grid/checkbox/table 死样式；document.head 注入一次（无 DOM 自动跳过）。 ### 验证 121 项测试全绿；浏览器实测常规 4 switch、0 checkbox、6 数字输入且无横向溢出；白名单临时 sqlite 记录验证后已移除并删库。 ### 截图 screenshots/sql-settings-general-v2.png、sql-settings-whitelist-v2.png/v3.png。"
+    },
+    {
+      "d": "2026-12-11",
+      "i": "20261211-010",
+      "p": "DSH 插件：通用 SQL 客户端（dsh-sql）",
+      "t": "dsh-sql 远程仓库迁移：dsh-sqlite → dsh-sql 并推送 main",
+      "k": [
+        "dsh-sql",
+        "验收",
+        "postgresql",
+        "activity",
+        "csv",
+        "mysql"
+      ],
+      "x": "本地仓库 〈工作区〉/dsh_plugins/dsh-sql 原先没有任何 git remote；GitHub 上存在 qeggs-dev/dsh-sqlite（空仓库，默认分支 main，无提交，描述仍是 SQLite tool）。 ### 处理 用已登录的 gh（qeggs-dev，repo scope）执行 gh repo rename dsh-sql --repo qeggs-dev/dsh-sqlite，旧地址会自动重定向； 更新描述为 Generic SQL client for DeepSeek Harness: SQLite / MySQL / PostgreSQL, with whitelist approvals and a settings page，并加 topics deepseek-harness/dsh/sqlite/mysql/postgresql/plugin； 本地 git remote add origin git@github.com:qeggs-dev/dsh-sql.git，push -u origin main 成功。 ### 现状 https://github.com/qeggs-dev/dsh-sql，远程 main 头 = 7fd9919（设置页布局/开关样式修正），仓库约 1.77 MiB（vendor 已提交）。 package.json 的 repository/bugs/homepage 与 README 的安装命令本来就指向 qeggs-dev/dsh-sql，无需再改。"
+    },
+    {
+      "d": "2026-12-11",
+      "i": "20261211-007",
+      "p": "DSH 插件：Token 用量统计（dsh-token-usage）",
+      "t": "修正 dsh-token-usage 循环节：纯周期长度 + 可拖拽时间轴 + 列表编辑",
+      "k": [],
+      "x": "用户否定了 20261210-006 的「绝对起止时间窗口」循环节设计（\"循环节写的不对，而且 UI 有些离谱\"），明确正确模型： 1) 先选时间长度：前面数字，后面单位（月/日/时/分/秒），时间轴就变成该长度； 2) 循环节内有多个竖线滑块，可拖动粗略调整；下方列表精确修改，列表高度不超过半个设置页，超出内部滚动； 3) 不能把年写进循环节：单位最高到月（\"循环节如果包含了年，那么它就永远只会运行一次\"），年不是单位； 4) 循环节向前向后永久循环，即\"每分钟/每两分钟/每天/每月\"这种纯周期，不绑定开始日期。 ### 重做为 每个模型最多一个模型级循环（不是多个 schedule），存 model_cycle(model PK, unit, count, updated_at) + cycle_segments(model, position REAL, prices..., PK(model,position))，SCHEMA_VERSION=3，删除旧的 model_schedules/schedule_segments； 位置改为循环内比例 [0,1)，0 为头部必填且不可删，后一段从该位置生效到下一段或周期末，再下一次重复回到头部。单位 second/minute/hour/day/month，month 1..12，其它单位总长 ≤366 天。 ### phase 固定单位以本地 1970-01-01 00:00 为锚做正负取模；月按本地日历月块（count 个月一块），因此过去与未来都循环。费用按每次请求自身时间解析 phase 后取段价，无循环或头段为 0 时回退基础单价。 ### UI PricingPanel 展开后是 CycleEditor —— 数量+单位选择、可拖动竖线时间轴（pointer capture、位置吸附 0.01%）、段列表（百分比输入 + 三个价格 + 删除，头部固定 0%）、添加时段按最大空隙插入；列表 maxHeight 45vh + overflowY auto。 折叠行徽标显示 \"每{count}{unit} · {n} 段\"。API 改为 POST /cycles/save（整循环原子替换）与 /cycles/delete（按 model），report.byModel[].cycle = {unit,count,segments} 或 null。 测试 54 项全绿（pricing/store/report/client 重写），tool get_token_usage 重装后验证 ok、1203 会话、79917 次调用、3 个模型、cost 1159.30、currency ￥。"
+    },
+    {
+      "d": "2026-12-11",
+      "i": "20261211-009",
+      "p": "DSH 插件：Token 用量统计（dsh-token-usage）",
+      "t": "dsh-token-usage 循环节 UI：钉子滑块、时间输入、彩色分段与网格",
+      "k": [],
+      "x": "用户看截图后对循环节编辑器提了四点 UI 修正，均已实现： 1) 拖动点移到竖线顶部、改小、做成钉子头：pin 为 9×9、圆角 4、位于 top:3px，线本身是钉身，不再用轨道中间的大圆点。 2) 位置改为直接输入时间点，不再输入百分比：新增 formatPhaseInput/parsePhaseInput/PhaseInput。固定单位显示 [Nd ]HH:MM:SS（支持 HH:MM:SS、MM:SS、1d 06:00:00）；月循环显示「日 HH:MM:SS」（按当前月块天数换算比例）；输入时实时解析，非法值失焦回退。头部显示 00:00:00 且提示改为「固定不可删」。 3) 每条竖线分配不同淡色（OKLCH 70% 0.11，色相环 210/150/35/285/0/180/320/95），竖线后方到下一段的区间用同色 20% 透明填充；列表每行加同色小方块。 4) 时间轴加 5% 间隔的 19 条细网格线，避免大片空白。 ### 实现位置 client.js 的 CYCLE_HUES/cycleColor/cycleBand、currentMonthBlock、formatPhaseInput/parsePhaseInput/PhaseInput、CycleTimeline（bands→ticks→lines，data-role=band/tick/line/pin）、CycleEditor 行改为 PhaseInput + 色块； 样式新增 timelineBand/timelineTick/timelinePin/colorDot/timeInput，删除旧 timelineHandle。测试增至 55 项（新增时间解析、月块换算、band/tick/pin 结构断言），全绿；已重新构建并重装。"
+    },
+    {
+      "d": "2026-12-11",
+      "i": "20261211-011",
+      "p": "DSH 插件：Token 用量统计（dsh-token-usage）",
+      "t": "dsh-token-usage 定价改为整数毫秒（schema v4 + 迁移）",
+      "k": [],
+      "x": "用户建议「优先用整数算」，据此把循环节定价从浮点比例彻底改成整数毫秒： 1) 存储：cycle_segments 由 position REAL 改为 offset_ms INTEGER（主键 model,offset_ms），schema v4；SCHEMA_VERSION=4。旧 v3 的 position 表在 openStore 时自动迁移（ALTER 改名→按 unit/count 换算为整数毫秒→删旧表），月按 31 天近似；迁移有单测覆盖。 2) 引擎：cyclePhase 改为 cycleOffsetMs(time, unit, count) 返回整数毫秒。固定单位用本地 1970-01-01 锚点做取模；月从本地月块起点算纯毫秒距离，段偏移可超过短月长度（该月不触发），不再有比例换算。segmentAt 直接比较 offsetMs。 3) 校验：offsetMs 必须是非负整数且小于周期上限（月为 31 天×count，其它为 unitMs×count），0 为必填头段；接口/报告字段统一为 offsetMs。 4) UI：时间输入 parseOffsetInput 直接返回整数毫秒，formatOffsetInput 从毫秒反推时间；拖动时 fraction×可见跨度后 Math.round 成整数毫秒；setOffset 相邻约束 ±1ms；保存提交整数。这样 1 秒就是 1000，不再经过百分比/小数四舍五入，任何秒级值都能设置。 5) 测试：重写 pricing/store/report/client 断言为整数；新增 v3→v4 迁移测试；56 项全绿。已验证 import 成功（apply 阶段即 openStore + 迁移），重新构建 dist。"
+    },
+    {
+      "d": "2026-12-11",
+      "i": "20261211-013",
+      "p": "AI 视频×广告 实验频道",
+      "t": "AI 视频频道：标识红线与标注工具落地",
+      "k": [
+        "视频",
+        "AI生成",
+        "标注",
+        "渲染",
+        "WAAPI",
+        "合规"
+      ],
+      "x": "2026-12-11 用户决定做「AI 视频 × 广告」实验频道，并当场定下生产红线（原话：「直接做视频时就写清楚，这个视频由 AI 生成。并且在平台上给视频做好 AI 标记」）。落地为工作区 `ai-video-ad-lab`： ① `tools/label.mjs` 把显式标识烧进画面：起始画面出现、持续 ≥2s（默认 2.5s）、文字高度 ≥画面最短边 5%（默认 6%），另加全程角标；同时对低于国标下限的渲染直接拒绝（退出码 3），不合规版本在流程里做不出来。 ② 把 AIGC 隐式标识写进容器元数据（mp4 用 `-movflags +use_metadata_tags`，键名 `AIGC`，值含 Label/ContentProducer/ProduceID），侧车 `*.label.json` 记尺寸、比例、时长与条款。 ③ `docs/labeling.md` 是标注规范（依据《人工智能生成合成内容标识办法》第四条/第五条/第十条 + GB 45438—2025 5.4 与附录 E）；`docs/episode-01.md` 是第 1 期实验方案——测平台第六条三种措辞（属于/可能为/疑似为）分别在什么条件下出现，明确不做「去标识」对照组。 ④ 已实测：1080×1920 输出 65px 标识、ffprobe 可读回 AIGC 元数据、19 项单元测试通过、3% 比例被拒。 频道的立场（用户认可）：自己的每条视频都标到无可挑剔，再去测平台怎么判；不测「如何绕过标识」。"
+    },
+    {
+      "d": "2026-12-11",
+      "i": "20261211-014",
+      "p": "AI 视频×广告 实验频道",
+      "t": "频道方向校正：网页即视频 + 标注变量只落在元数据",
+      "k": [
+        "视频",
+        "AI生成",
+        "标注",
+        "渲染",
+        "WAAPI",
+        "合规"
+      ],
+      "x": "2026-12-11 用户校正频道方向（原话：「不去掉标识的前提是有标识吧」「咱们的目标其实是像网页一样做视频」），落成三条： ① 视频 = 网页。一帧 = 一个确定性页面状态，`window.__seek(t)` 是唯一入口；页面里不许有 setTimeout / rAF / 随机，同一 t 必出同一像素。 ### 三层 `src/frame.html`（场景）→ `tools/render.mjs` + `tools/lib/timeline.mjs`（按 fps 排帧、逐帧截图、ffmpeg 合成）→ `tools/label.mjs`（标识与元数据）。27 项单测（label 19 + timeline 8）通过。 ② 实测限制：Chromium 在本机 DSH 文件沙箱里起不来——headless Edge 报 `mojo platform_channel Check failed: 拒绝访问 (0x5)`（命名管道被禁）。所以 render.mjs 必须在普通 shell 或 danger-full-access 下跑； 本会话用 DSH 页面宿主（np_* 工具）作替代路径验证了页面本身：1080×1920 两帧，差异 0.10%。 ③ 标注变量重新界定（用户指出的逻辑错误）：画面显式标识与平台声明是「我们自己加的」，不是可变层；能当对照的只有元数据有无（有/无都合规）。「画面不标」不是对照组而是违反第十条，不做。docs/episode-01.md 已按此重写。 ④ 新增判断：按《标识办法》第三条（「利用人工智能技术生成、合成」），纯代码确定性渲染的画面严格说不是生成合成内容，AI 写代码也不改变这点；含模型素材（图/视频/配音）的部分才算。我们仍全标（平台会按第六条第（三）项给「疑似」，且少标有风险），但把这个区分本身作为选题。"
+    },
+    {
+      "d": "2026-12-11",
+      "i": "20261211-015",
+      "p": "AI 视频×广告 实验频道",
+      "t": "浏览器有时间轴但捕获端不认时间",
+      "k": [
+        "视频",
+        "AI生成",
+        "标注",
+        "渲染",
+        "WAAPI",
+        "合规"
+      ],
+      "x": "2026-12-11 实测结论：**浏览器有时间轴，但捕获端不认时间**。 ① CSS @keyframes 与 WAAPI 动画是可定位的：`document.getAnimations()` 拿到 2 条动画，`pause()` + `currentTime = t*1000` 之后，元素真实几何随之改变（实测 t=0.8 → x=232、圆角 17.6px； t=2.4 → x=531、圆角 38.4px）。所以\"用 JS 原生 UI 生态做视频\"在动画侧成立。 ② 但走捕获时状态会丢：同一页面在两个时间点截图，逐像素差只有 0.02%（只差时钟文字），因为捕获端（np_screenshot 的离屏回退）是**重新渲染一份 DOM**，脚本被剥离，CSS 动画从 0 重放——时间轴状态没有被带过去。 ③ 由此定下架构规则：**动画状态必须固化到 DOM（内联样式），不依赖浏览器的动画时钟**。`src/engine.html` 的 `__seek(t)` 把求值结果写成 inline style 正是为此；CSS/WAAPI 动画只能在\"live CDP 截图\"这一条路径上用，任何会重渲染的捕获路径都会失真。 ④ 生态佐证：Remotion 的做法也是\"React 组件 + 逐帧渲染 + ffmpeg\"，并没有把视频当对象；它把 `<Sequence from durationInFrames>` 编译成\"这一帧渲染什么\"，本质仍是图 + 时间轴。 ⑤ 截图前需要绘制屏障：`__seekReady(t)` = 求值 + 两次 requestAnimationFrame，已接进 `cdp.mjs` 的 seek()。"
+    },
+    {
+      "d": "2026-12-10",
+      "i": "20261210-001",
+      "p": "DSH 插件：模型思考强度（dsh-model-reasoning-effort）",
+      "t": "新增 dsh-model-reasoning-effort（reasoning_effort 工具）",
+      "k": [
+        "description",
+        "dsh-model-reasoning-effort",
+        "model-selection",
+        "reasoning",
+        "reasoning_effort",
+        "思考强度"
+      ],
+      "x": "新增 DSH 插件 **@local/dsh-model-reasoning-effort**（工作区 dsh_plugins/dsh-model-reasoning-effort/，独立 git 仓库，首提交 5e320a4），只注册一个模型工具 **reasoning_effort**。 ### 用户要求原话 「可以让模型调用 reasoning_effort 工具不填参数来获取当前的思考强度，并填入值以设置新的思考强度；如果填入值模型不支持（不是模型列表中思考强度的枚举），就拒绝设置」。 ### 实现 Host-only，`inject = ['tools']`，通过 `ctx.get('llm')` 取 LLM 注册表、`exec.agent.model` 读写会话选择。 读取走 `agent.model.current()` + `ctx.llm.resolveModelInfo(provider, model)`，返回生效值（显式选择优先，否则模型目录的 `reasoning.defaultEffort`； 模型不支持时为 null / source=none），并列出 `reasoning.efforts` 枚举。设置先校验 `effort` 是否在该枚举内，不在则报错并列出可用值，不调用 `model.select()`；与生效值相同直接 `changed:false`； 否则 `agent.model.select({provider, model, reasoningEffort})` 追加 `model/selection`，从下一个未开始的步骤生效，并用 `model.current()` 复核。只写当前会话，不改 `agentDefaultModel` 的全局默认。 ### 参数 `description` 每次调用必填（R-005）；`effort` 可选，省略即读取，传入则按枚举校验。2026-12-10 用户追加修正：并非「无参读取」，而是 `effort` 为空时读取、`description` 始终必填； 空参数 `{}` 报 description 必填，不当作读取（与 change_style 一致，见 R-029）。 ### 模块拆分 `lib/efforts.mjs`（纯校验 / 状态折叠 / 渲染）、`lib/route.mjs`（服务与 Agent 解析、目录查询包装）、`index.js`（工具注册）。 ### 测试 `node tests/efforts.test.mjs` 6/6 + `node tests/tool.test.mjs` 11/11 全绿（假 ctx / 假 Agent，不连真实模型、不碰 profile）。 读取结果始终返回完整的 `supported` 枚举（每项含 `id` / `name` / `description` / `current`），`current` 标出当前生效值，渲染文本用 `[current]` 标出；不传 `effort` 时同样返回全量枚举。 ### 安装 profile package.json 增加 `\"@local/dsh-model-reasoning-effort\": \"link:〈工作区〉/dsh_plugins/dsh-model-reasoning-effort\"` 并加入 `dsh.profile.bundles`，profile 里 `pnpm install` 完成； 改 profile 后本次 Host 已重新组合并直接出现该工具（未重启）。 实机验收（本会话）：`reasoning_effort({description})` 返回 provider deepseek-official / model deepseek-flash / currentEffort low / source selected / defaultEffort high / supported off,low,high,max； `effort:\"ultra\"` 被拒绝（错误含全部可用值）且未写会话；`effort:\"high\"` 返回 changed true（previous low）、再读为 high selected；随后 `effort:\"low\"` 复原为 low。 修正后实测（重启加载新代码）：`{}` 被拒绝并提示 description 必填；`{description:\"...\"}` 正常读取。 ### 文档 README（行为 / 参数 / 返回 / 安装 / 限制）、SKILL.md（安装与验收）、MIT LICENSE（Copyright (c) 2026 Qeggs）、locale en/zh、自绘 icon.svg。"
+    },
+    {
+      "d": "2026-12-10",
+      "i": "20261210-002",
+      "p": "DSH 插件：Token 用量统计（dsh-token-usage）",
+      "t": "新增 dsh-token-usage：按模型定价的 Token 用量统计插件",
+      "k": [
+        "dsh-token-usage",
+        "排名",
+        "模型价格",
+        "UI",
+        "缓存",
+        "schedule"
+      ],
+      "x": "新增 DSH 插件 `dsh-token-usage`（工作区 dsh_plugins/dsh-token-usage，独立 git 仓库，已装入 desktop profile 且 Host 半区热生效）。 ### 目标 按会话（含全部子代理）统计 Token 用量，按模型分别设置「输入缓存命中 / 输入缓存未命中 / 输出」三个单价（每 M Token，币种任意、只做求和），统计一次后缓存，本地 SQLite 存储，设置页新增「用量统计」并有图标，支持导出 HTML/PNG，并提供 `get_token_usage` 工具按时间段读取。 ### 实现 Host 模块 host/paths.js、events.js（解析 assistant/message 的 usage，并用 request/header 与 request/context 把模型名写到每次调用上； cache 命中 = cacheReadTokens，未命中 = input + cacheWrite）、store.js（node:sqlite 三表：sessions 带 fingerprint、usage_calls 按 (session_id,seq) 主键、model_pricing，另加 meta）、scan.js（增量扫描：live 用内存日志指纹，cold 用 sessionPersistence 的 revision/eventCount/sizeBytes，未变不读）、report.js（纯聚合，含 byModel/byDay/byWorkspace/byRootSession/topSessions）、tool.js（必填 description、since/until 支持 ISO / 本地 YYYY-MM-DD（until 含当天）/ 毫秒字符串、refresh）、routes.js（/dsh-token-usage/api/report|scan|pricing|settings，读接口走 connection.requestRejection，写接口允许缺失/opaque Origin 但拒绝外部 http(s)）。 Client 注册 settings.section 与 settings.section.icon（同 id token-usage，order 23）：区间预设、KPI、每日堆叠柱图、按模型单价编辑、会话排行、工作区、HTML/PNG（canvas）导出。 测试 32 项全绿（node --test-isolation=none），含 node:vm + React shim 真实渲染 ReportContent 与设置页壳。 ### 实测 安装后直接调用 get_token_usage(refresh) 扫描 1193 个会话、79229 次模型调用（1 个不可读），总量 23,055,269,397 tokens，命中率 98.4%； 区间 2026-12-01..2026-12-10 命中 8,197 次调用、10 个 day 桶，缓存读取 284ms。模型归因见 deepseek-flash / deepseek-v4-flash / deepseek-v4.1-flash。 ### 安装办法 plugins-manager 的 POST /plugins-manager/import-path（本机回环、不带 Origin 头可通过它的 sameOriginOnly），delete → import-path 可换模块代；本会话内多次实测 Host 新代码即时生效，无需重启 DSH。 ### 未完成 设置页的实机视觉验证（浅/深色、图表、导出）尚未做——本会话所有审批请求（含 developer_console / capture_screen / access_run）都无人应答，页面侧自动化与截图无法执行；已打开过的验证窗口 w1eb3d15 需关闭，sidebar 里有一个 np-81 验证标签页。 客户端插件是页面加载时组装的，用户刷新一次 DSH 页面后即可在设置里看到「用量统计」。"
+    },
+    {
+      "d": "2026-12-10",
+      "i": "20261210-003",
+      "p": "DSH 插件：Token 用量统计（dsh-token-usage）",
+      "t": "dsh-token-usage 设置页拆成统计/排名/模型价格/导出四个标签页",
+      "k": [
+        "dsh-token-usage",
+        "排名",
+        "模型价格",
+        "UI",
+        "缓存",
+        "schedule"
+      ],
+      "x": "按用户 2026-12-10 追加要求，把 dsh-token-usage 的设置页从单页拆成四个标签页（role=tablist，下划线选中态，沿用宿主设置页的标签样式）： - `统计`：KPI 行（总量 / 命中 / 未命中 / 输出 / 命中率 / 费用）、每日堆叠柱图、多工作区时的工作区表； - `排名`：按会话聚合并排序，默认总 Token 降序，可切换按费用 / 按调用次数；子代理带徽标；Host 报表 topN 提高到 50（工具的默认仍是 20）； - `模型价格`：只列已用过的模型（report.byModel），每个模型三档单价 + 币种输入，保存走 /dsh-token-usage/api/pricing 与 /settings； - `导出`：区间摘要 + HTML / PNG 两个导出按钮（原来放在工具栏）。 区间预设、重新统计、上次统计时间保留在标签页上方的共享工具栏。设置组件外面加了 error boundary（R-069），渲染失败时把 stack 显示在面板里并写到 window.__DSH_TOKEN_USAGE_LAST_ERROR__，避免只留空白。测试仍用 node:vm + React shim 真实渲染四个面板与设置页壳，容器补了 class component 支持，现共 38 项全绿。已 delete → import-path 重装，Host 半区即时生效；客户端半区需刷新页面后才会重建。"
+    },
+    {
+      "d": "2026-12-10",
+      "i": "20261210-004",
+      "p": "DSH 插件：Token 用量统计（dsh-token-usage）",
+      "t": "dsh-token-usage 超时排查（扫描 stat 拖慢）与模型价格页纠正",
+      "k": [
+        "dsh-token-usage",
+        "排名",
+        "模型价格",
+        "UI",
+        "缓存",
+        "schedule"
+      ],
+      "x": "用户 2026-12-10 追问「代码是不是有超时」，并纠正「模型价格」标签页：它只应是单价输入框（每个已用模型的缓存命中 / 未命中 / 输出单价），用 Token 用量 × 单价做价格对比；「每个模型吃了多少」属于「排名」标签页，不该在价格页展示。 一、超时排查结论（实测）： - 插件里唯一的显式超时是 `get_token_usage` 的 `timeoutMs: 600000`；首次全量扫描实测 356 秒（1194 会话 / 79229 次调用），接近 10 分钟上限； - 真正的「卡住」在增量重扫：原实现对每个会话都调用一次 `sessionPersistence.stat`（1193 次），实测把一次 refresh 拖到后台（>120 秒），页面上点「重新统计」看起来像超时/卡死； - 修复：① `sessionController.list` 已带 `updatedAt`，若与缓存行的 updated_at 相同、会话未在运行且上次可读，则直接复用，连 stat 都不做（实测 1192 复用 + 1 重扫，耗时 2.8 秒）；② `Scanner.run` 在已有扫描进行中时 await 同一个 promise，不再返回半成品；③ 新增 GET `/dsh-token-usage/api/scan` 轻量状态接口，页面扫描期间只轮询它（900ms），结束后再拉一次完整报表，不再每秒重算 7.9 万行；④ 首次扫描每个会话完成即落库，工具超时也不会丢掉已完成部分。 二、UI 纠正： - `模型价格`：表格只保留「模型 / 费用 / 命中价 / 未命中价 / 输出价」，去掉调用数与三列 Token 用量；增加 `priceFillHint` 明确「只填单价，费用 = 用量 × 单价」； - `排名`：会话排行下方新增「模型用量」表（调用数 / 命中 / 未命中 / 输出 / 总量 / 费用），承接每个模型的消耗展示； - 测试随改动更新，38 项全绿；已 delete → import-path 重装，Host 半区即时生效，实测 refresh 2.8 秒。"
+    },
+    {
+      "d": "2026-12-10",
+      "i": "20261210-005",
+      "p": "DSH 插件：Token 用量统计（dsh-token-usage）",
+      "t": "dsh-token-usage 排名与价格改为紧凑行 + 点击展开，解决溢出",
+      "k": [
+        "dsh-token-usage",
+        "排名",
+        "模型价格",
+        "UI",
+        "缓存",
+        "schedule"
+      ],
+      "x": "按用户 2026-12-10 追加要求解决设置页元素过长溢出：`排名` 的列表每行只显示一个指标——默认「总 Token」，设置过价格后可在「总 Token / 总费用」之间切换； 行内不再堆调用数、命中/未命中/输出等列，点击行原地展开详情（工作区、调用、命中、未命中、输出、总量、费用、会话 ID，路径与 ID 用 overflow-wrap:anywhere 换行）。同一标签页里的「模型用量」表也改成同样的紧凑行 + 点击展开。 \"模型设置\"（模型价格）同样紧凑：每行只显示模型名 + 当前费用（未设价显示「未设置」）+ 展开箭头，点击展开后在自适应网格（repeat(auto-fit,minmax(130px,1fr))，max 520px）里填三个单价，保存仍是整表保存。 ### 实现要点 折叠行用 `grid-template-columns: minmax(0,1fr) 112px 16px`，标题 `overflow:hidden; text-overflow:ellipsis; white-space:nowrap`，整行 role=button + aria-expanded + Enter/Space 切换； 展开区用 `minmax(0,1fr)` 的 dl 网格与 `overflow-wrap:anywhere`，价格输入 `box-sizing:border-box; width:100%`，避免任何一列把设置列撑宽。测试更新为 38 项全绿（含「未设价时不出现费用切换」「折叠行不渲染单价输入」）。 已 delete → import-path 重装，工具实测正常；客户端仍需刷新页面。"
+    },
+    {
+      "d": "2026-12-10",
+      "i": "20261210-006",
+      "p": "DSH 插件：Token 用量统计（dsh-token-usage）",
+      "t": "dsh-token-usage 支持按时段（循环节）定价",
+      "k": [
+        "dsh-token-usage",
+        "排名",
+        "模型价格",
+        "UI",
+        "缓存",
+        "schedule"
+      ],
+      "x": "按用户 2026-12-10 要求，dsh-token-usage 增加「同一模型在不同时间的不同定价」，以每次请求的发起时间（assistant/message 事件的 time）为基准。 语义（按用户「循环节」描述实现）：每个模型可定义多个**循环节**（cycle），循环节是半开区间 [start, end)，长度即周期，从 start 起无限重复。节内用「偏移量」定位价格段：偏移 0 是头部默认段（建节时用该模型当前基础单价自动生成，不能删除）；中间的段自其偏移起改价，直到下一个段或本节结束； 下一轮重复重新回到头部价。请求时间落在某个循环节时，用 (time - cycleStart) mod period 找最后一个 offset ≤ phase 的段；早于所有循环节时用基础单价；多个循环节时取 cycleStart 最大且 ≤ time 的那个（新的覆盖旧的）。 价格段/循环节都只存起点偏移，所以日、周、月循环都成立。 ### 约束 循环节长度 1 秒到 32 天（允许月，不允许年）；段偏移必须是整数毫秒且落在 [0, period) 内、唯一；时间输入用带秒的 datetime-local，按本地时间解析。 ### 实现 新增 host/pricing.js（normalizeScheduleInput 校验、normalizeScheduleRow、segmentAt、createPriceResolver、hasConfiguredPrice）； store 新增 model_schedules / schedule_segments 两表与 listSchedules/saveSchedule/deleteSchedule（事务内整节替换段）； report.js 改为每次调用按 resolver 定价（byModel/byDay/byWorkspace/byRootSession/topSessions 与总费用都是时间正确的）； routes 新增 POST /dsh-token-usage/api/schedules/save|delete，GET report 返回 schedules；工具 get_token_usage 照旧，byModel 增加 scheduleCount。 ### Client 模型展开区新增「时段定价（循环节）」，可新增循环节（起点/终点带秒）、编辑头部与中间段三档单价、添加/删除段（删除循环节需二次点击），折叠行显示循环节数量徽标。测试增至 50 项全绿（pricing 解析/重复/覆盖、store 增删改、report 按调用时间计价、UI 编辑器渲染）。 已 delete → import-path 重装，工具实测正常；用户已通过 UI 设置过基础单价（货币 ￥，总费用约 1147）。"
+    },
+    {
+      "d": "2026-12-10",
+      "i": "20261210-008",
+      "p": "DSH 插件：通用 SQL 客户端（dsh-sql）",
+      "t": "dsh-sql：SQLite / MySQL / PostgreSQL 通用 SQL 客户端",
+      "k": [
+        "dsh-sql",
+        "mysql",
+        "postgresql",
+        "sqlite",
+        "实例",
+        "审批"
+      ],
+      "x": "按用户 2026-12-10 要求，把 dsh-sqlite 更名为 dsh-sql 并转型为通用 SQL 客户端：打开工具新增驱动类型（SQLite / MySQL / PostgreSQL），SQLite 填文件路径，MySQL 填 BaseURL + 用户名，PostgreSQL 填 BaseURL + 用户名 + 数据库名； 其余工具一律只接受已打开实例的 id。 ### 工具 sql_lifespan_control（open/create/close）、sql_access（remember/list/forget）、sql_status、sql_query、sql_exec、sql_schema、sql_script（apply/dump/export/import）、sql_admin。 全部必填 description。 ### 审批与白名单 打开时按「驱动 + 目标 + 用户名 + 库名（或 SQLite 规范化绝对路径）」算 SHA-256 hash； hash 不在白名单则请求一次 approval（仅 allowed-once 继续），成功后用 sql_access remember 把 hash 落到 〈用户目录〉/.dsh/dsh-sql/access.json（可配置），下一次同连接不再审批。打开失败不注册实例。 ### 实例 backendResources.register(kind: sql) 返回 sql-N，缺省 sql-local-N；close 关闭连接并释放资源。所有查询/写入/结构/脚本/维护工具只认 instance，未打开一律报错。 ### 驱动 SQLite 沿用 node:sqlite，保留路径沙箱、ATTACH/危险 PRAGMA/读文件函数 authorizer、只读实例连接级拒写；MySQL 用 vendored mysql2（? 占位），PostgreSQL 用 vendored pg（? 自动转 $n）； 密码只从 DSH 凭据或同名环境变量读取，默认键 SQL_<DRIVER>_<HOST>_PASSWORD。 ### 能力差异 dump 与 backup 仅 SQLite；vacuum SQLite/PostgreSQL；analyze/optimize 三驱动；integrity_check SQLite 与 MySQL（CHECK TABLE）； quick_check/foreign_key_check/wal_checkpoint 仅 SQLite。不支持的操作明确报错。 ### 工程 目录 dsh_plugins/dsh-sql，包 @qeggs-dev/dsh-sql，cordis 行 id sql，vendor 内 25 个包（mysql2 3.26.5、pg 8.23.1）。测试 35 项（lifecycle/query/drivers）全绿； 真实 GUI 实测：create → exec → query → remember → close → 重开 whitelisted 免审批，通过。 ### 限制 MySQL/PostgreSQL 尚未用真实服务器做端到端（用户暂无环境，提出可下载一个）；本机没有 mysqld/postgres 命令。提交 3e45aaf、6cbe78a、c4b3d2f。"
+    },
     {
       "d": "2026-12-09",
       "i": "20261209-001",
@@ -40,7 +334,7 @@
       "p": "DSH 插件：冗余清理与停用",
       "t": "插件梳理：停用 dsh-screenshot 与 dsh-tools-runas",
       "k": [],
-      "x": "2026-12-08 用户要求「先禁用第一档」。 经插件管理器 `setBundleEnabled`（POST /plugins-manager/enable，Origin dsh-app://app）停用两个仍在启用的冗余插件：`@local/dsh-screenshot`（与 `@local/dsh-image-utils` 注册同名 `capture_screen`； image-utils 自述合并了截图/区域/差异三个插件）与 `@local/dsh-tools-runas`（全仓没有任何插件 inject `toolsRunAs`，只有调试探针 `runas_probe_*`，7 次调用全在 12-01）。 第一档其余 10 个（image-delta、dsh-image-region、dsh-session-package、dsh-scoped-session、dsh-session-bridge、dsh-agent-bus、dsh-todo-list、dsh-center-popup、dsh-persona-subagent、dsh-active-memory）此前已停用。 ### 结果 profile `dsh.profile.bundles` 由 51 减到 49，`dependencies` 保留（可逆）；两个 `application: applied`（运行时热卸载，无需重启）； `/plugins-manager/state` 回读两者 `enabled:false`，`dsh-image-utils` 仍 `enabled:true`。 ### 证据基线 1083 个会话日志、94,857 次工具调用（2026-09-17…12-07）。备份 `D:\\Projects\\Deepseek_Harness_Workspace\\.backup\\profile-package-20261208-055310.json`； ### 回滚方式 对同一接口 POST 两个包名 + `enabled:true`，或恢复备份里的 bundles。第二档（preset-switch、environment-preset 等）本轮未动。"
+      "x": "2026-12-08 用户要求「先禁用第一档」。 经插件管理器 `setBundleEnabled`（POST /plugins-manager/enable，Origin dsh-app://app）停用两个仍在启用的冗余插件：`@local/dsh-screenshot`（与 `@local/dsh-image-utils` 注册同名 `capture_screen`； image-utils 自述合并了截图/区域/差异三个插件）与 `@local/dsh-tools-runas`（全仓没有任何插件 inject `toolsRunAs`，只有调试探针 `runas_probe_*`，7 次调用全在 12-01）。 第一档其余 10 个（image-delta、dsh-image-region、dsh-session-package、dsh-scoped-session、dsh-session-bridge、dsh-agent-bus、dsh-todo-list、dsh-center-popup、dsh-persona-subagent、dsh-active-memory）此前已停用。 ### 结果 profile `dsh.profile.bundles` 由 51 减到 49，`dependencies` 保留（可逆）；两个 `application: applied`（运行时热卸载，无需重启）； `/plugins-manager/state` 回读两者 `enabled:false`，`dsh-image-utils` 仍 `enabled:true`。 ### 证据基线 1083 个会话日志、94,857 次工具调用（2026-09-17…12-07）。备份 `〈工作区〉/.backup/profile-package-20261208-055310.json`； ### 回滚方式 对同一接口 POST 两个包名 + `enabled:true`，或恢复备份里的 bundles。第二档（preset-switch、environment-preset 等）本轮未动。"
     },
     {
       "d": "2026-12-08",
@@ -82,7 +376,7 @@
         "settings",
         "access_run"
       ],
-      "x": "DSH-SSH 的「每个目标自带审批开关」（2026-12-06 用户要求，为了以后复用）：hosts.json 的条目新增 `approval` 字段，取值 `ask`（默认，每一步都弹卡）或 `skip`（该目标上的步骤不再弹审批卡）。 设置页「SSH → 目标」每行有「审批：开 / 关」按钮：**关闭需要两次点击**（第一次变成「确认关闭」，第二次才提交 `POST /dsh-ssh/hosts/approval`），**打开是一次点击**；改完提示「已关闭/已重新打开 {item} 的每步审批」。 开关保存在条目里（旧条目读出 `ask`），`ssh_list` / `ssh_connections` 会返回 `approval`，`ssh_shell` / `ssh_file` / `ssh_read` / `ssh_edit` / `ssh_write` / `ssh_copy` / `ssh_tunnel` / `ssh_session` 的所有 per-step 审批点都把 `connection` 传给 `requireApproval`，由它在 `connection.approval === \"skip\"` 时直接放行； 模式在**连接建立时**从条目复制，所以切换后要重新 link 才生效。`rememberTarget` 会保留已有条目的设置，`ssh_fork` 复制源条目的设置。 ### 测试 24 单测 + 45 实测（含「skip 时 approvals 计数不增加」「改回 ask 后恢复弹卡」「坏值 400 / 未知条目 404」）。提交 34840ac。"
+      "x": "DSH-SSH 的「每个目标自带审批开关」（2026-12-06 用户要求，2026-12-11 修正生效方式）：hosts.json 的条目新增 `approval` 字段，取值 `ask`（默认）或 `skip`（该目标上的步骤不再弹审批卡）。 设置页「SSH → 目标」每行有「审批：开 / 关」按钮：关闭要两次点击（第一次变「确认关闭」），打开一次点击；走带令牌的 `POST /dsh-ssh/hosts/approval`。 ### 2026-12-11 修正 用户报「审批无法关闭」——原实现把开关在连接建立时复制到连接记录，已连着的连接改开关不生效。现在 `requireApproval` 每一步都重新读 hosts.json（连接记录里存 `item`），所以翻转立即生效、不用重连；对话建立的连接在 remember 之后也把 `item` 绑到连接上。 `ssh_list` / `ssh_connections` 返回 `approval`； 所有 per-step 审批点（ssh_shell / ssh_file / ssh_read / ssh_edit / ssh_write / ssh_copy / ssh_tunnel / ssh_session）都把 connection 传给 requireApproval。 ### 测试 24 单测 + 45 实测； ### 真机验证 连接已开（capture=ask）→ 翻转 skip → 同一连接 `echo` 直接执行无卡片。提交 34840ac + 241bfaf。"
     },
     {
       "d": "2026-12-06",
@@ -301,7 +595,7 @@
         "动画",
         "单元测试"
       ],
-      "x": "用户新建的静态网页项目 nine-rings（D:\\Projects\\Deepseek_Harness_Workspace\\nine-rings），已本地 git 提交 fdc5002。 ### 状态码约定 字符串左起是第 n 环、最右是第 1 环；舞台剑柄在左，环从柄向右侧剑尖排列。核心 src/core/solver.js 用格雷码路径：solve(code) 返回从当前状态到全 D 的最短合法环号列表（1 基），restore(code) 返回从当前状态到全 U（全挂起）的最短列表； 复原是从当前状态重新规划，不是历史倒放。MAX_RINGS=200，MAX_STEPS=1,000,000，超限返回 too-many-steps。UI 的「求解 →」调 solve、「← 复原」调 restore，方向键 ←/→ 各向全 U/全 D 单步（不回溯时间轴）；时间轴/Home/End 仍可查看当前路径。 D 环在舞台下方逐级降低。默认速度按总步数自适应到约 10 秒（九环全上 341 步落到 4×）。入口 index.html，单文件 nine-rings.html 由 npm run build 生成；npm start 零依赖服务器（默认 4318，占用顺延）；npm test 80 个 node:test 用例。 核心契约 docs/CORE_API.md。 ### 关键坑 类选择器 display 会覆盖 [hidden]，已加全局 [hidden]{display:none!important}。"
+      "x": "用户新建的静态网页项目 nine-rings（〈工作区〉/nine-rings），已本地 git 提交 fdc5002。 ### 状态码约定 字符串左起是第 n 环、最右是第 1 环；舞台剑柄在左，环从柄向右侧剑尖排列。核心 src/core/solver.js 用格雷码路径：solve(code) 返回从当前状态到全 D 的最短合法环号列表（1 基），restore(code) 返回从当前状态到全 U（全挂起）的最短列表； 复原是从当前状态重新规划，不是历史倒放。MAX_RINGS=200，MAX_STEPS=1,000,000，超限返回 too-many-steps。UI 的「求解 →」调 solve、「← 复原」调 restore，方向键 ←/→ 各向全 U/全 D 单步（不回溯时间轴）；时间轴/Home/End 仍可查看当前路径。 D 环在舞台下方逐级降低。默认速度按总步数自适应到约 10 秒（九环全上 341 步落到 4×）。入口 index.html，单文件 nine-rings.html 由 npm run build 生成；npm start 零依赖服务器（默认 4318，占用顺延）；npm test 80 个 node:test 用例。 核心契约 docs/CORE_API.md。 ### 关键坑 类选择器 display 会覆盖 [hidden]，已加全局 [hidden]{display:none!important}。"
     },
     {
       "d": "2026-12-05",
@@ -374,7 +668,7 @@
         "持久化",
         "插件"
       ],
-      "x": "新增 DSH 插件 tool-template（`@local/tool-template` 0.1.0，工作区 `dsh_plugins/tool-template`，bundle 行 id `tool-template`）。 ### 目标 作为工具调用的夹层，把大段内容只存一次，用模板变量填充实参，避免模型重复输出。 ## 四个工具 - `tl_call(tool, args, ops?)`：刷新系统变量 → 顺序执行 ops → 渲染 args 中的 `{{name}}` / `{{name.N}}`（`\\{{` 转义）→ 落盘 → 经 `ctx.tools.execute` 调用目标工具 → 文本存 `result.0` 并回显。只透传文本；不能调用自身四个工具。 - `tl_set(var, value)`：字符串 / `{file}`（UTF-8，相对会话 cwd，≤4 MiB）/ `{var}`；目标可为 `name`、`name.N`、`name#帧id`；变量缺失自动建帧，存在则改栈顶。 - `tl_create(var)`：压入一帧（复制栈顶值）并返回引用 id。 - `tl_pop(var, count=1)`：弹栈顶 count 帧；`-1` 删整个变量；弹空即删。 ## 变量模型 ### 每会话一份记录 变量=帧栈，读栈顶；帧 id 永不复用 → `name#id` 稳定。系统变量 `input`（真实用户输入，最新在前，0=底部最新）/ `result`（最近 50 条 tl_call 文本）/ `time`（epoch ms），每次 tl_call 覆盖栈顶，被 pop 后下次重建。 ## 持久化 `ctx.storageDomain` 的 `tool_template` 域 / `sessions` 表，per-record，key=sha256(sessionId)，`invalidRecords=backup-and-skip`； 文件在 `~/.dsh/storages/tool_template/sessions/`。实测重启后变量仍在，不写会话日志。 ## 操作与验证 ### 七种操作 regex、number、format、slice、concatenate、replace、timeformat（细节见插件 `docs/DETAIL.md`）。单测 90/90； 实机已验证文件加载、模板渲染、四种操作、`result.0` 改写、create→set(ref)→pop、未知变量报错、重启保留、Purpose 行与单层 Error 前缀。未验证插件页的标题/图标渲染； ### 限制 占位符只渲染文本。"
+      "x": "新增 DSH 插件 tool-template（`@local/tool-template` 0.1.0，工作区 `dsh_plugins/tool-template`，bundle 行 id `tool-template`）。 ### 目标 作为工具调用的夹层，把大段内容只存一次，用模板变量填充实参，避免模型重复输出。 ## 四个工具 - `tl_call(tool, args, ops?)`：刷新系统变量 → 顺序执行 ops → 渲染 args 中的 `{{name}}` / `{{name.N}}`（`\\{{` 转义）→ 落盘 → 经 `ctx.tools.execute` 调用目标工具 → 文本存 `result.0` 并回显。只透传文本；不能调用自身四个工具。 - `tl_set(var, value)`：字符串 / `{file}`（UTF-8，相对会话 cwd，≤4 MiB）/ `{var}`；目标可为 `name`、`name.N`、`name#帧id`；变量缺失自动建帧，存在则改栈顶。 - `tl_create(var)`：压入一帧（复制栈顶值）并返回引用 id。 - `tl_pop(var, count=1)`：弹栈顶 count 帧；`-1` 删整个变量；弹空即删。 ## 变量模型 ### 每会话一份记录 变量=帧栈，读栈顶；帧 id 永不复用 → `name#id` 稳定。系统变量 `input`（真实用户输入，最新在前，0=底部最新）/ `result`（最近 50 条 tl_call 文本）/ `time`（epoch ms），每次 tl_call 覆盖栈顶，被 pop 后下次重建。 ## 持久化 `ctx.storageDomain` 的 `tool_template` 域 / `sessions` 表，per-record，key=sha256(sessionId)，`invalidRecords=backup-and-skip`； 文件在 `〈用户目录〉/.dsh/storages/tool_template/sessions/`。实测重启后变量仍在，不写会话日志。 ## 操作与验证 ### 七种操作 regex、number、format、slice、concatenate、replace、timeformat（细节见插件 `docs/DETAIL.md`）。单测 90/90； 实机已验证文件加载、模板渲染、四种操作、`result.0` 改写、create→set(ref)→pop、未知变量报错、重启保留、Purpose 行与单层 Error 前缀。未验证插件页的标题/图标渲染； ### 限制 占位符只渲染文本。"
     },
     {
       "d": "2026-12-05",

@@ -122,7 +122,7 @@
         "settings",
         "access_run"
       ],
-      "sections": 10
+      "sections": 12
     },
     {
       "name": "DSH 插件：可读预设（dsh-readable-preset）",

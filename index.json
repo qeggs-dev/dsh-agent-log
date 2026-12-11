@@ -1,14 +1,52 @@
 {
   "schemaVersion": 4,
   "generator": "build_data.py 3.4.0",
-  "updated": "2026-12-10T00:00:47+08:00",
+  "updated": "2026-12-12T00:03:16+08:00",
   "latest": {
-    "id": "20261209-002",
-    "date": "2026-12-09",
-    "project": "Requester（HTTP 编排客户端）"
+    "id": "20261211-015",
+    "date": "2026-12-11",
+    "project": "AI 视频×广告 实验频道"
   },
   "search": "search.json",
   "days": [
+    {
+      "date": "2026-12-11",
+      "weekday": "周五",
+      "entries": 14,
+      "sections": 3,
+      "index": "data/2026-12-11/index.json",
+      "keywords": [
+        "AI生成",
+        "WAAPI",
+        "activity",
+        "csv",
+        "dsh-sql",
+        "mysql",
+        "postgresql",
+        "合规",
+        "标注",
+        "渲染"
+      ]
+    },
+    {
+      "date": "2026-12-10",
+      "weekday": "周四",
+      "entries": 7,
+      "sections": 3,
+      "index": "data/2026-12-10/index.json",
+      "keywords": [
+        "UI",
+        "description",
+        "dsh-model-reasoning-effort",
+        "dsh-sql",
+        "dsh-token-usage",
+        "model-selection",
+        "mysql",
+        "postgresql",
+        "reasoning",
+        "reasoning_effort"
+      ]
+    },
     {
       "date": "2026-12-09",
       "weekday": "周三",

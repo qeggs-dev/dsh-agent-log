@@ -422,7 +422,9 @@ def build_day(date: str, sections: dict[str, list[dict]], attachments_root: path
             stored_body = item.get("body")
             if stored_title and stored_body is not None:
                 item["title"] = clean_title(stored_title)
-                item["body"] = stored_body
+                # 正文同样要过 sanitize：数据通道的 body 是原稿，未脱敏就渲染会漏
+                # 本机路径（2026-12-11 首次发现，backtick 与普通正文都受影响）
+                item["body"] = sanitize(stored_body)
                 derived = False
             else:
                 item["title"], item["body"] = split_title(sanitize(item["content"]))
@@ -784,6 +786,10 @@ def self_test() -> int:
     assert sanitize(r"奇怪的位置 E:\somewhere\x") == "奇怪的位置 〈本机路径〉"
     assert sanitize("C:/Windows/System32/OpenSSH/ssh.exe") == "〈系统目录〉/System32/OpenSSH/ssh.exe"
     assert sanitize("https://github.com/qeggs-dev/devlog") == "https://github.com/qeggs-dev/devlog"
+    # body 通道也走 sanitize：反引号包起来的路径与普通正文都要被替换
+    assert sanitize("落在 D:\\Projects\\Deepseek_Harness_Workspace\\dsh_plugins\\dsh-sql 里") == (
+        "落在 〈工作区〉/dsh_plugins/dsh-sql 里"
+    )
 
     print("self-test ok")
     return 0

@@ -18,7 +18,7 @@ profile `dsh.profile.bundles` 由 51 减到 49，`dependencies` 保留（可逆�
 
 ### 证据基线
 
-1083 个会话日志、94,857 次工具调用（2026-09-17…12-07）。备份 `D:\Projects\Deepseek_Harness_Workspace\.backup\profile-package-20261208-055310.json`；
+1083 个会话日志、94,857 次工具调用（2026-09-17…12-07）。备份 `〈工作区〉/.backup/profile-package-20261208-055310.json`；
 
 ### 回滚方式
 

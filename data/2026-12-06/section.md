@@ -2,17 +2,25 @@
 
 ## DSH-SSH 的「每个目标自带审批开关」（2026-12-06…
 
-DSH-SSH 的「每个目标自带审批开关」（2026-12-06 用户要求，为了以后复用）：hosts.json 的条目新增 `approval` 字段，取值 `ask`（默认，每一步都弹卡）或 `skip`（该目标上的步骤不再弹审批卡）。
+DSH-SSH 的「每个目标自带审批开关」（2026-12-06 用户要求，2026-12-11 修正生效方式）：hosts.json 的条目新增 `approval` 字段，取值 `ask`（默认）或 `skip`（该目标上的步骤不再弹审批卡）。
 
-设置页「SSH → 目标」每行有「审批：开 / 关」按钮：**关闭需要两次点击**（第一次变成「确认关闭」，第二次才提交 `POST /dsh-ssh/hosts/approval`），**打开是一次点击**；改完提示「已关闭/已重新打开 {item} 的每步审批」。
+设置页「SSH → 目标」每行有「审批：开 / 关」按钮：关闭要两次点击（第一次变「确认关闭」），打开一次点击；走带令牌的 `POST /dsh-ssh/hosts/approval`。
 
-开关保存在条目里（旧条目读出 `ask`），`ssh_list` / `ssh_connections` 会返回 `approval`，`ssh_shell` / `ssh_file` / `ssh_read` / `ssh_edit` / `ssh_write` / `ssh_copy` / `ssh_tunnel` / `ssh_session` 的所有 per-step 审批点都把 `connection` 传给 `requireApproval`，由它在 `connection.approval === "skip"` 时直接放行；
+### 2026-12-11 修正
 
-模式在**连接建立时**从条目复制，所以切换后要重新 link 才生效。`rememberTarget` 会保留已有条目的设置，`ssh_fork` 复制源条目的设置。
+用户报「审批无法关闭」——原实现把开关在连接建立时复制到连接记录，已连着的连接改开关不生效。现在 `requireApproval` 每一步都重新读 hosts.json（连接记录里存 `item`），所以翻转立即生效、不用重连；对话建立的连接在 remember 之后也把 `item` 绑到连接上。
+
+`ssh_list` / `ssh_connections` 返回 `approval`；
+
+所有 per-step 审批点（ssh_shell / ssh_file / ssh_read / ssh_edit / ssh_write / ssh_copy / ssh_tunnel / ssh_session）都把 connection 传给 requireApproval。
 
 ### 测试
 
-24 单测 + 45 实测（含「skip 时 approvals 计数不增加」「改回 ask 后恢复弹卡」「坏值 400 / 未知条目 404」）。提交 34840ac。
+24 单测 + 45 实测；
+
+### 真机验证
+
+连接已开（capture=ask）→ 翻转 skip → 同一连接 `echo` 直接执行无卡片。提交 34840ac + 241bfaf。
 
 <!-- 20261206-004 -->
 

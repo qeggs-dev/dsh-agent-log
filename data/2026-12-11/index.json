@@ -1,0 +1,137 @@
+{
+  "schemaVersion": 4,
+  "generator": "build_data.py 3.4.0",
+  "date": "2026-12-11",
+  "weekday": "周五",
+  "entries": 14,
+  "overview": "data/2026-12-11/overview.svg",
+  "items": [
+    {
+      "id": "20261211-001",
+      "title": "dsh-sql 支持 MySQL 8 caching_sha2（TLS / 公钥）",
+      "project": "DSH 插件：通用 SQL 客户端（dsh-sql）"
+    },
+    {
+      "id": "20261211-002",
+      "title": "dsh-sql PostgreSQL 真库验收；sql_schema 补齐主键与索引列",
+      "project": "DSH 插件：通用 SQL 客户端（dsh-sql）"
+    },
+    {
+      "id": "20261211-003",
+      "title": "dsh-sql 新增 sql_trigger（list/create/drop/enable/disable）",
+      "project": "DSH 插件：通用 SQL 客户端（dsh-sql）"
+    },
+    {
+      "id": "20261211-004",
+      "title": "dsh-sql 新增 sql_activity / sql_transaction / sql_table / sql_routine 与四项增强",
+      "project": "DSH 插件：通用 SQL 客户端（dsh-sql）"
+    },
+    {
+      "id": "20261211-005",
+      "title": "dsh-sql 补充验收：activity kill、MySQL/PG CSV 导入、PostgreSQL schema dump",
+      "project": "DSH 插件：通用 SQL 客户端（dsh-sql）"
+    },
+    {
+      "id": "20261211-006",
+      "title": "dsh-sql：自由模式（raw SQL / 多语句）与设置页（常规 + 白名单）",
+      "project": "DSH 插件：通用 SQL 客户端（dsh-sql）"
+    },
+    {
+      "id": "20261211-008",
+      "title": "dsh-sql 设置页 UI 修正：溢出、改用开关、对齐官方样式",
+      "project": "DSH 插件：通用 SQL 客户端（dsh-sql）"
+    },
+    {
+      "id": "20261211-010",
+      "title": "dsh-sql 远程仓库迁移：dsh-sqlite → dsh-sql 并推送 main",
+      "project": "DSH 插件：通用 SQL 客户端（dsh-sql）"
+    },
+    {
+      "id": "20261211-007",
+      "title": "修正 dsh-token-usage 循环节：纯周期长度 + 可拖拽时间轴 + 列表编辑",
+      "project": "DSH 插件：Token 用量统计（dsh-token-usage）"
+    },
+    {
+      "id": "20261211-009",
+      "title": "dsh-token-usage 循环节 UI：钉子滑块、时间输入、彩色分段与网格",
+      "project": "DSH 插件：Token 用量统计（dsh-token-usage）"
+    },
+    {
+      "id": "20261211-011",
+      "title": "dsh-token-usage 定价改为整数毫秒（schema v4 + 迁移）",
+      "project": "DSH 插件：Token 用量统计（dsh-token-usage）"
+    },
+    {
+      "id": "20261211-013",
+      "title": "AI 视频频道：标识红线与标注工具落地",
+      "project": "AI 视频×广告 实验频道"
+    },
+    {
+      "id": "20261211-014",
+      "title": "频道方向校正：网页即视频 + 标注变量只落在元数据",
+      "project": "AI 视频×广告 实验频道"
+    },
+    {
+      "id": "20261211-015",
+      "title": "浏览器有时间轴但捕获端不认时间",
+      "project": "AI 视频×广告 实验频道"
+    }
+  ],
+  "projects": [
+    {
+      "name": "DSH 插件：通用 SQL 客户端（dsh-sql）",
+      "body": "data/2026-12-11/dsh-sql-dsh-sql.md",
+      "entries": 8,
+      "ids": [
+        "20261211-001",
+        "20261211-002",
+        "20261211-003",
+        "20261211-004",
+        "20261211-005",
+        "20261211-006",
+        "20261211-008",
+        "20261211-010"
+      ],
+      "keywords": [
+        "dsh-sql",
+        "验收",
+        "postgresql",
+        "activity",
+        "csv",
+        "mysql"
+      ],
+      "sections": 30
+    },
+    {
+      "name": "DSH 插件：Token 用量统计（dsh-token-usage）",
+      "body": "data/2026-12-11/dsh-token-dsh-token-usage.md",
+      "entries": 3,
+      "ids": [
+        "20261211-007",
+        "20261211-009",
+        "20261211-011"
+      ],
+      "keywords": [],
+      "sections": 4
+    },
+    {
+      "name": "AI 视频×广告 实验频道",
+      "body": "data/2026-12-11/ai.md",
+      "entries": 3,
+      "ids": [
+        "20261211-013",
+        "20261211-014",
+        "20261211-015"
+      ],
+      "keywords": [
+        "视频",
+        "AI生成",
+        "标注",
+        "渲染",
+        "WAAPI",
+        "合规"
+      ],
+      "sections": 1
+    }
+  ]
+}
