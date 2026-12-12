@@ -1,9 +1,50 @@
 {
   "schemaVersion": 4,
   "generator": "build_data.py 3.4.0",
-  "updated": "2026-12-12T00:03:16+08:00",
-  "count": 442,
+  "updated": "2026-12-13T00:01:00+08:00",
+  "count": 445,
   "entries": [
+    {
+      "d": "2026-12-12",
+      "i": "20261212-001",
+      "p": "AI 视频×广告 实验频道",
+      "t": "虚拟时钟：让普通 JS 页面零改动被逐帧渲染",
+      "k": [
+        "WAAPI",
+        "渲染",
+        "虚拟时钟",
+        "视频"
+      ],
+      "x": "2026-12-12 用户提出核心诉求（原话：「怎么做才能让 JS 方更自然，而不是让 JS 去适应外部 API」），据此落地**虚拟时钟**方案，取代「作者写好 `__seek(t)`」的约定式写法。 ① 机制：渲染器用 `Page.addScriptToEvaluateOnNewDocument` 在页面脚本之前注入 runtime（`tools/lib/vclock.mjs` + `tools/lib/runtime.mjs`，用 `buildRuntimeScript()` 打包成无 import/export 的经典脚本），接管 `requestAnimationFrame` / `setTimeout` / `setInterval` / `performance.now` / `Date.now`，并把 CSS 动画 `pause()` 后 `currentTime = t`。渲染器每帧调用 `window.__beginFrame(t)`：推进虚拟时钟 → 若有 `__seek` 也调用 → 定位 CSS 动画 → 两次真实 rAF 等绘制。 ② 页面零改动：`src/natural.html` 只写普通 rAF + setTimeout + CSS 动画，未做任何渲染器适配；实测推进到 0.5s / 2.5s 后 DOM 状态正确（rAF 计数 2→3、setTimeout 在 1.2s 触发、CSS transform 从 matrix(0.92388,…) 变到 matrix(-0.382683,…,555,720)）。唯一约定是 `window.__duration`。 ③ 已知边界：倒退不回滚已触发的定时器（2.5s 倒回 1.0s 文案仍是已改写），所以「普通 JS」适合一次性成品、不适合需要任意跳帧调参的段落；`<video>`/音频/WebGL 时间未接管。两条路并存：普通 JS（零成本、只能前进）与受控场景（`__seek`，可任意跳帧）。 ④ 测试：`vclock` 11 项、`runtime` 8 项，全仓 61 项通过（label 19 / timeline 8 / keyframes 10 / build 5 / vclock 11 / runtime 8）。文档见 `docs/pipeline.md`「让 JS 自然：虚拟时钟」。"
+    },
+    {
+      "d": "2026-12-12",
+      "i": "20261212-002",
+      "p": "决策",
+      "t": "DSH 审批卡的排版约定（2026-12-12 用户要求，dsh…",
+      "k": [
+        "ApprovalPanel",
+        "displayReason",
+        "dsh-ssh",
+        "审批卡"
+      ],
+      "x": "DSH 审批卡的排版约定（2026-12-12 用户要求，dsh-ssh 落地）：**标题/正文只放「做什么 + 为什么」**，不放完整原始内容（例如要执行的整条命令）； 原始内容交给卡片下方的副内容区——宿主审批面板 `ApprovalPanel` 会从配对的 tool call 参数里取 `args.command` 渲染成一条弱化的命令行，所以 ssh_shell / ssh_session(send) 的 `displayReason` 里不再拼 `→ <命令>`。 实现时把 `callId` 传给 `ctx.approval.request`（面板靠它配对工具调用才能显示命令行），`displayReason.{en,zh}` 只写目标、用途、后台/变量提示；审计用的 `reason` 字段也保持短句。 ### 测试 live 用例断言审批请求里**不含**命令原文、但含 callId 与用途。提交 39f19c9（24 单测 + 45 实测全过）。"
+    },
+    {
+      "d": "2026-12-12",
+      "i": "20261212-003",
+      "p": "DSH 插件：审批拦截（approval-intercept）",
+      "t": "approval-intercept 1.1.0：卡片先显示，通知只做伴随，第三按钮改为「在当前会话询问」",
+      "k": [
+        "approval",
+        "approval-intercept",
+        "notice",
+        "steer",
+        "会话",
+        "审批"
+      ],
+      "x": "（用户 2026-12-12 要求「为已经显示审批卡片后才弹出 notice 卡片；使用默认卡片按钮改为将审批内容在当前会话中询问，即使运行中也会注入上下文」）。源目录 `dsh_plugins/approval-intercept`，独立 git 仓库，版本 1.1.0，提交 `a225434`； `remove_bundle` → `install_bundle` 换模块代 + 刷新页面后生效。 ### 架构变化 Host 不再注册 `approval/request` 监听、不再抢审批；官方答案链始终持有请求，官方卡先显示。 Client 半（`inject: ['sessions','uiSession']`）订阅 `ctx.uiSession.sessionStatus`，发现 `kind === 'approval'` 的 pending 卡且其 `sessionId` 不是 `retainedBy.mainView` 的会话时，等 900 ms（让卡先渲染）再 POST `/approval-intercept/notice`； 通知卡动作 allow/deny/ask。allow/deny 由 Client 调 `pending.answer('allowed-once' | 'rejected')` 回到同一张卡； ask 由 Host 选**最近可见 presence 的主视图会话**（无则退回发起页面的 `currentSessionId`），用 `agent.steer()` 投递一条 `role:'user'`、`source.kind:'cordis-host-runner'` 的英文 `<approval_question>` 消息（空闲会话唤醒、运行中在下一个 step 边界进入上下文，正好符合「运行中也注入」）。 通知 120 秒超时、左划、卡片在别处被回答、切到该会话时撤下；通知不传 `sessionId`，按钮不会给待审批会话注入 `followup`。 ### Host 路由 token（GET）、presence（POST）、notice（POST 创建 / GET `?id=` 读状态）、dismiss（POST）。全部先过 `connection.requestRejection`（本机裸请求 401/403，桌面页 200）； 没有 connection 服务时退回 Origin + 进程令牌。Origin 放行缺失/`null`/`dsh-app://app`/非 http(s) scheme，仅拒绝明确的外站 http(s)。 同一审批按 `sessionId + callId + toolName + reason` 去重（多窗口复用同一通知 id）。 ### 验证 `scripts/host-harness.mjs` 56 项、`scripts/client-harness.mjs` 22 项全绿（node:vm 载入 client.js，脚本化 fetch + 手动定时器：延迟通知、payload、allow/deny 回写、ask/timeout 不回答、主视图不发、已结算不发、外部回答撤下、切换取消、销毁清定时器）。 ### 实机 重启后裸 curl 四个路由 401；页面左上角先后为 `restart_dsh`、`approval-gateway-live`、`审批拦截 1.1.0 自检` 三张 pending 卡弹出新格式通知（标题 `审批请求：<工具>`、正文首行 `描述：`、三动作）； 点「允许一次」后自检会话 `outcome=approved`、通知清空。 **发现 / 坑**：同一个客户端的审批派发是**串行**的——一个未回答的 pending 会挡住后面的审批到达页面（表现：新会话的审批迟迟没有通知）。当时会话「新增 Session Utils 插件」有一个一小时前的 `restart_dsh` 审批挂着（重启其实已完成），它挡住后续； 用户授权后在通知卡上点「拒绝」解掉。**教训：批量替用户点通知前先确认这些 pending 不是别的会话正在等的工作**（本次一个 140 s 的批量拒绝循环被用户叫停；job 输出丢失，具体影响面未能逐个核对）。 ### 未实机验证 ask 的实际注入（仅 harness 验证了目标选择/文本/`agent.steer` 调用；实机点 ask 会把消息注入当前会话）；多窗口下同一张卡的通知去重时机。 ### 公开基线 README 只留入口，细节在 `docs/behavior.md` / `docs/boundaries.md` / `docs/verification.md`； 新增 MIT `LICENSE`（Copyright (c) 2026 Qeggs）、package.json `author/license/keywords`； `dist/` 产出 `local-approval-intercept-1.1.0.tgz` 与 `approval-intercept-skill.zip`。"
+    },
     {
       "d": "2026-12-11",
       "i": "20261211-001",

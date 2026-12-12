@@ -1,0 +1,76 @@
+{
+  "schemaVersion": 4,
+  "generator": "build_data.py 3.4.0",
+  "date": "2026-12-12",
+  "weekday": "周六",
+  "entries": 3,
+  "overview": "data/2026-12-12/overview.svg",
+  "items": [
+    {
+      "id": "20261212-001",
+      "title": "虚拟时钟：让普通 JS 页面零改动被逐帧渲染",
+      "project": "AI 视频×广告 实验频道"
+    },
+    {
+      "id": "20261212-002",
+      "title": "DSH 审批卡的排版约定（2026-12-12 用户要求，dsh…",
+      "project": "决策",
+      "derived": true
+    },
+    {
+      "id": "20261212-003",
+      "title": "approval-intercept 1.1.0：卡片先显示，通知只做伴随，第三按钮改为「在当前会话询问」",
+      "project": "DSH 插件：审批拦截（approval-intercept）",
+      "derived": true
+    }
+  ],
+  "projects": [
+    {
+      "name": "AI 视频×广告 实验频道",
+      "body": "data/2026-12-12/ai.md",
+      "entries": 1,
+      "ids": [
+        "20261212-001"
+      ],
+      "keywords": [
+        "WAAPI",
+        "渲染",
+        "虚拟时钟",
+        "视频"
+      ],
+      "sections": 0
+    },
+    {
+      "name": "决策",
+      "body": "data/2026-12-12/section.md",
+      "entries": 1,
+      "ids": [
+        "20261212-002"
+      ],
+      "keywords": [
+        "ApprovalPanel",
+        "displayReason",
+        "dsh-ssh",
+        "审批卡"
+      ],
+      "sections": 1
+    },
+    {
+      "name": "DSH 插件：审批拦截（approval-intercept）",
+      "body": "data/2026-12-12/dsh-approval-intercept.md",
+      "entries": 1,
+      "ids": [
+        "20261212-003"
+      ],
+      "keywords": [
+        "approval",
+        "approval-intercept",
+        "notice",
+        "steer",
+        "会话",
+        "审批"
+      ],
+      "sections": 6
+    }
+  ]
+}

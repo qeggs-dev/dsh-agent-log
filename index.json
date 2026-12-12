@@ -1,14 +1,33 @@
 {
   "schemaVersion": 4,
   "generator": "build_data.py 3.4.0",
-  "updated": "2026-12-12T00:03:16+08:00",
+  "updated": "2026-12-13T00:01:00+08:00",
   "latest": {
-    "id": "20261211-015",
-    "date": "2026-12-11",
-    "project": "AI 视频×广告 实验频道"
+    "id": "20261212-003",
+    "date": "2026-12-12",
+    "project": "DSH 插件：审批拦截（approval-intercept）"
   },
   "search": "search.json",
   "days": [
+    {
+      "date": "2026-12-12",
+      "weekday": "周六",
+      "entries": 3,
+      "sections": 3,
+      "index": "data/2026-12-12/index.json",
+      "keywords": [
+        "ApprovalPanel",
+        "WAAPI",
+        "approval",
+        "approval-intercept",
+        "displayReason",
+        "dsh-ssh",
+        "notice",
+        "steer",
+        "会话",
+        "审批"
+      ]
+    },
     {
       "date": "2026-12-11",
       "weekday": "周五",
