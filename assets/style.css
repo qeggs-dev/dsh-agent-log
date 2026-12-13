@@ -126,8 +126,8 @@ main { position: relative; z-index: 1; width: min(var(--max), calc(100% - 48px))
 .cal-day.available { color: var(--accent); font-weight: 650; cursor: pointer; background: var(--accent-soft); transition: background .18s ease, transform .18s ease; }
 .cal-day.available:hover { background: color-mix(in srgb, var(--accent) 18%, transparent); transform: translateY(-1px); }
 .cal-day.disabled { color: var(--faint); opacity: .5; }
-.cal-day.selected { background: var(--accent); color: #fff; transform: scale(.82); box-shadow: 0 0 0 3px var(--surface), 0 0 0 5px var(--accent); }
-.cal-day.selected:hover { background: var(--accent); transform: scale(.82); }
+.cal-day.selected { background: var(--accent); color: #fff; transform: scale(.72); box-shadow: 0 0 0 4px var(--surface), 0 0 0 6px var(--accent); }
+.cal-day.selected:hover { background: var(--accent); transform: scale(.72); }
 .meta-chip { display: inline-flex; align-items: baseline; gap: 6px; color: var(--muted); font-size: 12px; border: 1px solid var(--line); background: color-mix(in srgb, var(--surface) 86%, transparent); border-radius: 999px; padding: 6px 12px; }
 .meta-chip b { color: var(--ink); font-weight: 650; font-size: 12px; }
 
@@ -142,6 +142,7 @@ main { position: relative; z-index: 1; width: min(var(--max), calc(100% - 48px))
 .day-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; padding: 28px 2px 24px; }
 
 .tag-filter { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 0 2px 16px; border-bottom: 1px solid color-mix(in srgb, var(--line) 70%, transparent); margin-bottom: 20px; }
+.tag-filter[hidden] { display: none; }
 .tag-filter-label { color: var(--faint); font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; }
 .tag-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .tag-chip { border: 1px solid var(--accent); background: var(--accent-soft); color: var(--accent); border-radius: 999px; padding: 5px 10px; font: inherit; font-size: 11px; cursor: pointer; }
