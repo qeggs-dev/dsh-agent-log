@@ -1,0 +1,265 @@
+{
+  "schemaVersion": 1,
+  "generator": "build_log.mjs 1.0.0",
+  "date": "2026-11-12",
+  "weekday": "周三",
+  "entries": [
+    {
+      "id": "20261112-002",
+      "title": "承 20261106-003：插件加上 sleep 桥",
+      "project": "DSH 插件：后台任务等待控制（dsh-job-wait）",
+      "section": "SEC:02",
+      "body": "（仍然是同一个 `@local/dsh-job-wait`，没有新包）。用户要求「当环境中安装并启用了 sleep 插件时，通过插件接口取消 sleep」。做法：**不碰别人的工具**，只用那个插件自己公开的接口 —— `ctx.inject(['sleepControl'], …)` 跟踪可用性（sleep 插件没装/没启用时这段整体不存在，其余功能照常），`active()` 把 `sleepControl.active()` 的条目并进来并标 `kind: 'sleep'`，取消调 `sleepControl.cancel(id, reason)`（被取消的 sleep 按 sleep 插件自己的语义**正常返回** `cancelled: true` + 实测 waitedMs + cancelReason），卸载时**只**释放自己包住的 job 等待、绝不动别人还在跑的 sleep。state 响应新增 `sleepAvailable`，cancel 响应改成 `{ ok, cancelled, byKind: { job, sleep } }`，条目统一带 `kind: 'job' | 'sleep'`。**顺带查明一件直接影响按钮覆盖面的事**：`pwsh` / `bash` 的**每条前台命令本身就是一个 job**，工具在 `registry.wait(id, timeoutMs, owner)` 上等它（`dsh-tool-pwsh/lib/index.js:399-464`，`timeoutMs` 默认 120000），所以「自己会话里莫名出现 120s 等待」其实就是自己刚跑的那条命令；打断它走的是同一条「还没结束」分支 → 返回 `kind: \"promoted\"` + jobId，**命令转后台继续跑**（与超时 promote 同一分支），正是想要的效果，因此**不需要按调用者过滤**。**生效方式**：Host 模块被进程缓存，改 `index.js` 必须**重启 App**（`install_bundle` 只对新包热生效；重启后 state 才出现 `sleepAvailable` / `kind`）。**验证**：`tests/sleep-bridge.test.mjs` **7/7 全绿**（假 ctx + 假 jobs + 假 sleepControl；命令 `node --test --test-isolation=none`，沙箱里不带 isolation 会 `spawn EPERM`），覆盖「无 sleep 插件空态 / sleep 并入与取消 / 按会话过滤 / job 等待打断后返回 running / `byKind` 拆分 / 跨源拒绝 / 卸载不动 sleep」；线上端到端：子会话 `sleep(120000)` → 外部 `POST /job-wait/cancel` → **216 ms** 返回，`cancelled: true`、`cancelReason: \"sleep-bridge self-test\"`、无报错，`byKind {job:0, sleep:1}`，同会话 sleep 残留 0。**未验证**：按钮视觉与真人点击（无浏览器控制）。",
+      "summary": "（仍然是同一个 @local/dsh-job-wait，没有新包）。…",
+      "tags": [
+        "active",
+        "dsh-job-wait",
+        "host",
+        "install_bundle",
+        "node",
+        "pwsh"
+      ]
+    },
+    {
+      "id": "20261112-003",
+      "title": "sleep 插件（@local/dsh-tool-sleep）加上生命周期钩子",
+      "project": "DSH 插件：后台任务等待控制（dsh-job-wait）",
+      "section": "SEC:02",
+      "body": "（用户明确授权「可以修改 sleep 插件」）。`sleepControl` 从 `active/cancel/cancelAll` 扩成再加 **`on(type, listener) → unsubscribe` / `off(type, listener) → boolean`**，三个事件：**`enter`**（开始等待，校验后、起定时器前）、**`cancel`**（被别的插件通过 cancel/cancelAll 结束）、**`exit`**（离开等待，**总是最后一个**；定时器到、被取消、或调用方自己的 tool-call abort 三种都发）。取消顺序固定 `enter → cancel → exit`；`exit` 带 `cancelled`/`cancelReason`（被取消时），tool-call abort 时带 `aborted: true`（该调用按错误收尾、没有结果）；`id` 与 `active()`/`cancel(id)` 是同一个句柄。**监听器同步跑在工具调用里，抛错只 `console.warn` 并被忽略**（不settle、不延迟、不改变返回值），卸载时先 `cancelAll('plugin unloading')` 再清空所有 listener。**消费方**：`dsh-job-wait` 顺带订阅三个钩子、把计数放进 `GET /job-wait/state` 的 `sleepEvents: {enter, exit, cancel}`（纯诊断，按钮本身读 `active()`）。**验证**：`dsh-tool-sleep/tests/hooks.test.mjs` **10/10 全绿**（假 ctx + 假 tools.register；覆盖 enter/exit 正常路径、cancel 顺序与 reason、tool-call abort 的 `aborted`、ms=0、clamp 目标值、未知事件/非函数监听器报错、退订（disposer 与 off 两种）、抛错监听器不影响 sleep、卸载清 listener、cancelAll 计数）；`dsh-job-wait` 测试同步加到 **8/8**（新增「钩子被订阅/计数/退订」一项）。**线上端到端**（重启后）：子会话 `sleep(120000)` → 等待中 `sleepEvents {enter:1, exit:0, cancel:0}` → 外部 cancel → `byKind {job:0, sleep:1}`、`{enter:1, exit:1, cancel:1}`，sleep 在 **1247 ms** 返回「实测等待 1247 ms（请求 120000 ms，偏差 -118753 ms）；已被插件取消（hook live test）」，正常返回无报错。**一条运行时事实**：`cordis_inspect_query` 的 `Service` catalog **不含插件自己 `ctx.provide` 的服务**（查 `sleepControl` 报 `no catalogued Service named \"sleepControl\"`），要确认这类服务的线上形状只能靠行为探测。**生效方式**：仍是改 Host 源码必须重启 App。",
+      "summary": "（用户明确授权「可以修改 sleep 插件」）。…",
+      "tags": [
+        "active",
+        "cancelled",
+        "dsh-job-wait",
+        "exit",
+        "host",
+        "live"
+      ]
+    },
+    {
+      "id": "20261112-001",
+      "title": "capture_screen 扩展为「整屏 / 单窗口」二选一",
+      "project": "DSH 插件：整屏截图（dsh-screenshot）",
+      "section": "SEC:02",
+      "body": "新增两个**互斥**参数 `pid`（integer）与 `name`（映像名称 string，`.exe` 可带可不带、不区分大小写、禁止通配符与路径）；都不给＝整屏。给任一时只截该进程的**可见顶层窗口**，`PID 不存在 / 没有匹配映像 / 没有可见窗口 / 唯一窗口已最小化 / 尺寸无效` 一律工具报错且**不写文件**（实测 `name=svchost` 得「没有找到映像名称为 svchost 的可见窗口」，`screenshots` 目录无新文件）。**实现**：截屏逻辑移到随包分发的 `dsh-screenshot\\capture.ps1`（`files` 已加 `capture.ps1`），Node 侧只做参数校验、路径边界与 `& '<ps1>' -Output ... [-ProcessId N|-ImageName 'x']` 调用，结果走 `SCREENSHOT_OK <w> <h> <bytes> <base64(json)>` / `SCREENSHOT_ERROR <base64(中文原因)>` 单行标记。**窗口选择的两个坑**：①**按映像名必须窗口优先**——`Get-Process -Name` 会漏掉当前令牌枚举不到的进程（本机 DSH 主进程 pid 59388 的 `SessionId` 为空、不出现在 `Get-Process` 列表里，但 `Get-Process -Id` 与 `Process.GetProcessById(pid).ProcessName` 都能读到），所以先 `EnumWindows`、再用窗口属主 PID 反查进程名比对；②**PrintWindow 失败的真实原因是完整性级别，不是 Chromium 不支持**：沙箱内 pwsh 是 **Low 强制完整性**（`whoami /groups` 实测 `S-1-16-4096`），UIPI 拦掉发往正常窗口的 WM_PRINT（连 `Get-Process -Id 59908` 都读不到 SessionId/Path），所以 `PrintWindow` 返回 false、位图纯白；**改成 `danger-full-access` 后进程是 Medium（`S-1-16-8192`），同一调用对 DSH 与 VS Code（都是 Electron）都返回 true、内容正确**，故窗口模式现在固定以 `danger-full-access` 执行（这也是它必须审批的原因）。③**不再静默退回遮挡画面**：新旧 flag 都失败时先做遮挡采样（`WindowFromPoint` + `GetAncestor(GA_ROOT)` 打 4×4 网格），只有窗口**未被遮挡**才允许 `CopyFromScreen` 兜底，被遮挡直接报错。**验收**：VS Code 窗口（pid 29452、2560×1400）被 DSH 窗口完全盖住时，`capture_screen({ name: \"Code\" })` 仍得到只有 VS Code 的干净画面（`method=print-window`，与全权限探针同为 322746 B）；另测 `name=\"DeepSeek Harness\"` 与 `pid=59908` 均正常、都先过审批。",
+      "summary": "新增两个互斥参数 pid（integer）与 name（映像名称 string，.exe 可带可不带、不区分大小写、禁止通配符与路径）；都不给＝整屏。…",
+      "tags": [
+        "danger-full-access",
+        "dsh",
+        "dsh-screenshot",
+        "electron",
+        "node",
+        "pwsh"
+      ]
+    },
+    {
+      "id": "20261112-006",
+      "title": "新增插件 @local/backend-resource…",
+      "project": "DSH 插件：后台资源管理（backend-resource）",
+      "section": "SEC:02",
+      "body": "新增插件 **`@local/backend-resource`**（工作区 `〈工作区〉/backend-resource/`，v1.0.0，bundle 行 id `backend-resource` / entry `include:backend-resource`，`install_bundle` 以本地目录装入 desktop profile → `application: applied`、warnings 空）：用户要求「像 DSH 后台任务那样管理后台资源，并提供与后台任务一样的可关闭 UI，提供插件接口可以注册任何 JS 对象并注册取消回调」。**Host 半**（`registry.js` 纯逻辑 + `index.js` 接线）：`ctx.provide('backendResources', …)`（**普通对象，不是 Service 类**，消费方 `inject: ['backendResources']` 即可）；API = `register({ value, label, kind?, detail?, sessionId?, cancel? }) → handle { id, value, status, error, cancel(reason), release(), dispose() }`、`list({ sessionId? })`（全局资源 + 该会话资源，视图**永不含 value**）、`get/has/entries/cancel/release/cancelAll/onChange/size/revision`。**语义**：`active → cancelling → cancelled`，取消回调抛错 ⇒ `failed`（记录保留、错误可见、可重试）；取消进行中再请求只返回 `cancelling`（**回调绝不重入**）；`release()` 只摘记录不调回调；插件卸载 ⇒ `dispose` 全部（`unloadTimeoutMs` 默认 3000，超时后仍挂着的记录被强制摘下）。**Client 半**（`client.js`，纯 JS + React）：slot `conversation.session.header.actions`（id `backend-resource`、order **30**，排在 shipped `job-list` 之后），**有资源才出现**；chip 计数 + 可关闭面板（点面板外 / Esc / 滚动 / 右上角 × 都关），行内「关闭」，失败行「重试 / 移除」，关闭中显示「关闭中」；浮层 **portal 到 document.body**（会话标题栏有 overflow:clip + mask，原地渲染会被裁——与 `id:20261106-004` 同一个坑），样式只用 `--dsw-alias-*` token。**HTTP**：`GET /backend-resource/state?session=`（同源可读，返回 `{ok,token,revision,resources}`）与 `POST /backend-resource/cancel`（`{id}` / `{id,release:true}` / `{all:true,reason}`；要求 token 头 `x-dsh-backend-resource` + 同源），实测 200 / 403（无 token、跨源）/ 404（未知 id）/ 405（方法错）分支齐全。**配置**：只有 `unloadTimeoutMs`；**注册表默认空、不带任何内置资源**——最初为了「一装上就能看到界面」内置过一个 5 秒跳动的示例资源，用户确认空态行为无误后已将其从 `index.js`、`cordis.patch.yml`、README 里全部删除（删改后需重启才从源码层面生效，运行中的实例是先用 `POST /backend-resource/cancel` 把那个 `demo-1` 关掉、当场得到空表的）。**验证**：`tests/registry.test.mjs` **14/14 全绿**（命令 `node --test --test-isolation=none \"tests/*.test.mjs\"`，沙箱里裸 `node --test` 会 spawn EPERM）；线上用临时包 `@local/probe-resource`（`inject=['backendResources']` + `ctx.effect(() => handle.dispose)`）实测跨插件注册成功（出现 `probe-2`），把该行关掉后资源立即从列表消失、`Config.listConfigs` 回空，随后 `remove_bundle` 清干净——即「任意 JS 值 + 取消回调」与「卸载即回收」两条契约都端到端成立；关/开本插件行同样热生效（关后路由 404，UI 不刷新页面就自己恢复）。**空态已实测**：关掉最后一个资源后 `state` 回 `[]`、`{all:true}` 得 `cancelled:0`、未知 id 得 404、chip 在一个轮询周期内消失且页面无异常，重新登记后 chip 自动回来。**配色修过一次**：初版面板底色用 `--dsw-alias-bg-overlay`（浅色 `#E9ECF2`、深色 `#61666B`，两种主题下都偏灰）所以看起来「没跟随深浅色」，已改用宿主菜单材质 `--dsw-specific-menu` + `--dsw-menu-backdrop-filter` + `--dsw-elevation-prominent` + `data-menu-material`（运行版 `ui-jobs` 的 `client.js` 里 `.menu` 即此配方）；该版只跑过重启，**面板配色尚未经人眼/截图复核**。**滚动关面板的缺陷已修**：面板原来在任意 document scroll 时关闭（为了不脱锚），而会话每加一行工具卡片、每流一个 token 都在滚动，于是用户看到的是「每一轮调用都自动消失」；现在 scroll/resize 用 rAF 重新锚定到 chip（盒子没变就不重渲染），只有 chip 本身滚出视口才关，并补了「最后一个资源消失时先 setOpen(false)」避免之后误弹开。**另加可变元数据 API**：`update(id, patch)` 与 `touch(id, at?)`（handle 同名方法；`label`/`detail`/`startedAt` 可改，`detail: null` 清空，未知 id 抛 `unknown-resource`，已关闭的 handle 返回 `false` 不抛），用来让生产方刷新 UI 上的「已存活时长」；测试加到 **17 项**。**限制**：改 `index.js` 仍须重启 App 才载入新模块（与 `id:20261112-003` 一致），改 `client.js` 刷新页面即可。【2026-12-04 后续】该插件已改名 @qeggs-dev/dsh-backend-resource 并开源到 github.com/qeggs-dev/dsh-backend-resource，目录移到 dsh_plugins/dsh-backend-resource；本条里的 @local 包名与旧路径已过时，现行事实见 id:20261204-001。",
+      "summary": "新增插件 @local/backend-resource（工作区 〈工作区〉/backend-resource/，v1.0.0…",
+      "tags": [
+        "backend-resource",
+        "desktop",
+        "dsh",
+        "host",
+        "node",
+        "profile"
+      ]
+    },
+    {
+      "id": "20261112-008",
+      "title": "dsh-sqlite 经独立子代理黑盒测试后的修复",
+      "project": "DSH 插件：后台资源管理（backend-resource）",
+      "section": "SEC:02",
+      "body": "（同日，`tests/sqlite.test.mjs` 从 20 项增至 37 项全绿）：①`sqlite_query` 改成**真只读**——写语句/PRAGMA 赋值在打开库前拒绝，执行期再叠一层 authorizer 拒绝全部写动作，读查询不再创建数据库文件；②多语句脚本默认包事务（自管 `BEGIN/COMMIT` 的脚本除外），失败整段回滚；**跨调用不留事务**：脚本留下未提交事务就回滚并回 `closedOpenTransaction: true`；③`backup` 在打开源库前校验 target，且**拒绝覆盖任何已打开的库**（含源库自身，否则会静默覆盖正在使用的文件并丢数据）；④`changes` 改为「本次调用」的 `total_changes` 差值、非 DML 报 0 且不给 `lastInsertRowid`，`totalChanges` 更名 `connectionChanges`（明确含触发器与已回滚行）；⑤重复列名改成 `a`/`a_2`/`A` 不再静默覆盖；⑥`sqlite_schema` 改用 `pragma_table_xinfo`，生成列可列出；⑦路径拒绝含 `:` 的相对路径（挡 `file:` URI 与 NTFS 备用数据流），`database` 与 `path` 同传报错，`PRAGMA foreign_keys` 禁止改写，单行超 `maxBytes` 直接报错而不是返回空结果。**另接入 `@local/backend-resource`**：每条打开的连接登记为 `kind:'sqlite'` 资源（label `main · sqlite/agent.db` / `:memory:`，带 `sessionId`），UI 资源列表可直接关闭（回调 close 并清缓存），插件卸载先 close 再 release；没装该插件时自动降级。实测经 `GET /backend-resource/state` 看到 `sqlite-1`，`POST /cancel` 后连接关闭、再查同 `:memory:` 已是新库。",
+      "summary": "（同日，tests/sqlite.test.mjs 从 20 项增至 37 项全绿）：①sqlite_query 改成真只读——写语句/PRAGMA 赋值在打开库前拒绝，执行期再叠一层 authorizer 拒绝全部写动作…",
+      "tags": [
+        "backend-resource",
+        "close",
+        "kind",
+        "label",
+        "release",
+        "sessionid"
+      ]
+    },
+    {
+      "id": "20261112-007",
+      "title": "dsh-sqlite 增加 sqlite_lifespan…",
+      "project": "DSH 插件：后台资源管理（backend-resource）",
+      "section": "SEC:02",
+      "body": "dsh-sqlite 增加 **`sqlite_lifespan_control`**（`op: open|create|close`，第六个工具）：`open` 传 `path` 只打开**已存在**的文件（不存在则报错并提示 create），返回资源 ID 并保持连接，重复 open 同路径返回同一 ID 且 `alreadyOpen: true`；`create` 传 `path` 创建**新**库并打开（父目录一并建，已存在则报错并提示 open，且不受 `createIfMissing` 限制）；`close` 传该 ID，经 `backendResources.cancel` 走与 UI 面板相同的取消回调（关闭连接 + 清缓存），没装 backend-resource 时退回本地 ID `sqlite-local-N`。其余工具隐式打开时仍按 `createIfMissing`（默认 true）决定是否创建。`sqlite_status` 会为已打开的库显示 `open as <id>`。实测 `open :memory:`→`sqlite-1`、`open scratch/lifespan.db`→`sqlite-2`、重复 open 同 ID、`close` 后文件仍在（只释放连接）、二次 close 报 `No open database with id`、`open` 不存在的文件被拒且不落盘。**性能实测（`time_perf`）**：同步 SQLite 阻塞 Host 事件循环——20 万行 INSERT ~120 ms、20 万行排序读 ~73 ms、**100 万行 INSERT ~593 ms**，故批量写必须分批；读端靠 `iterate()`+`maxRows` 提前停止。",
+      "summary": "open|create|close，第六个工具）：open 传 path 只打开已存在的文件（不存在则报错并提示 create）…",
+      "tags": [
+        "backend-resource",
+        "close",
+        "create",
+        "host",
+        "insert",
+        "open"
+      ]
+    },
+    {
+      "id": "20261112-009",
+      "title": "决策（用户 2026-11-12 要求）",
+      "project": "决策",
+      "section": "SEC:03",
+      "body": "跨会话记忆从工作区根的 `MEMORY.md` 迁移到 `MEMORY.db`（SQLite），原 Markdown 文件已删除，原文逐字快照留在 `snapshots` 表（`meta.source_sha256` 可核对）。结构：`sections` 存章节（`section_key` = SEC:00–08，是取代 `<!-- SEC:NN -->` 的稳定锚点）、`entries` 存条目（id / date / content / status / group_label）、`attachments` 存附件登记表、`attachment_categories` 存附件分类。读写一律用 sqlite 工具（`sqlite_query` 只读、`sqlite_exec` 写），不再用 `read` / `edit` 操作记忆库。配套规范同步改写在工作区 `AGENTS.md`。理由：用户要求改用 SQLite 存储；顺带把「整文件读取」换成按章节 / 项目 / 关键词查询，避免每次会话加载二十多万字符。条目为 append-only：`DELETE` 被触发器拒绝，失效一律改 `status` + 移到 SEC:05。 关键词存在 `entry_tags`（迁移时按「项目小节名 + 技术标识符」自动播种），结构演进记在 `schema_migrations`；另预留 `entries.extra` / `sections.extra`（JSON）与 `entry_links`（条目关系）作为扩展点。",
+      "summary": "跨会话记忆从工作区根的 MEMORY.md 迁移到 MEMORY.db（SQLite），原 Markdown 文件已删除，原文逐字快照留在 snapshots 表（meta.source_sha256 可核对）。…",
+      "tags": []
+    },
+    {
+      "id": "20261112-014",
+      "title": "决策（2026-11-12，用户当场选定）",
+      "project": "决策",
+      "section": "SEC:03",
+      "body": "**暂不把 QQBot 后端主服务（Backend/develop/core）从请求驱动改成事件驱动**。用户原话是「突然发现似乎不重构也是可以的」。判断依据只有一条：**接下来还会不会加新的对话入口**——只有 HTTP 一个就停在那里（重复管道的债固定为 330 行，不值得动），再加（定时任务 / 旁听 / 程序触发 / 其它工具）才回本。若将来重启这件事，最小切口（1–2 天、可逆）是：把「回合」提成一等对象（合并 TaskLifespan + TaskPool + content_buffers_pools），Core.chat(turn) 去掉 FastAPI_Request，url_for 换成提交时带入的 base_url（需新增 server.public_base_url 配置键），HTTP 契约一个字节不改，最后把 sub_agent 改成它的客户端，用「两个入口共用一条管道」这个事实来验证总线是否值得加。**「重写整个服务器」被判定为错误路径**：领域层对 Web 框架的依赖实测只有一处 url_for，真正的债是「回合不是一等对象」而不是 HTTP；用户最初表达的是「所有消息都走事件总线、Agent 订阅事件拉起回合、工具订阅事件取信息」，这个形态在抽出 Turn 之后是加法而不是重写。",
+      "summary": "暂不把 QQBot 后端主服务（Backend/develop/core）从请求驱动改成事件驱动。…",
+      "tags": [
+        "qqbot",
+        "repeater",
+        "事件驱动",
+        "架构决策",
+        "重构"
+      ]
+    },
+    {
+      "id": "20261112-015",
+      "title": "Backend/develop/core 的请求驱动现状（202…",
+      "project": "QQBot 后端主服务（Backend/develop core）",
+      "section": "SEC:02",
+      "body": "Backend/develop/core 的请求驱动现状（2026-11-12 实读代码，非推测）：\n①**第二个入口已经存在且是复制品**——`tool_caller/tools/sub_agent.py` 共 330 行，把 Core.chat 的中段（取模型 / 合并 tool 白名单 / 构造 Request / 起 ModelRequester / 解析输出）手工重抄约 180 行；它还带 continuous_run，用 `await runtime.input.wait()` 自建常驻循环，即一个工具自己实现了一个回合的生命周期，但这个「回合」没有 turn id、没有状态栈、没有请求日志、不存上下文。\n②`fastapi_request` 全项目 18 处引用，**真实用途只有 1 处**：`core/image/parse_response.py:37` 的 `url_for(\"files.generated_image\")` 拼生成图绝对 URL，其余 17 处全是搬运链 chat → ModelRequester → ToolsCaller → RuntimePackage。\n③`pools/awaitable_pool/task_pool.py` 的 run_task 是「create_task 后 await」的等待器，不是队列；同一对象兼任并发闸门（Semaphore）与 break 的取消索引。\n④流式消费端 `model_requester/_caller.py:68` 是 `wait_for(queue.get(), 10)` 连续失败 5 次就静默 break——慢 50 秒等于流无声结束、客户端以为正常完成，是用户自己那条「不允许静默生效或静默失效」纪律的反例。\n⑤全项目没有任何事件总线 / 发布订阅抽象；唯一异步面是 `GET /generate/chat/buffer/{user_id}` 读 content_buffers_pools。\n⑥版本号不一致：pyproject.toml 是 4.9.11.0，core/_info.py 是 4.〈内网地址〉。",
+      "summary": "①第二个入口已经存在且是复制品——tool_caller/tools/sub_agent.py 共 330 行…",
+      "tags": [
+        "fastapi",
+        "qqbot",
+        "repeater",
+        "sub_agent",
+        "代码事实"
+      ]
+    },
+    {
+      "id": "20261112-016",
+      "title": "侧边栏开关悬停出二维码（停留 1 秒才弹，防误触）",
+      "project": "dsh-ui-port-mirror（界面端口镜像）",
+      "section": "SEC:02",
+      "body": "镜像「已开启且暴露到局域网」时，鼠标在 sidebar.footer.action 的开关上停留 1000 ms 后才创建浮层；提前移开（加 onBlur / 卸载）会 clearTimeout 并移除，所以贴着边划过去不会生成票据。浮层是命令式的——DOM 建 div[data-uipm-qr-pop] 追加到 document.body（position:fixed，按 buttonRef 的 getBoundingClientRect 算 left / bottom），避免侧边栏 overflow / transform 裁切；图片地址带 ?v=<时间戳>，每次弹出取 currentTicket（120 s 内复用同一张票，不是每次新建）；文案「扫码在手机上打开」。未开启或未暴露（host 回环）时不弹。实测 verify-client.mjs：bundle 含 qrHoverTitle 与 data-uipm-qr-pop。",
+      "summary": "镜像「已开启且暴露到局域网」时，鼠标在 sidebar.footer.action 的开关上停留 1000 ms 后才创建浮层；提前移开（加 onBlur / 卸载）会 clearTimeout 并移除，所以贴着边划过去不会生成票据。…",
+      "tags": [
+        "cordis",
+        "qrcode",
+        "ui-plugin",
+        "端口镜像"
+      ]
+    },
+    {
+      "id": "20261112-019",
+      "title": "capture_screen 增加 cursor 参数（…",
+      "project": "DSH 插件：整屏截图（dsh-screenshot）",
+      "section": "SEC:02",
+      "body": "`capture_screen` 增加 `cursor` 参数（默认 true，传 false 关闭）：截图时把会话鼠标指针画进图里。`PrintWindow` 与 `CopyFromScreen` 都不带光标，所以用 `GetCursorInfo` 取光标句柄与屏幕坐标、`GetIconInfo` 取热点，再 `Graphics.DrawIcon`（`Icon.FromHandle` 包装，绝不 Dispose/Destroy 共享光标句柄）按「屏幕坐标 − 原图原点 − 热点」画；屏幕模式光标可见就画，窗口模式还要求 `WindowFromPoint` 的根窗口就是目标窗口（截被遮挡窗口时不会假装指针在它上面），meta 里的 `cursor` 如实反映这次到底画没画。**实测**：整屏 2560×1440 在 (2178,941) 画出手形指针；`-ImageName 'DeepSeek Harness'` 得 cursor=true 且图里能看到手形光标（约 980,553），同一时刻 `-ImageName 'Code'`（被 DSH 挡住）为 cursor=false。**坑**：`DrawIcon` 画进 32bppArgb 位图后 alpha 正常（保存的 PNG 仍不透明），但热点偏移必须减掉，否则光标整体偏 16px。 **返回坐标**（同日追加）：结果里另有 `mouse: {x, y, inside}`（指针可见时才有；即使 `cursor: false` 也返回），**x/y 一律是系统屏幕坐标**（多显示器也以它为准；全屏图取 VirtualScreen 包围盒、左上角可能为负，坐标也不偏移），窗口模式另在 `mouse.window` 给相对窗口左上角（DWM 外框）的坐标；x/y 是光标热点位置而不是图标左上角，`inside` 表示是否落在画面内，窗口被挡住时仍返回坐标但 `cursor=false`。实测窗口 `mouse=(2220,1011)`、`mouse.window=(1888,838)`，差额正好是窗口原点 (332,173)；整屏同一次为 (2148,980)。 **理由参数**（同日追加）：`capture_screen` 新增**必填** `reason`（string）：说明为什么截这张图，会原样进审批卡片的 `displayReason`（`…？原因：<reason>`）与内部 `reason`（末尾 `(reason: <reason>)`）；空串/纯空白与超过 500 字符在 `execute` 里直接报错；会话已是 `danger-full-access` 时不弹卡，但理由仍随工具调用记进会话日志。它只影响审批文案，不写进 PNG。",
+      "summary": "截图时把会话鼠标指针画进图里。…",
+      "tags": [
+        "dsh-screenshot",
+        "printwindow",
+        "windows",
+        "截图",
+        "插件",
+        "鼠标指针"
+      ]
+    },
+    {
+      "id": "20261112-021",
+      "title": "Pr 2020 的 VST3 宿主拒绝 APVTS 构建参数",
+      "project": "Premiere 音频工具（pr-audio）",
+      "section": "SEC:02",
+      "body": "，而且不给任何错误提示——插件管理器里只显示「工作不正常」，同时把 DLL 路径写进 `%APPDATA%\\Adobe\\Premiere Pro\\14.0\\DynamicAudioPlugInBlacklist.xml`。二分实测排除项：JUCE 9 / VST3 SDK 3.8、分类字符串 `Fx|Pitch Shift`、真实编辑器、Signalsmith core、bypass 参数、延迟上报、DSP 处理路径、tail 长度、choice 参数**都不是原因**；改成裸 `AudioParameterFloat/Choice/Bool` + 手写 ValueTree 状态序列化后**立即通过**。结论：JUCE 项目若目标宿主包含老版 Pr，参数层不要用 APVTS。Ghidra 旁证：Pr 在 `dvaaudiofilterhost.dll` 的 `VST3AudioFilter` 构造里，组件创建/初始化/取 `IAudioProcessor` 任一失败就抛 `Could not create component` 并拉黑。修复后的 `PR Stretch.vst3` SHA256 `4E0F3F85…78ECA64B`，在效果面板里位于 `VST3 → 变调 → pr-audio → PR Stretch`。",
+      "summary": "，而且不给任何错误提示——插件管理器里只显示「工作不正常」，同时把 DLL 路径写进 %APPDATA%\\Adobe\\Premiere Pro\\14.0\\DynamicAudioPlugInBlacklist.xml。…",
+      "tags": [
+        "apvts",
+        "juce",
+        "pr-audio",
+        "premiere",
+        "vst3"
+      ]
+    },
+    {
+      "id": "20261112-022",
+      "title": "Pr 的 CEP manifest 里宿主标识必须是 PP…",
+      "project": "Premiere 音频工具（pr-audio）",
+      "section": "SEC:02",
+      "body": "Pr 的 CEP manifest 里**宿主标识必须是 `PPRO`，不是 `PR`**：写 `<Host Name=\"PR\">` 会被 PlugPlug 判为「不支持本宿主」静默跳过，整项「窗口 → 扩展」变灰（菜单项存在但不可点）。Pr 2020 使用 CEP 9，调试模式键是 `HKCU\\SOFTWARE\\Adobe\\CSXS.9\\PlayerDebugMode = \"1\"`（字符串型，同时写 .10/.11/.12 更保险），扩展装在 `%APPDATA%\\Adobe\\CEP\\extensions\\<BundleId>\\`。另外本机 **火绒会拦截 Pr 的音频硬件初始化**，表现为每次启动弹「MME 设备内部错误」，此时 Pr 没有可用音频输出、做不了听感测试（火绒放行后仍需重启 Pr）。",
+      "summary": "写 <Host Name=\"PR\"> 会被 PlugPlug 判为「不支持本宿主」静默跳过，整项「窗口 → 扩展」变灰（菜单项存在但不可点）。…",
+      "tags": [
+        "cep",
+        "ppro",
+        "pr-audio",
+        "premiere",
+        "火绒",
+        "音频设备"
+      ]
+    },
+    {
+      "id": "20261112-023",
+      "title": "PR Stretch.vst3 在 Pr 2020 里真正跑…",
+      "project": "Premiere 音频工具（pr-audio）",
+      "section": "SEC:02",
+      "body": "`PR Stretch.vst3` 在 Pr 2020 里真正跑通的最终形态是 **无自定义编辑器版本**（v1，SHA256 `03A64976…B1603716`）：`hasEditor()=false`、`createEditor()` 返回 nullptr，其余全部保留（5 个裸参数、Signalsmith core、F0 检测、预延迟、延迟上报 3456、`processBlockBypassed`、手写 ValueTree 状态序列化、tail 0.25）。参数在 Pr 的「效果控件 → 各个参数」里直接调，可画关键帧。**自定义编辑器 `PrAudioStretchEditor` 会让 Pr 2020 一实例化就崩**：Frida 抓到 `access-violation read at 0x0`，`rip=MSVCP140.dll+0x18c34`（C++ 标准异常抛出辅助函数），调用栈全部落在插件模块内（`PR Stretch.vst3+0x20f7f7` 等），宿主侧为 `dvaaudiofilterhost.dll → AudioFilterHost.dll`。二分验证：C1（关编辑器）可用；C2（关延迟上报）、C3（关 DSP）都带编辑器、都崩；C1+C3 叠加、C2+C3 叠加均失败。结论：**编辑器是唯一变量，与延迟上报、DSP、参数、状态序列化无关**。嫌疑指向 `ParameterAttachment` / `SliderParameterAttachment` 的 `sendInitialUpdate()` 异步回调（可能对空 `std::function` 调用）。",
+      "summary": "hasEditor()=false…",
+      "tags": [
+        "frida",
+        "pr-audio",
+        "premiere",
+        "vst3",
+        "崩溃排查",
+        "编辑器"
+      ]
+    },
+    {
+      "id": "20261112-025",
+      "title": "决策（2026-11-12，用户确认原话「那就确定了」）",
+      "project": "决策",
+      "section": "SEC:03",
+      "body": "用户从短视频得到的少儿编程产品想法，形态定为**纯工具**，用途写定为**学习、创作、生态接入**三项；不做课程、不做社区/平台。理由链（本会话逐轮确立，均为用户当场认可）：①课程形态要向家长证明效果并承担教学责任，撞「不能替别人的东西担责／不能按时交差／不能一对一接触」三条约束；②平台/社区形态要求内容落在自家平台上，因而需要审核岗、未成年人内容值守、账号与儿童个人信息处理，同样撞约束，且是持续人力成本；③社交需求改为「接入既有 MC 生态」——作品导出为标准格式（.mcpack／数据包文件夹），发布发生在 QQ 群 / B 站 / 贴吧 / 同学的服务器，产品零审核零运营，对国内受众实际只需格式兼容、无需任何 API 对接；④编辑与导出按「编译器」身份定义（用户自己限定范围就是导出与编辑，不是整个产品）：导出物不带任何平台痕迹（水印／署名／回传／账号），可独立运行、可被别的工具接手，须导出**源**而非成品；作品上也不带任何能力标签（等级／段位／掌握度／年龄段／AI 参与度），那些数据只留在内部供教学判断；派生推论是 AI 不持有编辑器的写权限，要它帮忙走对话、结果由孩子自己搬进来。领域入口定为 **Minecraft 数据包 + mcfunction**（Java 版 mod 需要 JDK/Gradle/IDE，孩子进不去），已知竞品为 Minecraft 教育版 Code Builder（证明需求存在、但只能做被指定的练习）。教学机制为「同一项目多难度重实现 + 两次实现差异的突击对比」，其技术前提正是作品为真实文件、可快照、可 diff。首页不放推荐与热门（内容会回流到自家平台、热榜是最强排序器而用户刚要求不给孩子可比较的标记、个性化需账号与行为追踪、推荐的目的与「教成功即毕业」反向），只放自己的项目（最近改动优先）+ 一句从本地状态生成的具体下一步 + 极少的起点模板。",
+      "summary": "用户从短视频得到的少儿编程产品想法，形态定为纯工具，用途写定为学习、创作、生态接入三项；不做课程、不做社区/平台。…",
+      "tags": [
+        "datapack",
+        "minecraft",
+        "产品设计",
+        "商业模式",
+        "少儿编程",
+        "形态决策",
+        "编译器"
+      ]
+    },
+    {
+      "id": "20261112-026",
+      "title": "未决（2026-11-12，承 20261112-025 的少儿…",
+      "project": "待办",
+      "section": "SEC:04",
+      "body": "未决（2026-11-12，承 20261112-025 的少儿编程纯工具项目；这些是验收而非设计，未答则设计无法收敛）：①那三到五条「认知习惯」尚未列出——已从产品机制倒推出三条候选（读懂别人的结构、定位对应位置、验证修补结果），另缺「从零分解」的训练；②目标年龄未定，6–8 岁与 12–15 岁对应的「AI 干起来费劲的任务」几乎不相交；③第一个真实孩子的观察未做，缺的那条数据是「他在哪个具体动作上第一次问『这个怎么做』」；④编辑器与对话两处的门朝哪开未定（产品判断＝给孩子贴「你不行」，孩子自己按＝卡住的孩子永远待在对话里）；⑤作品随 MC 版本失效后的处理未定（声明版本自负，或做迁移能力——后者是持续跟版成本）；⑥分发入口（下载页）尚未考虑。",
+      "summary": "①那三到五条「认知习惯」尚未列出——已从产品机制倒推出三条候选（读懂别人的结构、定位对应位置、验证修补结果）…",
+      "tags": [
+        "产品设计",
+        "少儿编程",
+        "待办"
+      ]
+    },
+    {
+      "id": "20261112-027",
+      "title": "本会话最终表述（2026-11-12，用户收束语「嗯，那就这样吧」）",
+      "project": "决策",
+      "section": "SEC:03",
+      "body": "**「学到任何东西是理想，用学到的知识做出东西是目标。」** 这是承 20261112-025 的定稿，把用途从「学习、创作、生态接入」压成一句可操作的话。随之确定的边界与判据：(1)**边界不是「学任何东西」，是「做出任何东西」**——判据为「这件事有没有一个能离开这套工具的成品」；做饭符合（一道菜／一张照片／一份菜谱都是成品），读书、看视频、听课、纯聊天不符合。理由是「任何领域都能教」会抹掉产品唯一性（比不过免费的通用模型），且与用户自己用过的逻辑一致（给同行做的东西赚不到钱）。(2)**编译器身份跨领域的泛化**：成品离开这套工具之后还能被别人用（菜谱即可执行文件）。(3)**两条判据**：入口判据——三十秒内让他动一下并看见结果（防念头在等待里死掉）；收口判据——结束之后他能用一句属于他自己的话，说清自己得到了什么（防聊了一场什么都没留下）。编程／数据包类强在入口，写作／复盘类强在收口，对话两头都不占。(4)**对话的位置**：不在开头也不在结尾，在「我卡住了」的中段；树洞的结构性保证是 AI 不持有编辑器写权限（聊天成果必须孩子亲手搬进去），学习发生的可观察证据是「磁盘上多了一样东西，或那样东西变了」。(5)**留痕形态**：每次结束留**一句话**（不是一段话——一段会变倾诉，一句才逼成结论），本地文本、不评分、不对比、不显示连续天数；入口命名不得带「心情／感受／倾诉」，因为入口的名字决定它长成日记还是复盘。(6)**不阻止树洞，只让树洞没有下文**：首页那句「下一步」从文件状态生成，于是纯聊天的会话结束后产品无话可说；真正的风险不是孩子变树洞，是入口做得太舒服让对话赢过编辑器。",
+      "summary": "「学到任何东西是理想，用学到的知识做出东西是目标。…",
+      "tags": [
+        "产品设计",
+        "学习判据",
+        "少儿编程",
+        "形态决策",
+        "编译器"
+      ]
+    }
+  ]
+}

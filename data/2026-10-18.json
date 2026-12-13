@@ -1,0 +1,104 @@
+{
+  "schemaVersion": 1,
+  "generator": "build_log.mjs 1.0.0",
+  "date": "2026-10-18",
+  "weekday": "周六",
+  "entries": [
+    {
+      "id": "20261018-002",
+      "title": "桌面版 DSH 已从 0.2.0-rc.2 升到 0.2.1…",
+      "project": "DSH Agent Preset",
+      "section": "SEC:02",
+      "body": "桌面版 DSH 已从 0.2.0-rc.2 升到 **0.2.1-rc.2**（`app.asar` 内 `dsh/package.json` 与抽查的 `@deepseek-ai/*` 均为 0.2.1-rc.2），**内置提示词变量只剩 `provider` 与 `model`，`cwd` 已被移除**：0.2.0 的 dsh-system-prompt README 写「循环提供 model 与 cwd」，0.2.1 改为「provider 和 model」并明文要求从 preset 的 persona 中删掉 `Your working directory is {{cwd}}.`；未注册变量在 `renderPrompt` 阶段**抛错**（用安装版代码实测：`unknown prompt variable \"{{cwd}}\" in section \"deployment:persona-prefix\"; registered variables: provider, model`），所以症状是**整个提示词组装失败、请求发不出去**，不是显示字面量。故 profile patch 里 8 个自建预设（collab / plan / introvert / pity / slacker / discuss / confident / gossip，其 persona 文本都含 `{{cwd}}`）在 0.2.1 下全部不可用，而 `selectedDefault: collab` 让默认新会话直接撞上；`{{model}}` 仍正常。工作目录现由 working-directory 服务以**必需的 runtime context** 提供（不会被 `suppressRuntimeContext()` 移除），删掉该半句即可。注意 `dsh-〈主机名〉/generate.mjs` 的 persona 源除 `personas\\*.txt`（仅 collab/discuss/confident/gossip 有）外还回落到旧 `.agent-presets\\<id>\\agent.cordis.yml`（plan/introvert/pity/slacker 无 txt 覆盖），只改 live patch 而不改这些源，重跑 `--append` 会把 `{{cwd}}` 写回去。**已于 2026-10-18 同日修复**：live patch 的 8 处与 `personas/{collab,discuss,confident,gossip}.txt` 均已删掉该句，`generate.mjs` 另加两道防线（生成时剥离旧源里的 `{{cwd}}`、生成后校验只允许 `model`/`provider`），`generated.patch.yml` 已重跑，两个测试与 8 份 persona 的 `renderPrompt` 实测全部通过；改前备份在 `.tmp/cordis.patch.yml.bak-20261018`。另：0.2.1 的 shipped standard 已去掉 `tool-ralph` / `tool-subagent-claude-code`、新增 `time-context`，而生成器仍固定抓 0.2.0-rc.2 的 standard 缓存（这些行在预设里都是 `disabled: true`，暂不致错）",
+      "summary": "桌面版 DSH 已从 0.2.0-rc.2 升到 0.2.1-rc.2（app.asar 内 dsh/package.json 与抽查的 @deepseek-ai/* 均为 0.2.1-rc.2）…",
+      "tags": [
+        "collab",
+        "deepseek-ai",
+        "dsh",
+        "patch",
+        "preset",
+        "profile"
+      ]
+    },
+    {
+      "id": "20261018-001",
+      "title": "DataServer 项目位于 QQBot/DataServer/develop",
+      "project": "DataServer（QQBot 静态数据服务）",
+      "section": "SEC:02",
+      "body": "DataServer 项目位于 `〈项目目录〉/QQBot/DataServer/develop`（Python 3.11.9 + FastAPI 0.143.2，poetry `package-mode=false`，venv 在 `.venv`，版本 1.0.0），把目录虚拟化成 HTTP 文件服务；2026-10-18 为其补齐 stdlib `unittest` 测试套件 `tests/`（**182 个用例全部通过、0 expected failure**，运行 `.venv\\Scripts\\python.exe -m unittest discover -v`，无需 pytest/httpx，HTTP 层用自写 ASGI 驱动），同日按用户要求修好了接口缺陷：读写统一到 `_file_path()`、根目录可列、错误映射为 404/400/500、`/operations/info` 返回 JSON、空工作区自动建 `index.json`、`configs/` 自动创建、响应补 `Content-Type`、`write()` 目标不存在时自动创建节点并落盘索引、新增 `DELETE /operations/delete/{path}`（文件/空目录/递归删除；根目录 403、非空目录 409）；`_create_dir_node()` 已按创建/校验语义修好但仍无调用方；剩余非接口问题 D10–D11（配置键大小写静默失效、`create_app()` 工厂不完整）记录在 `tests/KNOWN_ISSUES.md`",
+      "summary": "DataServer 项目位于 〈项目目录〉/QQBot/DataServer/develop（Python 3.11.9 + FastAPI 0.143.2，poetry package-mode=false，venv 在 .venv…",
+      "tags": [
+        "dataserver",
+        "delete",
+        "python",
+        "qqbot",
+        "venv",
+        "write"
+      ]
+    },
+    {
+      "id": "20261018-003",
+      "title": "桌面版 DSH 的窗口几何壳层完全不记忆",
+      "project": "桌面版窗口尺寸（dsh-window-keeper）",
+      "section": "SEC:02",
+      "body": "`lib/main.js` 的 `createWindow()` 写死 `width:1280, height:820, minWidth:520, minHeight:600`，全文件没有 `window-state`/`getNormalBounds` 之类的回读逻辑（唯一的 `getBounds` 属于付费页子视图），壳自己的 `%APPDATA%\\@deepseek-ai\\dsh-desktop\\desktop\\settings.json` 只校验 `updates.allowTestAuthPopupWindow` 一个键。改 `resources\\app.asar` 不是可选项：`DeepSeek Harness.exe` 的 `ELECTRONASAR` 资源里嵌着完整性清单 `[{\"file\":\"resources\\\\app.asar\",\"alg\":\"SHA256\",\"value\":\"487721b3…\"}]`（Electron 的 asar 完整性 fuse），且 App 走 nightly 自动更新会覆盖补丁",
+      "summary": "lib/main.js 的 createWindow() 写死 width:1280, height:820, minWidth:520, minHeight:600…",
+      "tags": [
+        "deepseek-ai",
+        "desktop",
+        "dsh",
+        "dsh-window-keeper",
+        "electron",
+        "sha256"
+      ]
+    },
+    {
+      "id": "20261018-004",
+      "title": "已装 Host 插件 @local/dsh-window-…",
+      "project": "桌面版窗口尺寸（dsh-window-keeper）",
+      "section": "SEC:02",
+      "body": "已装 Host 插件 **`@local/dsh-window-keeper`**（工作区 `dsh_plugins\\dsh-window-keeper\\`（2026-11-13 迁入），桌面 profile，行 id `window-keeper`，`plugin_manager install_bundle` 安装）解决窗口记忆：用 Koffi 调 user32 找主窗口（类名 `Chrome_WidgetWin_1` + 无 owner + `WS_THICKFRAME` + 进程 exe 等于 `process.execPath`，据此排除 IME、托盘、`Chrome_WidgetWin_0` 与固定尺寸欢迎窗），用 `SetWinEventHook` 订阅窗口事件（全程不轮询）、**事件停下 3 秒后**才读 `GetWindowPlacement` 的 `rcNormalPosition`（最大化时仍是还原矩形）与最大化标志写入 `%APPDATA%\\@deepseek-ai\\dsh-desktop\\desktop\\window-state.json`（2026-11-14 起；此前误放在插件目录内），启动时趁窗口仍隐藏（`show:false`）`SetWindowPos` 还原，之后 4 秒内最多纠正 3 次；状态文件只在启动时读一次，手工改它要等下次启动才生效。实测已生效：应用 2003 与 2002 宽均成功（窗口矩形 330,183,2332,1274），诊断日志在 `window-state.json.log`。实现要点：Koffi 必须用 `createRequire(<resources>\\app.asar\\dsh\\package.json)` 解析（原生件在 `app.asar.unpacked`），koffi 结构体类型名要写进函数签名（写成 `RECT` 会报 `Unknown or invalid type name`）；**Win32 钩子回调只投递给「自己取消息」的线程**，所以钩子装在 worker 线程里，用 `MsgWaitForMultipleObjects(0,null,false,INFINITE,QS_ALLINPUT)` 阻塞等消息、`PeekMessageW` 取空队列、再用 `setImmediate` 把控制权交回 JS —— 这样既不阻塞 Host 事件循环也不是轮询，Koffi 的回调会在 worker 的 isolate 里正常投递（实测自建窗口移动 5 次收到 5 个窗口级事件）",
+      "summary": "已装 Host 插件 @local/dsh-window-keeper（工作区 dsh_plugins\\dsh-window-keeper\\（2026-11-13 迁入），桌面 profile，行 id window-keeper…",
+      "tags": [
+        "app.asar",
+        "dsh-window-keeper",
+        "host",
+        "install_bundle",
+        "package.json",
+        "profile"
+      ]
+    },
+    {
+      "id": "20261018-006",
+      "title": "桌面版 DSH 的窗口能力位置（回答「框架能不能检测分辨率/尺寸变化」的根据）",
+      "project": "桌面版窗口尺寸（dsh-window-keeper）",
+      "section": "SEC:02",
+      "body": "Electron 主进程本来就有 `win.on('resize'/'move'/'maximize')`、`getBounds/getNormalBounds/isMaximized` 与 `screen.on('display-metrics-changed'/'display-added'/'display-removed')`，渲染进程有 `window.resize`/`matchMedia('(resolution: …)')`/`devicePixelRatio`；**但 DSH 的 `lib/main.js` 一个都没订阅**，preload 只暴露 boot / directory picker / locale / updates / `dshPlatform`（付费页子视图）与 `window-fullscreen` 推送，**没有任何读写窗口几何的 IPC**；Cordis 是插件/服务框架、没有 window/display 概念，插件又跑在 Host 子进程里摸不到 `BrowserWindow` —— 所以对插件作者来说这个能力等于不存在，只能走 Win32",
+      "summary": "Electron 主进程本来就有 win.on('resize'/'move'/'maximize')…",
+      "tags": [
+        "cordis",
+        "dsh",
+        "dsh-window-keeper",
+        "electron",
+        "host",
+        "win32"
+      ]
+    },
+    {
+      "id": "20261018-005",
+      "title": "DSH 的 pwsh 沙箱子进程是低完整性 + 受限令牌…",
+      "project": "桌面版窗口尺寸（dsh-window-keeper）",
+      "section": "SEC:02",
+      "body": "DSH 的 pwsh 沙箱子进程是**低完整性 + 受限令牌**，跨进程 `SetWindowPos` 对它返回 `Win32 5（拒绝访问）`（UIPI）；同一操作由 **Host 进程**（中完整性、无受限令牌）执行则成功。所以「从插件里改桌面窗口」可行、从 `pwsh` 工具里改不可行，验证时要认准是哪个进程在做",
+      "summary": "DSH 的 pwsh 沙箱子进程是低完整性 + 受限令牌，跨进程 SetWindowPos 对它返回 Win32 5（拒绝访问）（UIPI）；同一操作由 Host 进程（中完整性、无受限令牌）执行则成功。…",
+      "tags": [
+        "dsh",
+        "dsh-window-keeper",
+        "host",
+        "pwsh",
+        "setwindowpos",
+        "win32"
+      ]
+    }
+  ]
+}

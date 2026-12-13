@@ -1,0 +1,76 @@
+{
+  "schemaVersion": 1,
+  "generator": "build_log.mjs 1.0.0",
+  "date": "2026-11-22",
+  "weekday": "周六",
+  "entries": [
+    {
+      "id": "20261122-001",
+      "title": "dsh-new-page 0.5.0（commit 21bb97…",
+      "project": "DSH 插件：自定义标签页（dsh-new-page）",
+      "section": "SEC:02",
+      "body": "dsh-new-page 0.5.0（commit 21bb979）新增「登录态 + 请求缓存」：页面里的 fetch/XHR 被桥接拦截，经父页面转发到 Host `POST /dsh-new-page/http`，由 Host 用 Node 直连目标站点（无 CORS）。登录态：每个数据池一个 cookies/<pool>.json 罐，保存所有代理响应的 Set-Cookie（domain/path/expires/secure/httpOnly/sameSite，≤500 条），后续请求与 np_load_page/page navigate 的 HTML 抓取都带匹配 cookie；页面自带的 cookie 头被忽略，document.cookie 仍是页面本地虚拟罐。请求缓存：cache/<pool>/<sha256>.json，键 = pool+method+URL+cookie 头，遵守 no-store/max-age，ETag/Last-Modified 重新验证（304 刷新），网络错误退回 stale；单条 ≤4 MiB、单池 ≤64 MiB，最旧淘汰。重定向改为手动逐跳，每一跳重新校验私网/回环（堵住 public→127.0.0.1 的 SSRF）。客户端 shim 支持 fetch 与 async XHR（text/json/arraybuffer/blob，事件/readyState），sync XHR/non-http 回退原生；WebSocket/EventSource 不代理。设置页每个池显示「缓存 N 条 / X · 登录 Cookie M」并可清空缓存、清空登录 Cookie。实机：Bilibili 页面内 fetch 与 XHR 调 nav 均 200（code:-101），二维码登录接口 code:0 有 qrcode_key；经代理加载首页捕获 buvid3/b_nut（loginCookies 2），缓存 39–47 条/137 KiB，静态 JSON 第二次 fromCache true；清空后归零、重载恢复。限制：未完成扫码，真实登录态未验证；IndexedDB/CacheStorage/SW 仍不可用；大于 12 MiB 的响应/媒体流不走代理；登录仍取决于站点 API 流程（UA/IP/验证码/WS）。",
+      "summary": "页面里的 fetch/XHR 被桥接拦截，经父页面转发到 Host POST /dsh-new-page/http…",
+      "tags": [
+        "cookie",
+        "dsh-new-page",
+        "代理",
+        "登录态",
+        "请求缓存"
+      ]
+    },
+    {
+      "id": "20261122-002",
+      "title": "mock_chatui（聊天记录工坊）",
+      "project": "聊天记录工坊（mock_chatui）",
+      "section": "SEC:02",
+      "body": "项目位于 〈工作区〉/mock_chatui。多页静态网页：index.html 空壳工作台 + chat.html 聊天页 + editor.html 编辑页，共用 css/app.css 与 js/core.js、render.js、ui.js；数据存 localStorage（mock_chatui:dataset:v1），结构为 OneBot 12 事件/消息段 + 本地 files 表（图片 dataUrl、语音/文件元数据），聊天名/群号/成员数仅在 sessions 外层，qq.face 为扩展消息段。交互：聊天页输入框左侧选角色、直接发送，长按输入框进详细编辑；右上角菜单开角色池，左上角返回键（或标题/齿轮）开设置侧栏；编辑页左侧聊天页展示，右侧角色池 + 详细编辑器（桌面并排，窄屏变抽屉/全屏浮层）。导出用 Canvas 重绘 PNG（720/1080/1440 宽，可选标题栏/状态栏），全程不联网。dist/ 为内联 CSS/JS 的单文件构建（node tools/build-single.mjs）。已用 Edge headless 截图与 DSH np 页实测：直接发送、拖拽角色插入、消息段增删、撤销/重做、导入导出、localStorage 跨页共享、QQ/微信深浅色与 PNG 导出。（项目于 2026-11-22 改名为 mock_chatui；旧 chatlog-mock:* 数据键在启动时一次性迁移到 mock_chatui:*）多语言（2026-11-22）：新增 js/i18n.js（zh/en，零依赖），工作台顶栏与设置抽屉可切换，语言键 mock_chatui:lang；静态/动态界面、日期分隔、通知、校验与 Canvas 导出随语言切换，用户聊天内容不翻译；QQ 表情英文名在 CM.FACE_EN。右键 / 长按菜单（2026-11-22）：消息画布、消息流行和角色卡片支持桌面右键与触屏长按 520ms；消息菜单含详细编辑、复制文本、复制、上移、下移、删除；角色菜单含设为发送身份、插入消息、编辑角色、删除角色；桌面跟随指针，手机底部动作面板，Esc / 点外部关闭；输入框保留长按详细编辑，桌面右键输入框使用系统文本菜单。",
+      "summary": "项目位于 〈工作区〉/mock_chatui。…",
+      "tags": [
+        "canvas",
+        "chatlog-mock",
+        "context-menu",
+        "i18n",
+        "localstorage",
+        "mock_chatui",
+        "onebot12",
+        "ui",
+        "网页",
+        "聊天记录"
+      ]
+    },
+    {
+      "id": "20261122-003",
+      "title": "dsh-new-page 0.6.0（commit 870c0e…",
+      "project": "DSH 插件：自定义标签页（dsh-new-page）",
+      "section": "SEC:02",
+      "body": "dsh-new-page 0.6.0（commit 870c0eb）新增 np_screenshot 工具与 capture.js：页面 iframe 是不透明源、父页面读不到像素，所以客户端只上报标签页矩形（页面 CSS px：left/top/width/height/dpr/clipped，通过 /events 的 rects 与 POST /rect 返回），Host 用 Koffi 绑 Win32 GDI 捕获整个 DSH 窗口（PrintWindow + PW_RENDERFULLCONTENT=2，失败或整帧全黑时退回窗口矩形 BitBlt），再按 ClientToScreen 得到的客户区原点换算、按 dpr 裁剪；窗口级捕获无视遮挡，别的窗口盖住 DSH 也能截到页面。PNG 用 node:zlib 自写编码（不依赖 PowerShell）。fullPage:true 时先逐屏滚动探底（最多 12 屏）触发懒加载并量最终高度，然后在每次截图前隐藏 position:fixed/sticky 元素（防止固定头部重复），按 scrollTop×frameScale 拼进 RGBA 画布，结束后恢复原滚动位置与元素 visibility；上限 40 屏/3000 万像素。实测：Bilibili 首页可见截图 913×1060 与标签页一致；fullPage 913×4230、5 屏拼接，懒加载内容完整、固定头部不再重复；结束后 scrollY 回 0、header visibility=visible。限制：仅 Windows 桌面；标签页必须打开且可见；无限滚动信息流只截到本次量到的高度。测试：host 20、proxy 15、env 15、pool 13 全绿。",
+      "summary": "页面 iframe 是不透明源、父页面读不到像素，所以客户端只上报标签页矩形（页面 CSS px…",
+      "tags": [
+        "dsh-new-page",
+        "gdi",
+        "koffi",
+        "全页截图",
+        "截图"
+      ]
+    },
+    {
+      "id": "20261122-006",
+      "title": "新增 DSH 桌面插件 @local/approval-in…",
+      "project": "DSH 插件：审批拦截（approval-intercept）",
+      "section": "SEC:02",
+      "body": "新增 DSH 桌面插件 **@local/approval-intercept（审批拦截）**：源目录 `〈工作区〉/dsh_plugins/approval-intercept`（独立 git 仓库，初始提交 6f82ef6），bundle 行 id `approval-intercept`，`install_bundle` → `application: applied`、warnings 空。**目的**：官方审批卡渲染在发起会话自己的对话列里，用户正在看别的会话（或首页）时卡片没人看、turn 像卡住；会话根本没在页面里打开时请求还会直接 `unavailable` 失败关闭。**实现**：Host 半在 `approval/request` 上 `prepend` 一个监听，若请求会话不是「主对话正在显示的会话」，就抢下请求并 `ctx.notice.create` 一张 WARN 通知卡（120 秒超时，三个按钮：允许一次 / 拒绝 / 默认卡片）；允许→`allowed-once`，拒绝→`rejected`，默认卡片/超时/左划/点卡片本体/被挤掉→`next()` 交回官方答案链。**presence**：Client 半（`dsh.client`，无 UI）订阅 `ctx.sessions.list`，把 `retainedBy.mainView > 0` 的会话 id 每 10 秒 POST 到 `/approval-intercept/presence`（进程级 token + Origin 校验，30 秒 TTL）；没有任何页面心跳时一律交回官方卡片（装在旧页面上也透明降级）。**关键取舍**：通知卡**不传 sessionId**——传了会让每次按钮反应往该会话 `followup` 一条消息并唤醒新 turn，只传 `sessionTitle` 供显示；子代理会话（`header.origin === 'subagent'`）不拦，交给 subagent-access 的通知流程；超时/忽略**不移动用户视图**，只有点「默认卡片」或点卡片本体才通过 `/approval-intercept/state` 交接、让客户端 `ctx.get('uiWorkspace').openSession()` 切到该会话。**验收**：`node scripts/host-harness.mjs` 30 项检查全过（无页面上报、其它会话拦截、允许/拒绝/默认卡片、超时、忽略、abort、子代理跳过、被监视会话放行、隐藏页面、首页、presence 过期、坏 token、外部 Origin）；真实冒烟——后台会话「审批拦截冒烟测试」（session-083e8869）调用 `request_approval`，审批被拦成通知卡（`/dsh-notice/state` 里标题/正文/三按钮/120s 正确），点「允许一次」后该会话得到 `outcome=approved` 并正常结束，notice 列表清空。**限制/待办**：新装的 Client 半**要重启 DSH 才会被页面加载**（`install_bundle` 只热加载 Host 半；boot manifest 没有新的 client 模块时页面不会上报 presence），用户选择「我自己稍后重启」；重启前插件按设计透明降级为官方卡片，重启后需再确认页面出现 `/approval-intercept/presence` 上报，才算 Client 半验收。\n\n**2026-11-23 修正（卡片正文布局）**：用户质疑「描述真的写到卡片上了吗」。查实：描述确实在 notice payload 里，但通知卡正文由 notice 插件渲染成 `maxHeight: 6.2em`（约 4 行）+ `overflowY: auto`（`dsh_plugins/notice/client.js` 的 NoticeCard 内联样式），旧版正文先用中英双段说明打头，把「原因 / Reason」挤到内部滚动区以下，看起来像没写。改为：卡片正文第一行 `描述：<reason>`（第二行只留「点默认卡片交回官方卡片；超时也会退回」），工具名移到标题 `审批请求：<tool>`，会话名/ID 留在页脚（`sessionTitle`，仍不传 `sessionId`）。用 `notice` 工具按同一标题/正文/三按钮做像素级预览（`screenshots/approval-card-fixed-with-actions.png`）确认描述与三个按钮都在可见区。Host 模块改完仍需重启 DSH 才在真实拦截流程生效；改动提交 42636f2。",
+      "summary": "源目录 〈工作区〉/dsh_plugins/approval-intercept（独立 git 仓库，初始提交 6f82ef6）…",
+      "tags": [
+        "approval",
+        "approval-intercept",
+        "dsh",
+        "notice",
+        "plugin",
+        "restart",
+        "审批",
+        "通知"
+      ]
+    }
+  ]
+}

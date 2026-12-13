@@ -3,51 +3,65 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>工作区日志</title>
+<meta name="theme-color" content="#f5f6fa">
+<title>个人 DSH 使用记录</title>
 <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
 <link rel="stylesheet" href="assets/style.css">
 </head>
 <body>
-<aside id="sidebar">
-  <header>
-    <div class="brand">
-      <img class="logo" src="assets/logo.svg" alt="" width="24" height="24">
-      <h1>工作区日志</h1>
-      <button id="settingsBtn" type="button" aria-expanded="false" title="设置">⚙</button>
-    </div>
-    <p id="latest" class="muted">加载中…</p>
-    <p id="updated" class="muted"></p>
-    <div class="search-wrap">
-      <input id="searchInput" class="search-input" type="search"
-             placeholder="全站搜索（/ 聚焦）" autocomplete="off" spellcheck="false">
-    </div>
-    <div id="settings" class="settings" hidden>
-      <p class="settings-title">主题</p>
-      <div id="themes" class="themes"></div>
-      <p class="settings-note">设置保存在本机浏览器；主题没有「关闭」项，随时可换。</p>
-    </div>
-  </header>
-  <nav id="days" aria-label="日期"></nav>
-</aside>
+<div class="ambient" aria-hidden="true"></div>
 
-<aside id="entries" aria-label="当日条目">
-  <div class="entries-head">
-    <a class="back-home" href="#/">← 首页</a>
-    <h2 id="dayDate"></h2>
-    <p id="dayMeta" class="muted"></p>
-    <input id="searchInput2" class="search-input" type="search"
-           placeholder="搜索标题 / 项目 / 关键词" autocomplete="off" spellcheck="false">
-    <img id="overview" class="overview" alt="当日概览" hidden>
+<header class="nav">
+  <a class="brand" href="#/" aria-label="回到最新一天">
+    <span class="brand-mark" aria-hidden="true"><span></span></span>
+    <span class="brand-name">DSH<span>Usage</span></span>
+  </a>
+  <div class="nav-right">
+    <span class="update-pill"><span class="dot" aria-hidden="true"></span><span id="updated">正在读取…</span></span>
+    <button id="themeToggle" class="icon-btn" type="button" aria-label="切换深浅色">
+      <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+      <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5Z"/></svg>
+    </button>
   </div>
-  <nav id="items"></nav>
-</aside>
+</header>
 
-<main id="main">
-  <article id="entry">
-    <p class="muted">加载中…</p>
-  </article>
+<main id="top">
+  <section class="hero reveal">
+    <p class="eyebrow"><span class="eyebrow-line"></span> DAILY LOG</p>
+    <h1>个人 DSH<br><span>使用记录</span></h1>
+    <p class="lede">每天从记忆里翻出昨天做过的事。<br>只发布明确允许公开的记录；路径、内网地址与账号在生成时脱敏。</p>
+    <div class="hero-meta">
+      <span class="meta-chip"><b id="metaDate">—</b></span>
+      <span class="meta-chip"><b id="metaEntries">—</b> 条记录</span>
+      <span class="meta-chip"><b id="metaProjects">—</b> 个项目</span>
+    </div>
+  </section>
+
+  <section class="panel log-panel reveal">
+    <nav id="days" class="day-nav" aria-label="日期"></nav>
+
+    <div class="day-head">
+      <div>
+        <p class="day-date" id="dayDate">—</p>
+        <p class="day-sub" id="daySub">—</p>
+      </div>
+      <div class="day-actions">
+        <a id="prevDay" class="day-link" href="#">← 前一天</a>
+        <a id="nextDay" class="day-link" href="#">后一天 →</a>
+      </div>
+    </div>
+
+    <div id="timeline" class="timeline"></div>
+    <p id="empty" class="empty" hidden>这一天还没有可公开的记录。</p>
+  </section>
+
+  <footer class="foot">
+    <span>数据来自本机记忆库 · 生成器 <code>build_log.mjs</code></span>
+    <span>公开白名单 + 生成时脱敏</span>
+  </footer>
 </main>
 
+<div id="error" class="error" hidden></div>
 <script type="module" src="assets/app.js"></script>
 </body>
 </html>

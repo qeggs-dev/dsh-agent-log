@@ -1,0 +1,117 @@
+{
+  "schemaVersion": 1,
+  "generator": "build_log.mjs 1.0.0",
+  "date": "2026-11-16",
+  "weekday": "周日",
+  "entries": [
+    {
+      "id": "20261116-001",
+      "title": "离线导航地图 App 的两条算法/交互要求（2026-11-16 用户提出）",
+      "project": "离线导航地图（Android）",
+      "section": "SEC:02",
+      "body": "①**道路属性从数据里长出来**——同一段路的轨迹足够多时，算法估算平均路宽、并判断是否可能为双向路；②**共享方式**为「查找附近设备或扫码连接」，连上后立刻做**全双工差异同步**（双向互补各自缺失部分）。由此确定的关键数据架构：**原始轨迹必须原样保留、只增不改**，中心线与道路属性（宽度/方向/名字）都是派生量、可随数据累积重算；因为「吸附到已有中心线」会把横向散布抹掉，而路宽正是从横向散布算出来的——两者必须在不同层，否则宽度永远算不出来。已知限制：行人采集的横向散布反映的是通行带宽度而不是车行道宽度，界面上应叫「通行带宽度」；双向判断靠行进方向分布（可靠）而不靠左右车道分离（GPS 噪声 5–10 m 远大于车道 3.5 m）。同步用操作日志：每条记录带 UUID/作者/时间，握手交换缺失集合后双向互传并 ACK，冲突保留双份 + 确定性裁决（别名）。",
+      "summary": "①道路属性从数据里长出来——同一段路的轨迹足够多时，算法估算平均路宽、并判断是否可能为双向路；②共享方式为「查找附近设备或扫码连接」，连上后立刻做全双工差异同步（双向互补各自缺失部分）。…",
+      "tags": [
+        "android",
+        "地图共享",
+        "离线地图",
+        "算法",
+        "轨迹采集"
+      ]
+    },
+    {
+      "id": "20261116-002",
+      "title": "离线导航地图 App 的存储与惯性规则（2026-11-16 用户确认）",
+      "project": "离线导航地图（Android）",
+      "section": "SEC:02",
+      "body": "①手机**只保存关键点与统计量**，不保存逐秒原始日志；轨迹入库前抽稀——连续直线点合并（Douglas-Peucker）、原地停留点合并（压成一个停留点）；②惯性导航只用于**补全高精度**，地图本身由卫星定位的关键点绘制，PDR 段不作为地图来源；③惯性解锁门槛是连续 600 m 良好 GPS 行程，之后靠更多数据持续微调模型，但只存模型参数与拟合统计量；④惯性不可信阈值：30 m 或 60 s 就提示。已实现的纯逻辑模块（均有单元测试）：RoadStatsEstimator（通行带宽度 + 单向/双向置信度，5 条轨迹跨 2 天才允许高置信度）、TraceSimplifier（停留检测 + 直线合并 + 压缩比统计）、sync 包（OpStore 按 id 去重的追加日志 / SyncServer / SyncClient，逐行文本协议、单向拉取、时间片过滤、错误配对码拒绝）。",
+      "summary": "①手机只保存关键点与统计量，不保存逐秒原始日志；轨迹入库前抽稀——连续直线点合并（Douglas-Peucker）、原地停留点合并（压成一个停留点）；②惯性导航只用于补全高精度，地图本身由卫星定位的关键点绘制，PDR 段不作为地图来源…",
+      "tags": [
+        "android",
+        "存储策略",
+        "离线地图",
+        "轨迹采集"
+      ]
+    },
+    {
+      "id": "20261116-003",
+      "title": "capture_screen 增加多窗口模式，并按工作区规则…",
+      "project": "DSH 插件：整屏截图（dsh-screenshot）",
+      "section": "SEC:02",
+      "body": "`capture_screen` 增加多窗口模式，并按工作区规则 R-005 改造调用描述。**多窗口**：新参数 `allWindows: true`（必须配 `pid`/`name`）枚举该进程/映像的所有可见顶层窗口，每个窗口各存一张 PNG（脚本 `-AllWindows`；`path` 此时是目录，默认 `screenshots/<YYYYMMDD-HHmmss>/`，文件名 `window-01.png`…；最多 20 个，超出记 `truncated: true`）；最小化或「拒绝 WM_PRINT 且被遮挡」的窗口跳过并写进 `skipped`，桌面/任务栏（`Progman`/`WorkerW`/`Shell_TrayWnd`/`Shell_SecondaryTrayWnd`，按 `GetClassName`）被过滤。C# 侧新增 `Consider`/`Ranked`/`FindWindowsForPids`/`FindWindowsByName`，截取逻辑抽成 `Capture-OneWindow` 供单/多窗口共用。**描述参数**：按 R-005 把必填参数从 `reason` 改名为 `description`（空/纯空白、换行等控制字符、超 500 字符都拒绝），审批卡显示「目的：…」，工具结果首行 `Purpose: …`。**实测**：`-ImageName explorer -AllWindows -Cursor` 得到 3 张（gdl/dist/Filebrowser；跳过 3 个最小化窗口，Program Manager 被过滤），单窗口模式未回归。插件目录 `dsh_plugins/dsh-screenshot` 已是 git 仓库并提交 `619a009`。**端到端验收（2026-11-16 04:41，重启后）**：工具 schema 已含 `description`（必填）与 `allWindows`；`capture_screen({ description, name: 'explorer', allWindows: true })` 返回 `Purpose:` 行 + 4 个窗口（dsh-〈主机名〉/gdl/dist/Filebrowser，均 1809×892，目录 `screenshots/20261116-043459/`）+ 跳过 3 个最小化窗口（Viburnum/dist/Download）。",
+      "summary": "capture_screen 增加多窗口模式，并按工作区规则 R-005 改造调用描述。…",
+      "tags": [
+        "allwindows",
+        "dsh-screenshot",
+        "git",
+        "printwindow",
+        "windows",
+        "多窗口",
+        "截图"
+      ]
+    },
+    {
+      "id": "20261116-004",
+      "title": "决策（2026-11-16，用户先要求「添加 ssh-edit…",
+      "project": "决策",
+      "section": "SEC:03",
+      "body": "决策（2026-11-16，用户先要求「添加 ssh-edit 工具，修改内容（需要重新弹窗填写密码（预填充上次密码））」，随后澄清）：最终**不是「编辑条目」而是「基于已有项新建副本」**，工具名 `ssh_fork`（用户原话「改名 ssh_fork 试试，让它的行为从修改改为基于已有项新建副本」）。行为：以 `ssh_list` 里的条目为模板，弹窗预填其 host/port/username/label 与**保存的密码**（密码认证时；密钥认证只预填 method，私钥不出 Host，弹窗内密钥路径留空即沿用源条目的 key）；人改完后批准 → 连上才落盘，写入**新条目 + 新凭据**，源条目与源凭据完全不动；新 id 由批准后的目标推导（label 优先、否则 user@host:port），**同名已存在则自动 `-2`/`-3`**，所以原样复制也不会覆盖源；连不上 / 拒绝 / 超时 → 什么都不写。另外：`ssh_remove` 用户确认**不需要**（`ssh_forget` 已是「移除条目 + 审批」，只保留一个工具）。安全代价已写进 README：保存的密码会明文进入浏览器弹窗做预填（只经 `GET /dsh-ssh/pending` 回环响应，不进结果/审计/日志；私钥永不这样传）。测试：新增 2 条端到端（含预填、-2 去重、拒绝不写、未知源、密钥复用），现 18 单元 + 36 端到端全过；提交 `7763bb0`。",
+      "summary": "最终不是「编辑条目」而是「基于已有项新建副本」…",
+      "tags": [
+        "dsh-ssh",
+        "fork",
+        "ssh",
+        "凭据"
+      ]
+    },
+    {
+      "id": "20261116-008",
+      "title": "dsh-agent-stop 插件（0.1.0，2026-11-16 完成、安装并验证）",
+      "project": "DSH 插件：Agent 循环暂停（dsh-agent-stop）",
+      "section": "SEC:02",
+      "body": "用户需求「暂停 Agent 循环但不终止本轮会话，给一个开关」+ 明确约束「这是 UI 插件，不能注册 tools」。机制：Host 在 `agent/pre-step` waterfall 里 `await` 一个按 session 的闸门（`gate.js`）；`preStep()` 会 await 该 waterfall，所以挂住等于本轮 turn 保持打开、不发模型请求、不追加事件，放开后从同一步原地继续。生效时机是**下一个步骤边界**（已开始的模型流与工具批会跑完）。用户点 Stop 仍会 abort turn signal → 闸门释放、本轮按普通 abort 结束，但**不会自动关掉开关**（闩锁；下一条消息会在第一个边界再次被按住，README 已写明）。状态存 Host 进程内存、按 session、不跨重启；子代理是独立 session，不在范围。Host 端点：`GET /agent-stop/state?session=` 与 `POST /agent-stop/set`（同源 + token）。Client 在 `conversation.input.left`（order 40）常驻开关，1200ms 轮询；四档文案 暂停/暂停中/已挂起/已暂停，running 读槽位 `useSession(s=>s.running)`。验证：单测 6/6（本会话沙箱默认 `node --test` 会 spawn EPERM，改用 `--test-isolation=none`）；`install_bundle` 返回 application=applied；端到端用临时会话：paused→send→held:1 持续 7.0s→resume released:1→同一 turn 从 turn/start 到 step/start 共 8.69s 被挂住、随后产出「1+1 等于 2。」并 completed；临时会话已归档。UI 证据：页面 DOM 有 `.dsags-button`（13px/8px、aria-label 含「暂停」），暂停态 token 实测背景 rgb(228,237,253)、文字 rgb(65,118,230)。**设计坑**：`--dsw-alias-bg-layer-2` 在亮/暗主题都等于输入卡片底色（选中态等于看不见），选中态要用 `--dsw-alias-state-business-tertiary/primary`。未验证：截图/肉眼渲染、多步 turn 每步都停、暂停期间点 Stop 的活体行为（仅单测覆盖）。",
+      "summary": "用户需求「暂停 Agent 循环但不终止本轮会话，给一个开关」+ 明确约束「这是 UI 插件，不能注册 tools」。…",
+      "tags": [
+        "agent-loop",
+        "dsh-agent-stop",
+        "plugin",
+        "pre-step",
+        "ui",
+        "会话",
+        "插件",
+        "暂停"
+      ]
+    },
+    {
+      "id": "20261116-009",
+      "title": "dsh-lib-cache 加 npm 源（0.2.0，提交 2436133）",
+      "project": "DSH 插件：JS 库缓存（dsh-lib-cache）",
+      "section": "SEC:02",
+      "body": "（`dsh_plugins/dsh-lib-cache`）：除原有 URL+id 外，现在接受 `fetch('npm:diff@^9', id)` / `fetch({npm, id, file})`，语义仍是「进一个源、出一个可直接 import 的单文件」。解析链：`npmRegistry`（默认 registry.npmjs.org 的缩略 packument）按 dist-tag / 精确版本 / range 选出一个版本（自写 `lib/semver.js` 支持 ^ ~ >= 1.x || 与 npm 的 prerelease 规则）→ `npmCdn`（默认 unpkg；本机 jsDelivr 不可达）取文件；省略 file 时读该版本 package.json，按 unpkg→jsdelivr→browser→module→main→exports[\".\"] 选入口并对候选逐个 HEAD 探测（404 跳过）。**版本标签 = 解析出的 npm 版本**（`get(id,'9.0.0')` 可直接命中），记录带 `npm:{name,range,file}`；缓存已满足 range 时**零网络**，`refresh(id)` 按记录的 range 重解析（`^9` 能跟到 9.1.0），版本没变则靠 ETag 304 不新增。**真实网络实测**：`npm:diff@^9` → 9.0.0，入口 `dist/diff.js`（111,301 B）——diff@9 的 package.json **没有 unpkg 字段**，走的是 main，想要压缩版必须显式 `file:'dist/diff.min.js'`；二次调用零网络、refresh 仍 1 个版本。测试：semver 5/5、npm 7/7、store 7/7（本地假 registry+CDN 的完整 npm 链路：解析、入口探测、升级、304、离线、错误分支）、host 1/1（真 Cordis 上下文里经服务走 npm 源，HTTP 200/304）。边界未变：只取一个文件、不解析依赖树（ssh2 这类多文件 CJS 仍 vendoring），`allowNetwork:false` 时 npm 源只读缓存。**改的是本地插件源码，运行中的 Host 仍是旧模块，需重启 DSH 才生效**（重启前 `fetch('npm:...')` 报 `library URL must be http(s)`）。（2026-11-19 更正：npm 源已改为缓存整包、入口固化、包内相对 import 可用，见 id:20261119-002；本条里「只取一个文件 / 入口探测」只适用于 0.2.0。）",
+      "summary": "（dsh_plugins/dsh-lib-cache）：除原有 URL+id 外，现在接受 fetch('npm:diff@^9', id) / fetch({npm, id, file})，语义仍是「进一个源…",
+      "tags": [
+        "lib-cache",
+        "npm",
+        "registry",
+        "semver",
+        "unpkg",
+        "插件",
+        "缓存"
+      ]
+    },
+    {
+      "id": "20261116-013",
+      "title": "规则检索改为双轨（2026-11-16 用户要求「同时扫描包含任…",
+      "project": "决策",
+      "section": "SEC:03",
+      "body": "规则检索改为双轨（2026-11-16 用户要求「同时扫描包含任务标签和通用标签的规则」）：规则标签存 `rules.extra` 的 JSON `{\"tags\":[\"通用\",…]}`（沿用 extra 扩展点，不新建表），每次任务先定 1–3 个任务标签并始终带 `通用`，用 `json_each` 展开 `rules.extra` 的 tags 数组、命中 `通用` 或任务标签的活动规则，再用 keywords/content LIKE 兜底未打标签的规则；`SELECT * FROM rules` 与 `v_rules` 仍不得作为日常路径。AGENTS.md §第 0 步已改写并给出标签表（通用/记忆/工具/插件/工作区/网络/权限/构建/UI/ssh/删除/测试）。19 条活动规则已全部打标签；R-021 内容与 tags 同步更新，新增 R-024（删除优先回收站）。",
+      "summary": "规则标签存 rules.extra 的 JSON {\"tags\":[\"通用\",…]}（沿用 extra 扩展点，不新建表）…",
+      "tags": [
+        "agents.md",
+        "rules",
+        "标签",
+        "记忆"
+      ]
+    }
+  ]
+}

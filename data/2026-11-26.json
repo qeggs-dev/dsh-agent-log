@@ -1,0 +1,176 @@
+{
+  "schemaVersion": 1,
+  "generator": "build_log.mjs 1.0.0",
+  "date": "2026-11-26",
+  "weekday": "周三",
+  "entries": [
+    {
+      "id": "20261126-001",
+      "title": "image-delta（@local/image-delta v0.1.0）新建并安装",
+      "project": "DSH 插件：图片差异对比（image-delta）",
+      "section": "SEC:02",
+      "body": "注册模型工具 `read_image_delta`，零 JS 依赖，只复用随 app.asar 打包的 `sharp`（解析链同 dsh-image-region）。输入两张**宽高必须完全一致**的图片（不一致直接报错并给出两边尺寸；**没有**九宫格对齐/缩放/补边——用户当场改口「我写错了，去除对齐方式，严格逐像素形状一致」），按 EXIF 摆正、转 sRGB、统一成 8 位 RGBA（缺 alpha 按不透明 255，直通 alpha 不预乘）逐像素取 `|a-b|`，写出：`red_delta.png`/`green_delta.png`/`blue_delta.png`（单通道灰度 PNG，colour type 0，亮度=|Δ|，0–255）、`alpha_delta.png`（仅当至少一方带 alpha 通道）、`total_delta.png`（RGB 三通道分别放三个 Δ 的绝对值，未变化处纯黑）。默认落 `<工作区>\\screenshots\\delta\\<a 名>-vs-<b 名>\\`，`out_dir` 可改但必须落在会话工作区内（只读会话直接报错）；返回绝对路径、不同像素数/占比（ratio + percent）、各通道 changed/max/mean，以及 `alphaCompared`。16 位输入先按 `v*255/65535` 归一到 8 位再比较。写文件用 `node:fs`（fs 接缝只有 writeText，没有字节写），写前按 `sandboxPolicy` 自限；并发安全，120s 超时。\n\n**实测**（宿主内真实调用 + Electron-as-node 桩 harness 两条路）：120×90 RGBA 图 4 个已知差异 → 4/10800 = 0.04%，red max 229 / green 50 / blue 25 / alpha 120，输出 PNG 逐像素核对（red(10,10)=100、(13,10)=229，green(11,10)=50，blue=25，alpha=120，total(13,10)=229,0,0）；RGB 对只出 4 张图、无 alpha_delta；尺寸不一致被拒（`image_a is 120x90 px but image_b is 60x90 px`）；灰度 L 图与同值 RGB 图比较 0 差异（`.toColourspace('srgb')` 对 b-w 是恒等）；16 位对 2 个差异 max 15。\n\n**踩坑**：第一次装的版本把灰度图编码成 RGB（`sharp(raw 1ch).png()` 默认按 sRGB 输出，Pillow 读出来 mode=RGB、字节数 145 而非 120），修正为 `.toColourspace('b-w')`；**已安装（link:）插件的 index.js 改动不会热加载**，必须 `restart_dsh` 才生效——重启后真实工具调用才输出 colour type 0 的 120 字节文件。仓库 `dsh_plugins/image-delta`（git 两次提交 `0af5e34` feat、`88b5fd5` fix，main 分支）；`package.json` 导出 locale/icon、`files` 已列全；README 写清了语义/限制/安装卸载。**未验证**：插件管理里图标与中英文文案的实际渲染（无页面级检查）。",
+      "summary": "注册模型工具 read_image_delta，零 JS 依赖，只复用随 app.asar 打包的 sharp（解析链同 dsh-image-region）。…",
+      "tags": [
+        "dsh-plugin",
+        "image-delta",
+        "image-diff",
+        "read_image_delta",
+        "screenshots",
+        "sharp"
+      ]
+    },
+    {
+      "id": "20261126-002",
+      "title": "待办（功能基本完成后）",
+      "project": "手机 Agent App（代理树）",
+      "section": "SEC:04",
+      "body": "优化 UI 并引入 i18n/多语言框架。当前 Web UI 与 Android 壳的文案是中文硬编码；i18n 需要覆盖 Web UI（index.html/app.js 的文案、notice/tool 标签、日期/数字格式）、Android 壳（通知、权限/错误提示），以及可能的 agent 输出语言策略。优先级：功能收尾后再做，不在 3a/3b 阶段插入；先保证字符串集中化，避免散落在 DOM/JS 里，为后续框架（如 i18next 或轻量 JSON 字典）留出结构。",
+      "summary": "优化 UI 并引入 i18n/多语言框架。…",
+      "tags": [
+        "i18n",
+        "todo",
+        "ui"
+      ]
+    },
+    {
+      "id": "20261126-003",
+      "title": "diff-edit 0.2.0：新增 patch_diff 与 diffEdit 服务",
+      "project": "DSH 插件：差异编辑（diff-edit）",
+      "section": "SEC:02",
+      "body": "用户要求「传入一个 diff 文件按文件应用修改，支持 reverse 反向 patch」，以及「新增插件接口让其它插件传入两个文件生成 diff 文件、并应用 diff 更改（或反向，传入 diff 字符串）」。\n\n**patch_diff 工具**：`description`、`patch_file`、`reverse`、`strip`、`dry_run`。路径取自 patch 头（优先 `+++`；`/dev/null` 表示新建/删除），相对会话工作目录；`strip` 类似 `patch -p`，省略时自动识别 git 的 `a/`+`b/`（自动 1）与无前缀（0）。**先整单预检**（逐文件读内容、逐个 hunk 内存应用、检查可写根）任一不符则不写；**按顺序写、失败回滚已更新的文件**（新建的文件无法删除会留在原地并报告，本插件从不删文件）。拒绝删除、rename/copy、二进制 patch；`/dev/null`、时间戳后缀、git 引号路径（含八进制字节，中文文件名）都能解析；email-format patch 明确拒绝。反向用 jsdiff `reversePatch` 生成逆 hunk 再 `applyPatch`。\n\n**diffEdit 服务**（`ctx.provide('diffEdit')`）：`createDiff({oldPath,newPath,diffFile?,oldName?,newName?,context?})` 生成统一 diff 并可落盘（一侧缺失生成 /dev/null 的新建或删除 diff，相同则 `changed:false` 不写文件）；`applyDiff({patch,reverse?,dryRun?,strip?})` 应用 diff 字符串；`reverseDiff({patch})` 返回逆 diff 文本不碰文件。都可选 `{cwd,session,agent,signal}`：`session` 决定沙箱、`agent` 接 harness 写入守卫、没有 agent 时用自己读到的版本做 `replaceIfVersion` CAS；只读会话拒绝写入（dryRun 允许）。\n\n**验证**：`tests/apply.test.mjs` 50 条纯逻辑 + `tests/service.test.mjs` 20 条 Host 级（假 ctx + 真临时目录）全过；live e2e 通过（两文件 git patch、reverse 还原、创建文件、删除被拒、dry_run 不落盘、strip 自动/显式、错误信息带路径）；`plugin_manager list_plugins` 显示 `@local/diff-edit` 为 enabled/active，说明 `apply`（含 provide）完成。**注意**：插件自己 provide 的服务**不出现在 `cordis_inspect_query` 的 Service 目录里**（`libCache`、`pyserver` 同样不在），别用它验证 provide；安装插件改代码不热加载（R-059），本次两次 `restart_dsh` 才让 `patch_diff` 与修好的文案生效。\n\n**关键代码**：`lib/diff-apply.js` 新增 `splitPatchSections`、`pathFromHeaderLine`/`unquoteGitPath`、`detectStrip`、`stripPatchPath`、`reverseHunks`、`createPatchText`、`countDiffChanges`，`parseUnifiedDiff` 增加 `lineOffset`（patch 文件里按整文件行号报错）；`index.js` 新增 `planPatchFile`/`commitPatchPlan`（预检与回滚）、`patchValueOf`、`createDiffService`。提交 `7435288`（功能）与 `47949b1`（错误信息带目标路径 + 行号偏移）。README 已写全两个工具与服务用法。",
+      "summary": "用户要求「传入一个 diff 文件按文件应用修改，支持 reverse 反向 patch」，以及「新增插件接口让其它插件传入两个文件生成 diff 文件、并应用 diff 更改（或反向，传入 diff 字符串）」。…",
+      "tags": [
+        "diff-edit",
+        "diffEdit",
+        "jsdiff",
+        "patch_diff",
+        "plugin",
+        "reverse",
+        "service",
+        "插件"
+      ]
+    },
+    {
+      "id": "20261126-005",
+      "title": "规则（2026-11-26，用户要求）",
+      "project": "决策",
+      "section": "SEC:03",
+      "body": "**开发规范——模块化优先 + 同步单元测试**。①开发时优先模块化：按职责拆分模块，单一职责、边界清晰、模块间用明确接口组合，不把逻辑堆进巨型文件或函数；修改既有代码时也先看能否落进独立模块。②模块化后同步准备该模块的单元测试：新增或修改功能必须同时给出对应测试，修 bug 先补一个能复现的失败测试再改代码；测不动通常说明边界没拆干净。③确实无法单测的部分（纯布局、一次性脚本等）要抽成可测逻辑或在回复里说明原因，不静默跳过。目的：提升开发效率、减少反复修复。AGENTS.md 已新增 §开发规范（强制），rules 表新增 R-061。",
+      "summary": "开发规范——模块化优先 + 同步单元测试。…",
+      "tags": [
+        "agents.md",
+        "单元测试",
+        "开发规范",
+        "模块化",
+        "测试",
+        "规则"
+      ]
+    },
+    {
+      "id": "20261126-007",
+      "title": "演化沙盒 evo-world 新建（2026-11-26）",
+      "project": "演化沙盒（evo-world）",
+      "section": "SEC:02",
+      "body": "用户要做「真正使用迭代算法的本地浏览器小游戏」，题材为自然生存——主角生物自己适应玩家创造的环境规则、同时扩大种群；分发目标是 GitHub Pages。落在 `〈工作区〉/evo-world/`（独立 git 仓库，初始提交 50083d3）。形态：纯静态 ESM，无框架、无构建、零运行时依赖（`npm run serve` 起 4173）；测试用 `node --test --test-isolation=none \"tests/*.test.js\"`——**普通 `node --test` 会因 spawn EPERM 失败**（沙箱不允许管道 stdio 的子进程）。机制：每 tick 对全种群跑「6 点采样觅食→进食→代谢扣能量→饿死/老死→能量过阈值繁殖（邻居在 4 格内即均匀交叉，否则自体克隆，再按 mutationRate 高斯点突变，子代代数 +1）」；7 个基因 speed/size/efficiency/tempOpt/tempTol/toxRes/sense，代谢成本=基础+移动(v²)+体型+感知+抗毒+耐温幅度+0.05×超出舒适区度数的平方+1.2×toxin×(1-抗毒)，食物能量 10/单位。调参结论：80×56 网格、`FOOD_REGEN=0.003` 时默认承载约 350~400 只，食物被啃到均值 0.03~0.05 属放牧式平衡而非 bug（承载力由再生通量决定，不由食物存量决定）；`FOOD_REGEN` 取 0.01 会让种群一路顶到上限。视觉：生物颜色 = 最适温度（蓝 98,162,255 → 金 255,208,100 → 橙红 255,86,58，刻意避开绿色），世界底色压成近黑的温度染色，否则 20°C 时绿生物与绿食物糊成一片。验证：33 项测试全绿，含升温 20→38°C 后平均最适温度必须 +8°C 且贴近新气候、降温必须跟随、毒素升到 0.7 后平均抗毒 >0.5、食物 2.2× 种群显著更大、同种子逐位复现；真实 Edge 里升温 34°C 跑 2600 tick 得 opt 33~36、毒素 0.8 得抗毒 0.48~0.88、降到 2°C 得 opt 0.9~7.4。工具：`scripts/probe.js` 打印剧变下的性状轨迹用于调参；`scripts/shot.js` 用 headless Edge + CDP 截图并驱动滑杆/按钮验证接线（本机 `np_exec`/`np_screenshot` 的 playwright 渲染器报 `Cannot read properties of undefined (reading 'includes')`，沙箱内直接启 Edge 又因 Mojo 通道/权限 0x5 失败，必须在 danger-full-access 下跑）。未完成：尚未部署到 GitHub Pages（缺仓库与推送通道）。",
+      "summary": "用户要做「真正使用迭代算法的本地浏览器小游戏」，题材为自然生存——主角生物自己适应玩家创造的环境规则、同时扩大种群；分发目标是 GitHub Pages。…",
+      "tags": [
+        "canvas",
+        "cdp",
+        "evo-world",
+        "github-pages",
+        "node-test",
+        "游戏",
+        "演化",
+        "遗传算法"
+      ]
+    },
+    {
+      "id": "20261126-008",
+      "title": "待办（evo-world，紧接 id",
+      "project": "演化沙盒（evo-world）",
+      "section": "SEC:04",
+      "body": "20261126-007）：①部署到 GitHub Pages——站点已备好（相对路径、`.nojekyll`、无构建），但缺仓库与推送通道；本机在会话工作区里 git push 会被沙箱挡，须用 super_workspace_exec（见 id:20261125-014 / R-058），或用用户给的仓库地址。②用户确认后才做的可选后续：存档与续玩、捕食者与多物种、音效与成就、移动端画布手势。",
+      "summary": "20261126-007）：①部署到 GitHub Pages——站点已备好（相对路径、.nojekyll、无构建），但缺仓库与推送通道；本机在会话工作区里 git push 会被沙箱挡…",
+      "tags": [
+        "evo-world",
+        "github-pages",
+        "待办"
+      ]
+    },
+    {
+      "id": "20261126-009",
+      "title": "evo-world v3：两界 + 信息素 + 饮食基因（2026-11-26，取代三界版）",
+      "project": "演化沙盒（evo-world）",
+      "section": "SEC:02",
+      "body": "用户改口的两条规则：①消费者与分解者不是两个类型，而是同一类「异养生物」，由 diet 基因调控端坐（>=0.5 捕食、<0.5 食腐）；生产者是另一界，吃环境里的无机颗粒。②信息素系统：食物素与警报素两个场，沉积在本格、每 tick 衰减 0.995、每 3 tick 扩散一次；个体按 trail 基因跟随食物素、按 alarmSense 基因决定遇警报是逃还是扑上去（后半即「可被牺牲的个体」）。能量规则：1 碎屑 = 10 能量，生产者×1.2（太阳增益，全系统唯一净输入），异养吃活体得 60%、吃尸体得 60% 且余下 40% 变回碎屑，尸体 700 tick 未处理则腐掉 50% 回碎屑；异养吃盈余生产者有 35% 概率获得光合作用（内共生）。基因 14 个：speed/size/efficiency/tempOpt/tempTol/toxRes/sense/memory/social/fear/kind/diet/trail/alarmSense。实现要点：同种不相残（否则亲代吃自己后代，个体数永远上不去）；空间检索改 regionMembers（区域→成员表），否则随机抽样找不到猎物；生产者按区域密度加拥挤成本 1.1×density，否则会超载 3 倍再崩。调参：初始碎屑 0.15、DETRITUS_REGEN 0.006、开局生产者 260 / 异养 55、地上先放 30 具尸体、异养 maxEnergy ×1.3。实测（seed 5，6000 tick）：三者全程共存，P/C/D 在 220/46/16 到 673/7/30 间振荡，hunts 4532、分解 1328、内共生 2、碎屑 0.02~0.95 大幅波动。**已知问题**：升温到 34°C 会把种群打到个位数（热应激 + 生产者单一气候适应）；物种数 24 上限被打满（谱系churn 太快）；食物网振幅大，尚未做稳定性调优。测试 68 项全绿。",
+      "summary": "用户改口的两条规则：①消费者与分解者不是两个类型，而是同一类「异养生物」，由 diet 基因调控端坐（>=0.5 捕食、<0.5 食腐）；生产者是另一界，吃环境里的无机颗粒。…",
+      "tags": [
+        "evo-world",
+        "信息素",
+        "游戏",
+        "生态",
+        "遗传算法"
+      ]
+    },
+    {
+      "id": "20261126-010",
+      "title": "evo-world 食物网平衡（2026-11-26，承 id:20261126-009）",
+      "project": "演化沙盒（evo-world）",
+      "section": "SEC:02",
+      "body": "用户诊断「生产者太弱、消费者太强，生产者一灭绝种群就消失」，据此做了六项平衢：①捕食饱和 SATIATION=0.8（能量过83%容量就不再进食）；②处理时间 HUNT_COOLDOWN=30 tick（杀一次后冷却，防止连锁屠杀）；③异养静息代谢 +0.04/tick；④生产者繁殖阈值 0.64 vs 异养 0.78（生产者是 r 策略方，靠早繁殖回血）；⑤生产者拥挤成本回 0.8×本地密度；⑥分化半径 SPECIATION_RADIUS 由 0.20 降到 0.13（16 个基因下种群间距离实测只有 0.10~0.13，0.2 永远等不到分种）。实测（seed 1234 / seed 3，2400 tick）：种群 650~770 / 280~510，P:C:D 约 550:70:30 与 250:70:18，碎屑 0.1~0.6，封存 corpse 从 4000+ 降到 31 以内，hunts/decompositions 持续发生，三者全程共存。**两个副作用**：①种界是连续的：kind 基因普通突变就能越过 0.5，所以异养会「莫名其妙」变回生产者（这就是之前 P=0 后又能冒出 90 个生产者的原因），若要硬边界得把 kind 改成离散等位基因；②测试节奏：种群涨到 700+ 后全图长跑测试变慢，全套套件从 ~20s 涨到几分钟，得把长跑测试的世界调小。另：本日用富营养化测试改为直接测「无消费者时的再生量」，避免被放牧速率掩盖。",
+      "summary": "用户诊断「生产者太弱、消费者太强，生产者一灭绝种群就消失」，据此做了六项平衢：①捕食饱和 SATIATION=0.8（能量过83%容量就不再进食）；②处理时间 HUNT_COOLDOWN=30 tick（杀一次后冷却，防止连锁屠杀）…",
+      "tags": []
+    },
+    {
+      "id": "20261126-011",
+      "title": "维度音游 rhythm-dims 新建（2026-11-26）",
+      "project": "维度音游（rhythm-dims）",
+      "section": "SEC:02",
+      "body": "用户先提「1~4 维的音游」，随后逐步收敛为「判定空间逐级降维」——N 维空间里运动的音符穿过 (N−1) 维判定切片，在切片上留下交点；切片的旋转与位移都由谱面控制。落点 `〈工作区〉/rhythm-dims/`（独立 git 仓库，分支 main，初始提交 243c131）。形态：纯静态 ESM、零框架、无构建、零运行时依赖（`npm run serve` 起 4174）；测试 `node --test --test-isolation=none \"tests/*.test.js\"`（普通 `node --test` 在沙箱会因 spawn EPERM 失败），26 项全绿。四个模式：1D→0D「点」戳泡泡（单键，0D 判定点沿一条 1D 线摆动，泡泡从两侧滑向它）、2D→1D「线」1K 音游（1D 判定线随谱面摆动，音符沿法线落下）、3D→2D「面」（2D 判定面由谱面倾斜/升降，音符沿法线落到面上，鼠标点落点）、4D→3D「体」（超立方体在四维旋转，屏幕上是 w=0 的三维切片线框；四维球截面半径 √(R²−w²)，音符从无到有长大，最大即判定时刻）。判定窗口 PERFECT ±45ms / GREAT ±85ms / GOOD ±130ms / MISS 160ms；音乐用 OfflineAudioContext 合成 32 拍 Am–F–C–G loop（零素材），AudioContext 时钟即游戏时钟。验证：`scripts/verify.mjs` 用 headless Edge + CDP 逐模式截图并读运行时状态，必须在完全权限下跑（沙箱禁止监听回环端口、Edge 也起不来），实测四模式 running、时钟前进、判定循环产出 miss、零异常；截图在 `screenshots/`（gitignore）。未完成：未部署 GitHub Pages、未做移动端触摸、判定手感未经用户试玩。\n\n【同日追加：维度旅程】用户提出「一个谱面可能同时包含多种模式的片段；升维时添加新方向，降维时减少多余方向」。落地：新增 `src/journey.js`（JOURNEY 序列 pulse 16 → lane 32 → plane 32 → volume 32 → plane 32 → lane 32 → pulse 16，共 192 拍 ≈ 90 秒，每段对齐 4 小节）与主循环段调度：每段用自己的 chart，`difficultyFrom` 固定为全局 START_BEAT（否则每段开头难度重置）；段末 2 拍停止供谱留白；切换时清空 judge 里跨维的残留音符但分数/连击延续；0.6s 闪白过渡 + 1.8s「1D → 2D 升维 / 降维」提示，HUD 维度徽标同步。菜单保留「维度旅程」大卡 + 四个单模式练习入口。验证：headless 实测 11.5s 后 sectionIndex=1、mode=lane、hint=「1D → 2D 升维」、分数跨段延续（scored 12）；单测 30 项全绿；提交 60d9798。\n\n【同日修正：3D/4D 表现】用户纠正：只有 1D→0D 才是戳泡泡；3D→2D 应是「无轨多判定线下落式」（2D 判定面上多条判定线，音符无轨下落）；4D→3D 应是「无轨多判定面下落式」（3D 判定体中多张判定面，音符无轨下落）。实现改为：3D 谱面给音符分配 line(0-2)+offset，模式在判定面上铺 3 条漂移/倾斜的判定线，音符沿法线落下，鼠标点落点；4D 谱面分配 face(0-2)+自由落点，模式在 3D 判定体中叠 3 张判定面（彩色环+十字+中心点，漂移/倾斜），音符从上方落到面上，点投影落点。原「超立方体切片 + 四维球截面」方案弃用（geometry/hypercube 与单测保留，未再渲染）。修了 projectPoint 传入数组导致 NaN 进 createRadialGradient 的 4D 崩溃。验证：headless 四模式+旅程零异常，截图在 screenshots/。提交 7e64629。\n\n【同日再修正（最终语义）】用户再调整 3D/4D 的判定：3D→2D 是「3D 数据透视投影到 2D，音符落到某条判定线上，点击那条线即可」（不要求点落点）；4D→3D 是「4D 先投到 3D 再投到 2D，点击射线必须命中 3D 空间中的判定面，交点靠近落点才算击中」。实现：3D 用 createCamera 透视 + 3 条 z 向排布的 3D 判定线（投影成屏幕线段，判定=点击点到线段距离 ≤ 34px，三线颜色对应音符）；4D 用 project4Dto3D（w 轴缩放，w 从 5 到 0）+ projectPoint 双重投影，判定=unprojectToPlaneAt 求点击射线与面交点，须在圆盘半径内且与落点 xz 距离 ≤ 0.8 世界单位。30 项单测全绿，headless 四模式+旅程零异常。提交 03245ce。\n\n【同日再改：砍 4D，专注 1D~3D】用户决定不做 4D。判定 = 维度数减一：1D = 0D 判定点（音符从线两端靠近原点，点击原点判定）；2D = 1D 判定线（音符靠近底边、重合时点击）；3D = 2D 判定面（音符靠近底面、重合时点击）。每个音符绑定一个判定单元（点/线/面），判定只看绑定单元，∩ 交集不需要单独实现（用户原话「通过让所有音符都绑定一条线的方式来变相解决」）。升维动画：1→2 时线端点消失、延伸成判定线；2→3 时地面画出 3D 网格、相机从正对 smoothstep 插值到自由透视（Game.entryProgress，0.8s）。判定线/面有水平（底边/地面）与竖直（竖线/竖面）两种朝向，由 journey 段落配置：pulse 16 → lane h 32 → plane h 32 → lane v 32 → plane v 32 → lane h 32 → pulse 16（192 拍）。4D 的 volume 模式与 chart 已删除（geometry/hypercube 与单测保留）。30 项单测全绿，headless 三模式+旅程零异常。提交 f954c0f。\n\n【同日修：3D 音符缩放】用户指出 3D 环境音符没有正确缩放。原因是半径用「落点缩放比 + 上限 1.4」近似，等于把透视压扁，且音符从法线方向靠近（俯视相机下高处离相机更近、更大，方向反直觉）。改为：音符位置 = 落点 + 上方 drop + 深度 depth（从远处+上方接近判定面），半径 = 固定世界半径 0.42 × projectPoint 返回的 scale，得到真实近大远小。提交 cc1264d。\n\n【2026-11-26 概念验证完成，决定推倒重来】用户明确：此前所有实现（rhythm-dims 到提交 cc1264d）都只是概念验证，现在推倒重来。已验证成立的概念：①判定维度 = 世界维度 − 1：1D→0D 判定点（音符从线两端靠近原点、点击原点）、2D→1D 判定线（靠近底边/竖线、重合时点击）、3D→2D 判定面（靠近地面/竖面、重合时点击）；②每个音符绑定一个判定单元（点/线/面），判定只看绑定单元，∩ 交集不需要单独实现；③升维动画：1→2 线端点消失、延伸成判定线；2→3 地面画出 3D 网格、相机从正对 smoothstep 插值到自由透视（entryProgress 0.8s）；④维度旅程按 4 小节切段（pulse 16 → lane h 32 → plane h 32 → lane v 32 → plane v 32 → lane h 32 → pulse 16 = 192 拍），分数跨段延续；⑤3D 音符透视缩放 = 固定世界半径 0.42 × projectPoint 的 scale，音符从远处+上方接近判定面（近大远小）。被否决/弃用的方向：4D 整体砍掉（超立方体切片、4D→3D→2D 双重投影、多判定面都试过）；3D 的多判定线/多判定面/点线判定/射线-面求交均被后续方案取代。当前代码 `〈工作区〉/rhythm-dims/`（提交 cc1264d、30 项单测全绿、headless 验证零异常）仅作原型参考，不作为最终实现。重来的范围与方向待用户给出。\n\n【2026-11-26 技术栈迁移：Go + Ebiten，Rust 暂不可用】用户要求推倒重来、换更快可并行的游戏语言。验证：Rust 1.90 + VS BuildTools 能编译空项目（CARGO_HOME 放工作区 + vcvars64），但 crates.io 被 TLS 凭据问题挡住（schannel SEC_E_NO_CREDENTIALS，沙箱低完整性下不可用），依赖拉不下来。Go 1.27 + Ebiten v2.10.6 可行：GOPROXY=https://goproxy.cn,direct、GOPATH/GOMODCACHE/GOCACHE 放工作区 `.go/`、gcc 15.2（MinGW-W64）通过 cgo/GLFW，最小 Ebiten 程序 13.5MB 编译成功。新项目 `〈工作区〉/rhythm-go/`（module rhythm-go）：main.go + internal/game（Scene 接口、菜单、1D Pulse 可玩、2D/3D 占位），go build 产出 15.8MB exe。限制：super_workspace_exec 启动 GUI 会占住输出管道转后台且进程实际未存活（capture_screen 无窗口），原生窗口验证需用户本机跑 `go run .`。下一步实现方向（架构/渲染/玩法/产品化）用户暂未定，只确定换语言。",
+      "summary": "用户先提「1~4 维的音游」，随后逐步收敛为「判定空间逐级降维」——N 维空间里运动的音符穿过 (N−1) 维判定切片，在切片上留下交点；切片的旋转与位移都由谱面控制。…",
+      "tags": [
+        "4d",
+        "canvas",
+        "hypercube",
+        "rhythm-dims",
+        "rhythm-game",
+        "web-audio",
+        "切片",
+        "音游"
+      ]
+    },
+    {
+      "id": "20261126-012",
+      "title": "变形拼图 morph-puzzle 新建（2026-11-26）",
+      "project": "变形拼图（morph-puzzle）",
+      "section": "SEC:02",
+      "body": "用户提「HTML 小游戏，拼图，但拼图块会变形」，落成工作区 `morph-puzzle/`。核心机制：棋盘每条内部切缝是一条解析曲线（窄高斯瓣，两端 window 收零），相邻格共用同一条曲线，所以任意时刻严格共边、缝隙本身在呼吸；每块碎片另有一套「错位」参数，拖动时按 p = clamp((SYNC_RANGE - d)/(SYNC_RANGE - SNAP_DIST)) 从私有参数插值到棋盘当前参数——越靠近正确位置形状越吻合，形状本身就是冷热提示；振幅带符号，插值时凸起会缩平再从另一侧鼓出来（「翻过去」）。已放置的格子先按这些格子的形状铺一层同图底、再画碎片，消除裁剪边透出深色底板的暗缝；拼好后切缝持续变形。交付：`morph-puzzle.html` 单文件（78KB，双击即玩，tools/build-single.cjs 把 CSS/JS 内联生成）+ 开发版 index.html 与 src/（传统 script、file:// 可用）+ server.cjs 零依赖静态服务。程序化生成六套配色画作、可上传照片换图、提示/预览/音效（WebAudio 合成、无音频文件）、桌面 4×4 与窄屏竖屏 3×3。测试 `node tests/run-all.cjs`（42 项全绿；`node --test` 会因沙箱 spawn EPERM，故用同进程 require 运行器）。视觉验收路径：np 的 Playwright 与 loopback URL 都被拒，改用 np_load_page 的 file 加载单文件到 iframe 页面，再配 PMDebug.advance() 同步逐帧驱动（后台 iframe 的 rAF 会被节流，不能等真实时间）。",
+      "summary": "用户提「HTML 小游戏，拼图，但拼图块会变形」，落成工作区 morph-puzzle/。…",
+      "tags": [
+        "canvas",
+        "html游戏",
+        "morph-puzzle",
+        "单文件",
+        "变形",
+        "拼图"
+      ]
+    },
+    {
+      "id": "20261126-014",
+      "title": "决策（2026-11-26，取代 20261126-013）",
+      "project": "决策",
+      "section": "SEC:03",
+      "body": "公开边界改为**白名单表 `entry_public`**，不放 `entries` 列、也不用「敏感等级」。规则一句话：**写进这张表 = 这条可以公开，表里没有 = 不公开**——敏感的内容根本不进表，所以既没有 `level=1`、也没有「未判定」中间态，失败方向恒为「更保守」。列：`entry_id`（主键，指向 `entries.id`）、`note`（为什么可公开）、`approved_by` / `approved_at`。**撤回 = `DELETE` 这一行**，这是全库唯一允许 `DELETE` 的表（它的逆操作就是删除，且删了只会更保守）。导出只读视图 `v_public_entries`（已列入白名单且 `status = 'active'`）。口径（R-063）：凭据 / 密钥 / token、内网地址与拓扑、账号与第三方身份、硬件型号与序列号、主机名与用户目录、个人状况 → 不写进白名单；普通项目路径（`〈项目目录〉/...`）不算敏感。迁移记 `schema_migrations` v7，`meta.schema_version = 7`；同日先做的 `entries.sensitive` 列（v5）与 `entry_sensitivity` 判定表（v6）均已回滚 / 移除，三份备份在 `.tmp/`（`MEMORY.pre-sensitive-20261126.db`、`MEMORY.pre-sensitivity-table-20261126.db`、`MEMORY.pre-public-whitelist-20261126.db`）。白名单当前为空，第一行由用户决定。",
+      "summary": "公开边界改为白名单表 entry_public，不放 entries 列、也不用「敏感等级」。…",
+      "tags": [
+        "schema",
+        "sqlite",
+        "公开",
+        "白名单",
+        "脱敏",
+        "记忆库"
+      ]
+    }
+  ]
+}

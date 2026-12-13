@@ -1,0 +1,195 @@
+{
+  "schemaVersion": 1,
+  "generator": "build_log.mjs 1.0.0",
+  "date": "2026-11-14",
+  "weekday": "周五",
+  "entries": [
+    {
+      "id": "20261114-008",
+      "title": "决策（2026-11-14，用户明确两次）",
+      "project": "决策",
+      "section": "SEC:03",
+      "body": "dsh-ssh 的**登录名（操作系统用户）归属**规则 —— **AI 提案，人决定**。具体：① `ssh_link` 的 `username` 参数仍然是必填（host 形态），AI 想用哪个就传哪个，它就是弹窗里的**预填默认值**；② 弹窗里登录名是**可编辑输入框**，主机/端口只读；③ 人改过的名字才是实际登录用的、也是被保存进清单与凭据存储的那个（item id 也按改名后的 account 生成）；④ 结果里同时报 `username`（真正连上的）与 `requestedUsername`（AI 申请的，仅当两者不同才出现），并明确写「你批准了不同的登录名，以后按 X 走」；⑤ 非法登录名（含空格/控制字符/超 64 字符）在握手前就被 400 拒掉，请求保持 pending 可重试。测试：25 端到端 + 17 单元，含一条专测「人改成正确账号后连接成功、清单与凭据都按新名字、错误猜测不会落盘」。 追加（同日，用户指出「AI 填错 host 用户没法改」）：规则从「登录名」扩展到**整套目标** —— 弹窗里 **主机 / 端口 / 登录名三项都可编辑**，AI 给的只是预填值；`POST /dsh-ssh/answer` 可带 `host`/`port`/`username`，服务端各自校验（host 非空且无空格/控制字符、port 必须 22–65535 的整数、username ≤64 且无空格），改正后的值用于连接、也用于落盘（item id 按改后的目标生成）；结果里用 `requestedHost`/`requestedPort`/`requestedUsername`（只在与人留下的值不同时出现）对比实际值，渲染成一句「你批准了不同的目标：……（你申请的是 ……）」。客户端三个输入框互不覆盖：轮询只同步 label，不同步用户编辑中的字段；`ready()` 要求三项都合法。测试 26 端到端（含「改地址+改端口后连上」「非法端口 400 且请求保持 pending」）。",
+      "summary": "dsh-ssh 的登录名（操作系统用户）归属规则 —— AI 提案，人决定。…",
+      "tags": [
+        "approval",
+        "dsh-plugin",
+        "ssh",
+        "ux"
+      ]
+    },
+    {
+      "id": "20261114-009",
+      "title": "承 20261112-002/003",
+      "project": "DSH 插件：后台任务等待控制（dsh-job-wait）",
+      "section": "SEC:02",
+      "body": "DSH 升到 0.2.2-rc.3 后，把「打断等待」扩到核心 `wait_agent`。**升级副作用**：profile 的 `dsh.profile.bundles` 里 `@local/dsh-job-wait` 被丢了（依赖仍在 package.json），`GET /job-wait/state` 直接 404；用 `plugin_manager` 的 `set_bundle(enabled:true)` 重新加回即 applied，不需要重装。**wait_agent 的接缝**：工具在 `@deepseek-ai/dsh-tool-subagent-control`，等待是模块私有的（私有 lifetime AbortController + 模块内 waitForInput），没有服务可注入信号。试过两条路：①包装 `ctx.tools.register` 拦注册 —— **无效**，`ctx.tools` 是 cordis Service（proxy），在实例上赋值不生效（读回仍不等于包装函数，且插件不报错），`agentWaitHooked` 会一直是 false；②按 Agent 作用域取定义 —— **有效**：工具按预设作用域组合，host 全局 view 里没有 wait_agent，但 `ctx.tools.get('wait_agent', agent)`（scope 传 Agent 对象，与 resolve() 里的 view(agent) 同构）能拿到该 Agent 解析到的定义；插件在 `agent/created` 上逐个 Agent 挂钩（0/150/450ms 三次重试，定时器 unref），挂载时先扫一遍已有 Agent，卸载时还原 execute。**打断方式**：不伪造 `{timedOut:true}`（会把内部等待留到最长 1 小时，模型还会以为超时又去等），而是走工具自己的唤醒路径 —— `agent.inject({id, role:'user', content:[{type:'text', text:'<wait_interrupted>…'}] , source:{kind:'cordis-host-runner'}})` 往 next-step 投一条备注，wait_agent 立刻返回 `{timedOut:false}`，模型下一步读到这条折叠插件行，知道自己是被用户打断而不是超时。**两个新等待工具没接**：`terminal_send` / `terminal_close`（`@deepseek-ai/dsh-tool-terminal`，0.2.2 实验终端 bundle）在本 profile **根本没挂载**（Config.listConfigs 查该包返回 0 条 entry）；即使挂上也没有「只停止观察」的出口 —— terminal_send 的取消语义是 `LocalSendOperation.cancel() → interrupt() → signalForeground('SIGINT')`（会打断前台程序），绕开它直接 settle() 又不清会话的 active，下一次 terminal_send 会报 SEND_ACTIVE；terminal_close 的等待就是 `terminals.kill()` 等进程树退出，结果只有 closed/already-closing，提前返回必然说谎。**验证**：单测 11/11（假 jobs / 假 sleepControl / 假 wait_agent 定义，`node --test --test-isolation=none`）；线上端到端：重启后 `state.agentWaitHooked=true`，子会话 `wait_agent(60000)` → 外部 `POST /job-wait/cancel`（byKind {job:0, agentWait:1, sleep:0}）→ **4.8 秒**返回 `{\"timedOut\":false}` 并收到原文 `<wait_interrupted> The user interrupted this wait_agent call (agent-wait self-test)`，正常返回无报错。改 Host 源码仍需重启 App（这次为验证重启两次；另一次是 DSH-SSH 会话自己发起的重启，本会话按 restart_notice 确认）。",
+      "summary": "DSH 升到 0.2.2-rc.3 后，把「打断等待」扩到核心 wait_agent。…",
+      "tags": [
+        "dsh-plugin",
+        "job-wait",
+        "terminal",
+        "wait_agent",
+        "重启"
+      ]
+    },
+    {
+      "id": "20261114-011",
+      "title": "决策（2026-11-14，用户要求「要做什么事情首先去扫描 r…",
+      "project": "决策",
+      "section": "SEC:03",
+      "body": "决策（2026-11-14，用户要求「要做什么事情首先去扫描 rules 表；这个表里要写好规则内容、关键词、时间和记忆表中对应的索引条目」）：新增 rules 表作为动手前的规则索引。列：id（R-NNN，永不复用）/ content（自包含、可判定的规则正文）/ keywords（3–8 个，逗号分隔）/ applies_from（规则生效日期，触发器补 applies_from_ts）/ entry_id（指向 entries.id，详情看该条）/ status（active|archived，append-only，禁 DELETE）/ note（出处，如 AGENTS.md 小节）/ sort_order。视图 v_rules 联表带出条目章节、日期与摘要。用法：任何任务开始先整表扫 SELECT id, content, keywords, applies_from, entry_id FROM rules WHERE status 为 active ORDER BY sort_order（行数少，不要 LIKE 拆），命中关键词按 entry_id 读详情，未命中再按 AGENTS.md 与记忆规范走。首批 13 条由既有记忆蒸馏，覆盖：先扫 rules 自身、记忆分层读取、记忆 append-only、改表结构同步、工具必带 description、工具文本英文、优先非进程工具（火绒）、测试不用真实数据、设计纪律、第二与第三工作区、.env 规则、dsh-ssh 登录名；每条都有真实 entry_id。AGENTS.md 已同步：开头新增「第 0 步：先扫 rules 表」、结构速查、写入时机、禁止事项、扩展点与工作区布局。（2026-11-15 修订：rules 的用法改为按任务关键词查询，不再整表读；见 20261115-007）",
+      "summary": "新增 rules 表作为动手前的规则索引。…",
+      "tags": [
+        "agents-md",
+        "rules",
+        "sqlite",
+        "前置检查",
+        "索引",
+        "规则",
+        "记忆"
+      ]
+    },
+    {
+      "id": "20261114-014",
+      "title": "决策（2026-11-14，用户要求）",
+      "project": "决策",
+      "section": "SEC:03",
+      "body": "`dsh-ssh` 增加 ①**独立的 `ssh_forget` 工具**（从清单移除一个目标并**连同系统凭据一起删**，理由是「IP 不固定」），`ssh_list` 改成纯只读（原来的 `forget` 参数移除；一个动作用一个工具）；②**设置页的「SSH 目标」标签页**（`settings.section`，id `ssh-targets`，order 16）：列出目标（id · user@host:port · 认证方式 · 凭据是否还在）与孤儿凭据，两段式删除（点两次），删除同时删凭据。设置页**不弹审批卡**（那是操作者自己的动作，不是 Agent 发起的），门是 `POST /dsh-ssh/hosts/forget` 的每进程令牌 + Origin 校验；读走 `GET /dsh-ssh/hosts`。两端共用同一份 `listValue()` / `forgetTarget()`，Agent 工具与设置页看到的是同一份清单与同一份凭据。`forgetTarget` 的删除顺序仍是「先凭据、后清单项」，并返回 `existed` / `hadCredential` 以便区分「删掉了」与「本来就没有」（设置页据此回 404）。测试：27 端到端（新增设置页路由用例：列清单、错令牌 403、外部 Origin 403、未知项 404、成对删除）+ 17 单元。设置页 UI 由子代理实现并做过无浏览器的冒烟渲染；真机外观未验证。已提交 `ba86708`。",
+      "summary": "dsh-ssh 增加 ①独立的 ssh_forget 工具（从清单移除一个目标并连同系统凭据一起删，理由是「IP 不固定」），ssh_list 改成纯只读（原来的 forget 参数移除；一个动作用一个工具）…",
+      "tags": [
+        "approval",
+        "dsh-plugin",
+        "settings",
+        "ssh"
+      ]
+    },
+    {
+      "id": "20261114-017",
+      "title": "新增插件 @local/watchdog（工作区 …",
+      "project": "DSH 插件：文件看门狗（watchdog）",
+      "section": "SEC:02",
+      "body": "新增插件 **`@local/watchdog`**（工作区 `dsh_plugins\\watchdog\\`，独立 git 仓库，row id `watchdog` / entry `include:watchdog`，`install_bundle` 以本地目录装入 desktop profile，`application: applied`）。功能：监听系统文件变化，并以一次内容变化**结束工具等待**或**拉起一轮回复**。两个工具：`listen_file`（必填 `path` + `description`；`wait:true` 默认**阻塞**到变化/超时/被别的插件结束，返回 `changed` 与前后签名；`wait:false` 立即返回资源 ID，之后每次变化由插件**推消息**进会话）与 `unlisten`（结束等待、停监视器、删持久化记录；只能关本会话的监听）。判变化用**内容哈希**（sha256），文件事件只当作「去重读一次」的信号；超过 `maxHashBytes`（默认 8 MiB）或读不出来时退回提供者的 `version`（结果里标 `scheme`）。服务 `ctx.watchdog`：`list/get/cancel/cancelAll/endWait/on('change')`，`endWait` 只结束等待、不关监听。**关键实测坑**：`ctx.fs.watch(file)` 由 fs-local 自己算锚点（`dirname(file)`），该目录还不存在时锚点高一层，而 chokidar 用 `depth: 0`，于是**显示已监听却永不触发**；插件因此自己选锚点（目标是目录就观察自身，否则锚到最近一层已存在的目录），并在文件自己的目录出现后自动下移（`maybeReanchor`），重复 `listen_file` 时也先修正锚点、不等事件。持久化：**按会话一个 JSON**（`$DSH_HOME/plugin-data/watchdog/sessions/<sessionId>.json`，可用 `stateDir` 改），原子写（tmp+rename）、按会话合并写、监听清空即删文件；插件卸载**只停监视器不删记录**，下次激活或启动时比对哈希，把「DSH 没运行时发生的变化」变成 push 通知（会话没有活 Agent 时**排队**，等 `agent/created` 再投递）或下一次 `listen_file` 的 `changed:true`。装了 `backend-resource` 时每个监听是一个可关闭的后台资源（可选依赖，走 `ctx.inject(['backendResources'])`；从面板关闭与 `unlisten` 走同一条 closeListen 路径，所以 requestClose 必须按 record.closed 而不是按「这次调用有没有真的关掉」回报，否则会误报 closed:false）；**不需要 `lib-cache`**（纯 node:crypto + node:fs，无第三方库）。测试 30 项全绿：`node --test-isolation=none --test \"tests/*.test.mjs\"`（沙箱内裸 `node --test` 会 spawn 子进程失败）。已实测：等待中的文件被改写 → 2.2 s 结束；**父目录当时不存在**的嵌套文件 → 18.4 s 结束（修复前此场景永不触发）；已存在文件的后续编辑 → 17.2 s 结束；push 模式改动确实作为消息送达本会话；停用再启用后 restore 把离线变化比对出来（记录从 a2dc983f 前进到 dff1faf5，三个监听全部重挂）。**改本地插件源码后 HMR 不重载模块，必须 `restart_dsh`**；已提交「渲染文本补资源 ID」的修复，当前进程尚未加载，下次启动生效。 **空闲唤醒已实测**（2026-11-14 13:06:38）：子代理充当外部写入者，先静默 90 s 再写文件、写完继续睡 480 s；本会话在**空闲**状态下自己起了一轮并收到 `watchdog_change`（哈希 add1aeff…），证明 `agent.followup()` 对空闲会话确实能起一轮——当时子代理还在睡，完成通知不可能触发。另注：`Start-Process` 起的脱离进程会被 DSH 的作业对象随工具调用一起收掉，**不能**当作跨轮外部写入者；要跨越回合做外部动作，用受管后台任务或子代理。 **插话（steer）已实测**（2026-11-14 13:08:51 与 13:09:16）：push 监听默认 `delivery: steer`，收到变化时若 Agent 正在跑，就用 `agent.steer()` 把通知**插进当前这一轮的下一步边界**，不用等回合结束（实测两条通知都落在同一个未结束的回合内，模型当场就能看到并处理）；Agent 空闲时用 `followup()` 起一轮；`steer` 被拒（回合已关）自动退回 `followup`，不丢通知；启动比对出的离线变化一律 `queue`（旧闻不该打断刚有进展的工作）。注意：文件的「创建」与「修改」算两次变化，会各发一条通知（250 ms 内才合并），写入密集的外部进程可适当调大 `debounceMs`。",
+      "summary": "新增插件 @local/watchdog（工作区 dsh_plugins\\watchdog\\，独立 git 仓库，row id watchdog / entry include:watchdog…",
+      "tags": [
+        "backend-resource",
+        "chokidar",
+        "dsh_plugins",
+        "fs.watch",
+        "watchdog",
+        "插件",
+        "文件监听"
+      ]
+    },
+    {
+      "id": "20261114-018",
+      "title": "dsh-window-keeper 在 2026-11-14 D…",
+      "project": "桌面版窗口尺寸（dsh-window-keeper）",
+      "section": "SEC:02",
+      "body": "dsh-window-keeper 在 2026-11-14 DSH 升到 0.2.2-rc.3 后「又不能工作」，根因不是版本不兼容（新版本里插件照常加载），而是 2026-11-13 迁入 dsh_plugins\\ 时留下的两个坑：①状态文件路径写死在插件目录内（旧 patch 的 stateFile 指向 dsh-window-keeper\\window-state.json），迁移只搬目录、patch 仍指旧路径，旧路径成了空目录 → 插件判定「没有历史」，把当时的壳默认尺寸 1296x828（1280x820+边框）存成第一次状态，于是每次启动都还原成默认尺寸；②迁移时在同进程里二次 install_bundle，createWin32() 重复 koffi.struct('DSH_WINDOW_KEEPER_RECT') 抛 Duplicate type name，插件直接把自己 disable 掉，当晚再没记录过。修复：declare() 先 koffi.type(name) 复用已有类型、取不到才 koffi.struct 新建；patch 改成 config: {}，状态文件走默认的 %APPDATA%\\@deepseek-ai\\dsh-desktop\\desktop\\window-state.json，并把当前几何 1895x1073@346,239 作为种子写进去。重启后（pid 48504）日志 applied 1895x1073 at 346,239、窗口实测同值；插件仓库已提交 e0f73d7（含 .gitignore、删掉被跟踪的旧状态文件，旧文件移到 .tmp\\window-keeper-legacy\\）。教训：插件持久状态不能放插件目录；同一进程里的 HMR 重复加载必须幂等。",
+      "summary": "dsh-window-keeper 在 2026-11-14 DSH 升到 0.2.2-rc.3 后「又不能工作」，根因不是版本不兼容（新版本里插件照常加载），而是 2026-11-13 迁入 dsh_plugins\\ 时留下的两个坑…",
+      "tags": [
+        "dsh-window-keeper",
+        "hmr",
+        "koffi",
+        "插件",
+        "状态文件",
+        "窗口"
+      ]
+    },
+    {
+      "id": "20261114-026",
+      "title": "mcdl 发布 0.2.0（用户要求提升版本号以便区分新旧包）",
+      "project": "MC Downloader（mcdl）",
+      "section": "SEC:02",
+      "body": "改动：package.json version 0.1.0 → **0.2.0**，README 打包段的产物名同步为 `MC-Downloader-0.2.0-Setup.exe`。此版包含：GDL 第三个下载后端（三段长条按钮 GDL/ADL/直接、-pps 事件进度、跨源分片、重定向端点过滤、60s 卡死兜底）、右下角任务提醒、服务端启动脚本（.cmd/.sh/.command）、Java 无硬编码探测与缓存、跨平台 java 可执行名。**产物**：`〈项目目录〉/MC-Downloader-build/MC-Downloader-0.2.0-Setup.exe`（106.40 MB，FileVersion/ProductVersion=0.2.0，CompanyName=MC Downloader，SHA256 `94eb0f8e4898de0c6951a7e0919427e61b875597ed1a8495d70384b5d427ca23`）+ blockmap；`win-unpacked` 368 MB；打包后 smoke exit 0；asar 内部 version 已确认为 0.2.0（无 0.1.0 残留）。旧的 0.1.0 安装包已删，避免同名混淆。",
+      "summary": "改动：package.json version 0.1.0 → 0.2.0，README 打包段的产物名同步为 MC-Downloader-0.2.0-Setup.exe。…",
+      "tags": [
+        "gdl",
+        "mcdl",
+        "release",
+        "打包",
+        "版本"
+      ]
+    },
+    {
+      "id": "20261114-027",
+      "title": "mcdl 的构建产物已按工作区约定归位（用户要求「构建能…",
+      "project": "MC Downloader（mcdl）",
+      "section": "SEC:02",
+      "body": "mcdl 的构建产物已按**工作区约定**归位（用户要求「构建能不能遵循一下工作区约定」，指 AGENTS.md「其他工作区」+ 记忆 20261101-003/005）：新建 `〈项目目录〉/mcdl/{out,run}`，把 0.2.0 全套产物从 `〈项目目录〉/MC-Downloader-build` 移到 **`〈项目目录〉/mcdl/out/`**（`MC-Downloader-0.2.0-Setup.exe` 106.4 MB、blockmap、`win-unpacked\\`、builder-debug.yml），旧目录已删；`run\\` 预留给「可执行副本 + 独立 userData」（GUI 测试用）。新位置 smoke exit 0，哈希不变（`94eb0f8e…`）。今后构建命令固定为 `electron-builder --win nsis --config.directories.output=〈项目目录〉/mcdl/out`；README 打包段已同步（含 out/run 与第二工作区只做实验场的说明；旧示例路径 〈本机路径〉 已换掉）。",
+      "summary": "新建 〈项目目录〉/mcdl/{out,run}…",
+      "tags": [
+        "mcdl",
+        "工作区",
+        "打包",
+        "构建",
+        "约定"
+      ]
+    },
+    {
+      "id": "20261114-028",
+      "title": "mcdl 新增窗口大小/位置记忆（用户要求「记住上一次窗口大小」）",
+      "project": "MC Downloader（mcdl）",
+      "section": "SEC:02",
+      "body": "实现：`src/core/window-state.ts`（纯函数：`normalizeWindowState` 夹最小尺寸 1000x640、坐标在屏幕外就丢掉、保留 maximized；`windowStateFromBounds`；`isPositionOnScreen` 支持多屏与负坐标），主进程读写 `%APPDATA%\\MC Downloader\\window-state.json`（不污染 settings.json）：启动时读并应用（含 `screens.getAllDisplays()` 工作区校验），resize/move/maximize/unmaximize 防抖 500ms 保存，close 时再存一次；最大化时存 maximized 标记 + `getNormalBounds()` 还原尺寸，下次启动先建窗再 maximize。单测 115 → **122**（`test/window-state.test.ts` 7 项）。**实测**：初始 1240x820 → SetWindowPos 到 1100x700 @ (140,110) → 关窗 → json 精确保存这四个值 → 重启恢复 1100x700；最大化后再关窗 → json `maximized:true`（正常尺寸仍保留 1240x820）→ 重启 IsZoomed=True。测试后已删掉状态文件恢复默认。安装包重打（含本功能）：`〈项目目录〉/mcdl/out/MC-Downloader-0.2.0-Setup.exe` 106.40 MB，SHA256 `ff52a2d0032d712b740f06f2953a9ef5118dc21c9a514ab3c62c6ac86c34b6be`；README 顶部功能列表已补一条。",
+      "summary": "实现：src/core/window-state.ts（纯函数：normalizeWindowState 夹最小尺寸 1000x640、坐标在屏幕外就丢掉、保留 maximized；windowStateFromBounds…",
+      "tags": [
+        "electron",
+        "mcdl",
+        "持久化",
+        "窗口",
+        "配置"
+      ]
+    },
+    {
+      "id": "20261114-029",
+      "title": "MC 裸机项目（用户 2026-11-14 拍板）",
+      "project": "MC 裸机（Minecraft appliance）",
+      "section": "SEC:02",
+      "body": "目标是「极小内核 + 全部资源只服务 Minecraft」的 appliance（主机式），不是通用 OS，也不是单纯把 JVM 弄上裸机。范围裁剪：只做原版 MC、不加模组、不需要模组支持；工作量最小优先。起步版本锁 1.12.2（GL 2.1 固定管线、Java 8、LWJGL 2.9.4），后续再逐版本加；版本-图形门槛：1.16.5 及以下 GL 2.1，1.17–1.21.8 需 GL 3.2 core，1.21.9+ 需 3.3。实现路线：M1 先用自己的 launcher 在宿主/Linux 跑通并量基线（加电到主菜单秒数、帧率、RSS）；M2 换微内核 + personality 层（只实现 HotSpot 实测出的 syscall 子集，约 60–100 个）；M3 客户端 GL 栈（软件光栅化，目标 720p/30fps）。已知不可删的硬依赖：真线程（渲染/区块构建/GC/JIT）、2–4GB 堆、GL 栈、键鼠输入；音频可先静音。产物在 〈工作区〉/mc-baremetal/（tools/fetch-mc.mjs 拉取布局、tools/run-mc.mjs 离线启动），JDK8 取自清华 Adoptium 镜像。",
+      "summary": "目标是「极小内核 + 全部资源只服务 Minecraft」的 appliance（主机式），不是通用 OS，也不是单纯把 JVM 弄上裸机。…",
+      "tags": []
+    },
+    {
+      "id": "20261114-030",
+      "title": "MC 裸机 M1 基线（2026-11-14 实测，Windows 宿主）",
+      "project": "MC 裸机（Minecraft appliance）",
+      "section": "SEC:02",
+      "body": "原版 1.12.2 客户端 + 自写离线 launcher 已跑通，不依赖官方启动器与账号。工具在 `〈工作区〉/mc-baremetal/`：`tools/fetch-mc.mjs`（拉 version.json / client.jar / libraries / natives / assets 并生成 layout.json，~150MB 约 40 秒）、`tools/run-mc.mjs`（读 layout.json 组命令行离线启动，MC_USER/MC_MEM/MC_JAVA/MC_GAMEDIR 可覆盖）。**关键环境事实**：① JDK8 必须用 Temurin 8u512，从清华 Adoptium 镜像直下（106MB/4s，`https://mirrors.tuna.tsinghua.edu.cn/Adoptium/8/jdk/x64/windows/OpenJDK8U-jdk_x64_windows_hotspot_8u512b09.zip`）——本机只有 JDK 17/18/19/21，没有 8；② 沙箱禁止管道 stdio，node 里 `execFile` 解压 natives 会 spawn EPERM，改 `spawnSync(...,{stdio:'ignore'})` 才行；③ 本机 `tar`（bsdtar）不支持 7z 的 LZMA，解 mesa-dist-win 要用 `〈本机路径〉`；④ MC 1.12.2 用 LWJGL 2.9.4（不是 LWJGL 3），natives 是 lwjgl/jinput/text2speech 三个 jar；⑤ Windows 上用 Mesa 软件渲染：把 `opengl32.dll`+`libgallium_wgl.dll` 放进 jdk8 的 bin 目录即可，配 `GALLIUM_DRIVER=llvmpipe`、`LIBGL_ALWAYS_SOFTWARE=1`，`GALLIUM_HUD=fps` 能在画面左上角直接显示帧率（不需要 F3）。**基线数字**：冷启到主菜单约 24 秒；llvmpipe 856×512 主菜单 **29.97 FPS**；llvmpipe 进程 RSS 约 838MB。菜单帧率不代表世界内帧率，下一步要用预生成存档量世界内。",
+      "summary": "原版 1.12.2 客户端 + 自写离线 launcher 已跑通，不依赖官方启动器与账号。…",
+      "tags": []
+    },
+    {
+      "id": "20261114-031",
+      "title": "界面端口镜像：扫码后需电脑确认 + 可记住设备",
+      "project": "dsh-ui-port-mirror（界面端口镜像）",
+      "section": "SEC:02",
+      "body": "（插件已迁到 `〈工作区〉/dsh_plugins/dsh-ui-port-mirror`，独立 git 仓库）。**扫码只算「提出连接」**：`POST /__mirror/unlock` 现在只创建一枚 pending claim（`Pending`：id/ip/userAgent/createdAt/expiresAt=120s），不再直接发 cookie；手机端轮询 `GET /__mirror/pending?id=`（1.5 s 一次），电脑设置页「等待确认的设备」列出 IP/UA/时间，允许/拒绝（可勾选「记住这台设备」，默认勾选）→ `POST /ui-port-mirror/pending {id, approve, remember}`；**第一次 approval 后的轮询**才返回 `set-cookie`（Secure）并一次性下发 remember 材料。**记住设备**：批准时生成 32B secret，服务端只存 `sha256(secret + ':' + at)` 到 `%DSH_HOME%\\plugin-data\\dsh-ui-port-mirror\\devices.json`，`{secret, at}` 交给设备存 localStorage（key `uipm.remember`）；下次进 `https://<ip>:8443/` 先 `POST /__mirror/remember {secret, at}`，成功直接进界面、失败清掉本地再回扫码页。会话仍是 2h `uipm_session`，DSH bearer cookie 只在代理内。**「让所有设备失效」现在同时忘掉所有记住的设备**（`revoke()` 清 devices 并持久化）；关/开镜像、改端口/IP 也会清。侧边栏开关在有 pending 时圆点变警告色、title 带「待确认 N」。实测 `verify-approval.mjs`：scan→pending 列表 1 条（ip/UA 正确）→未批准时设备只看到壳页→approve+remember→轮询 approved+cookie+remember→app 46228B→第二次轮询不再发材料→remember 登录成功→错 secret 401→deny 后状态 denied→设备列表 1 台；`verify-gate.mjs` 改为 scan+approve 后全链路（308/壳页/401 重放/HTTPS 首页/404/WSS 101/吊销回壳页/回环 303）全过；`verify-invalidate.mjs` 关开后旧 cookie 回壳页、票据轮换；页内扫码仍含 `pollClaim`/`tryRemember`/「等待电脑上确认」。 **注意**：pending 的批准界面只在设置页，没开设置页就看不到待确认（侧边栏只有色点提示）；设备列表目前只展示数量与记录，没有单台移除 UI。",
+      "summary": "（插件已迁到 〈工作区〉/dsh_plugins/dsh-ui-port-mirror，独立 git 仓库）。…",
+      "tags": [
+        "https",
+        "qrcode",
+        "remember",
+        "审批",
+        "端口镜像"
+      ]
+    },
+    {
+      "id": "20261114-033",
+      "title": "新增 DSH 插件 @local/dsh-title（会…",
+      "project": "会话标题（dsh-title）",
+      "section": "SEC:02",
+      "body": "新增 DSH 插件 **`@local/dsh-title`（会话标题）**（工作区 `dsh_plugins/title/`，独立 git 仓库，首提交 30d8c3b，bundle 行 id `title` / entry `include:title`，`install_bundle` 以本地目录装入 desktop profile → `application: applied`、warnings 空）：只注册一个模型工具 **`title`**。**用户要求原话**「不给参数就是获取，给 set 参数就是设置到新的标题」，因此 `parameters` 只有一个可选 `set`（string），**没有任何必填参数** —— 这是 R-005「每个注册的工具都必须带必填 description」的唯一例外（见 R-018）。读取走 `ctx.sessionTitle.get(session)`（返回 `SessionTitleSnapshot | undefined`，`undefined` = 该会话还没有合格输入），写入走 `ctx.sessionTitle.rename(session, title)`：追加一条 `session/title` 事件（`source.kind = 'user'`）并**钉住标题** —— 进行中的自动生成被取代、之后自动生成也不再改它（`refresh()` 是唯一解钉入口）。服务按 `inject = ['tools', 'sessionTitle']` 硬依赖；从 `exec.agent?.session` 取不到活会话时明确报错。返回（英文）：`ok / action(get|set) / title / hasTitle / previousTitle / source(user|provider|fallback) / sessionId / updatedAt`；`render` 输出 `Session title: \"…\"` 或 `Session title set to \"…\" (was \"…\")`；`set` 全空白在调用前拒绝，规范化后为空时把服务的 `SessionTitleInvalidError` 翻成英文短句，两种情况都不改动标题。`isConcurrencySafe: false`（含写操作），`timeoutMs` 15000，`presentCall` 只作卡片标题用（会话日志的调用行不读它，见 20261113-009）。**验证**：`node --check` + `tests/title.test.mjs` **12/12**（假 ctx：无参读取、空对象、未命名会话、set 往返与 previousTitle、全空白/非字符串/服务拒绝、无活会话、output.schema 与返回字段对齐、参数表确实没有 description）；实机 `title()` 读到 `注册标题工具插件`（source: provider）→ `title({set: 标题工具 · 冒烟测试})` → `title({set: 注册标题工具插件})` 复原，三次结果均正确。**副作用**：这次实测把本会话标题从 provider（自动生成）钉成了 user，自动改名不再覆盖它。**未验证**：插件页里该行的图标与标题文字渲染（本机无浏览器控制）。",
+      "summary": "新增 DSH 插件 @local/dsh-title（会话标题）（工作区 dsh_plugins/title/，独立 git 仓库，首提交 30d8c3b，bundle 行 id title / entry include:title…",
+      "tags": [
+        "cordis",
+        "dsh-title",
+        "session-title",
+        "title",
+        "会话标题",
+        "插件"
+      ]
+    }
+  ]
+}

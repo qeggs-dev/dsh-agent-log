@@ -1,0 +1,119 @@
+{
+  "schemaVersion": 1,
+  "generator": "build_log.mjs 1.0.0",
+  "date": "2026-11-01",
+  "weekday": "周六",
+  "entries": [
+    {
+      "id": "20261101-002",
+      "title": "新增桌面版插件 @local/dsh-tool-ask-a…",
+      "project": "DSH Agent Preset",
+      "section": "SEC:02",
+      "body": "新增桌面版插件 **`@local/dsh-tool-ask-approval`**（源目录 `〈工作区〉/dsh-tool-ask-approval`，bundle 行 id `tool-ask-approval`，desktop profile，`install_bundle` 返回 `application: applied`，warnings 为空）：把 Host 审批接缝 `ctx.approval.request` 原样包成模型工具 `request_approval`——参数只有一个 `content`（任意文本，作为 `reason` 原样成为浏览器审批卡片正文），返回 `{ outcome }` ∈ `allowed-once` / `rejected` / `cancelled` / `unavailable`；**工具自身不改任何权限或会话状态**，批准与拒绝都算调用成功（结果文案直接说明）。实现要点：`inject: ['tools','approval']`、`ctx.effect(() => ctx.tools.register(...))`、传 `exec.signal`（回合被取消则 `cancelled`）、**故意不传 `callId`**（传了浏览器会多渲染一块工具详情，卡片正文就不只有调用方文本了）；**模型侧文案一律英文**（用户 2026-11-01 要求：反馈文本让模型当指令读更可靠），卡片正文则随 `content` 用用户语言。实测：`Tool.listTools` 已出现该工具；当时本会话审批策略被用户切成 `never`，调用立即返回 `rejected`（服务在派发应答方之前确定性拒绝，`approval/asked` + `approval/decided` 仍会写入会话日志）；**卡片渲染路径未验证**，需要策略为 `ask` 时再试。另：改完 `index.js` 后宿主仍缓存旧模块（子代理探测读到的仍是旧中文文案），必须 `restart_dsh` 才换新模块代次；重启后以 `Tool.listTools` 里出现英文 description 作为「新模块已生效」的判据。",
+      "summary": "新增桌面版插件 @local/dsh-tool-ask-approval（源目录 〈工作区〉/dsh-tool-ask-approval，bundle 行 id tool-ask-approval，desktop profile…",
+      "tags": [
+        "bundle",
+        "desktop",
+        "host",
+        "preset",
+        "profile",
+        "tools"
+      ]
+    },
+    {
+      "id": "20261101-011",
+      "title": "新增桌面版插件 @local/dsh-readable-p…",
+      "project": "DSH Agent Preset",
+      "section": "SEC:02",
+      "body": "新增桌面版插件 **`@local/dsh-readable-preset`（「可读预设」）**（源目录 `〈工作区〉/dsh-readable-preset`，bundle 行 id `readable-preset`，desktop profile，`install_bundle` 返回 applied、warnings 空）：把 AgentPreset 当文件来读/装/卸。**三个全局工具**（全局＝任何预设里都能调用，包括 chat 这种零工具组装，空会话靠它自举）：`list_agent_presets`（列出全部预设：id/名称/描述/是否默认/是否可激活＋**每个预设会组装出的工具名**）、`load_agent_preset`（真正重绑组装，并把该预设声明全文含 persona 当工具结果交给模型）、`unload_agent_preset`（只撤能力，提示词留在历史里）。**界面**：会话标题栏 `conversation.session.header.actions` 槽 order **-9**（现有 `agent-preset` 标签是 -10）的 `+` 按钮 + 已加载时的模式图标，菜单里是「名称/描述/工具数」，点图标即卸载。两条路径共用同一份 Host 操作（HTTP `/readable-preset/{token,state,presets,apply}`，token + Origin 校验）。工具注册与槽位均已用 `Tool.listTools` / `Slots.listSubTree` 确认（occupant `readable-preset` active）。",
+      "summary": "新增桌面版插件 @local/dsh-readable-preset（「可读预设」）（源目录 〈工作区〉/dsh-readable-preset，bundle 行 id readable-preset，desktop profile…",
+      "tags": [
+        "bundle",
+        "chat",
+        "desktop",
+        "host",
+        "preset",
+        "profile"
+      ]
+    },
+    {
+      "id": "20261101-012",
+      "title": "可读预设插件的四条实现事实（都踩过或实测过）",
+      "project": "DSH Agent Preset",
+      "section": "SEC:02",
+      "body": "①**加载＝`ctx.agentPresets.recompose(agent.ctx, id)`**，绕过 `select()` 的「会话已开始就锁」检查——这是本插件存在的前提；系统提示词与工具都会切，工具增删由 agent loop 自己写 `developer/message` 的 tool-addition / tool-removal。②**基线必须取 `agentPreset` 投影**（`ctx.sessionProjections.stateOf(agent.session,'agentPreset')`），**绝不能用 `session.header.agentPreset`**：本会话实测 header=collab 而投影=cordis（新会话首轮前合法换过预设），拿 header 当基线会把这种正常情况误判成「已加载」并让卸载回到错误预设——第一版就是这么错的，已修，重启后 `/state` 返回 baseline=cordis / loaded=false。③**不追加 `agent-preset/selected`**：加载状态不写日志，故不跨进程存活（重启＝自动卸载），但卸载总能精确回到投影里的预设。④工具清单＝`acquireScope(id)` + `tools.schemas(lease.key)`（该作用域＝全局层＋预设行，实测 minimal 31 / cordis 61 个）。验证：子代理端到端跑通 list→load minimal（其可见工具 60→30）→list（标 running）→unload→list；HTTP 四条路由均 200，no-op load/unload 正确。**界面渲染未肉眼验证**（无浏览器控制）。改 index.js 后仍需 `restart_dsh`（模块缓存）。",
+      "summary": "①加载＝ctx.agentPresets.recompose(agent.ctx, id)，绕过 select() 的「会话已开始就锁」检查——这是本插件存在的前提；系统提示词与工具都会切…",
+      "tags": [
+        "agent",
+        "collab",
+        "cordis",
+        "index.js",
+        "list",
+        "preset"
+      ]
+    },
+    {
+      "id": "20261101-006",
+      "title": "插件「shell .env 加载」",
+      "project": "DSH 插件：pwsh_dotenv / bash_dotenv（独立工具）",
+      "section": "SEC:02",
+      "body": "（`〈工作区〉/dsh-pwsh-dotenv`，包 `@local/dsh-pwsh-dotenv` v1.0.0，desktop profile bundle，行 id `pwsh-dotenv` / entry `include:pwsh-dotenv`，`application: applied`、`fiberPhase: active`）：**注册一个独立工具 `pwsh_dotenv`**——跑 PowerShell 时把该次命令工作目录下的 `.env` 载入环境。**原 `pwsh` 工具完全未改**（不拦注册、不改原型、不碰别人的定义）。参数只有 `command` / `description` / `workdir` / `timeoutMs`；结果文本与 `pwsh` 同一套标记（`[stderr]`、`[sandbox: …]`、`[timed out after Nms]`、`[killed by signal: X]`、`[exit code: N]`），终端卡片同样把退出码收成 pill，只在最前面多一行 `[env: N variables from <path>]` 或 `[env: no .env in <dir>]`（注记必须在头部——退出码 pill 从尾部解析）。**优先级**：受管 `DSH_*`（经 `ctx.shellEnv.collect` + 执行器最后合并）最高 → 宿主进程已存在的同名变量不覆盖（dotenv 默认，避免 `.env` 的 `PATH`/`TEMP` 破坏命令）→ `.env` 其余值。`lib/dotenv.js` 是零依赖 dotenv 兼容解析器（注释、`export ` 前缀、单/双/反引号、双引号 `\\n` 转义、CRLF、BOM；**不做 `${VAR}` 展开**）；文件 >512 KiB 视为不可用，解析按 `size+mtime` 缓存。**刻意缺两项**：`run_in_background`（`ctx.jobs` 接线属官方工具）与 `sandbox_permissions`+`justification`（升级审批流在 `@deepseek-ai/dsh-sandbox`），工具描述里已写明让模型改用 `pwsh`。测试 22 项全绿（`tests/dotenv.test.mjs` 11 + `tests/tool.test.mjs` 11：合并/覆盖规则/相对 workdir/策略透传/渲染/卡片）。",
+      "summary": "（〈工作区〉/dsh-pwsh-dotenv，包 @local/dsh-pwsh-dotenv v1.0.0，desktop profile bundle…",
+      "tags": [
+        "bundle",
+        "desktop",
+        "exit",
+        "profile",
+        "pwsh",
+        "pwsh_dotenv"
+      ]
+    },
+    {
+      "id": "20261101-007",
+      "title": "为什么最终改成「另开工具」而不是「给 pwsh 加参数」",
+      "project": "DSH 插件：pwsh_dotenv / bash_dotenv（独立工具）",
+      "section": "SEC:02",
+      "body": "DSH **没有**给已有工具加参数的扩展点（`register` 重名抛 `tool \"x\" is already registered`；`tools.guard()` 只否决；`tools/pre-execute` 不改写参数；patch 里 `name` 只能断言不能改名），唯一缝隙是**拦 `ToolRuntime.prototype.register`**。该方案曾**跑通并实测生效**，但代价过高：①还要包 `ShellExecutor.prototype.execute` 才能把环境塞进已 resolve 的 spec；②依赖 `defineTool` 的构造期闭包——它在注册时就把参数表转成 JSON Schema 并用闭包做校验，而 `schemaOf` 每次读 `definition.parameters`，所以换参数表后**必须把新键从实参剥掉**再交给原 execute/`presentCall`/`presentResult`（`additionalProperties:false` 时校验器会对未声明键报错）；③被 HMR 挂载顺序反噬（见 20261101-008）。独立工具只依赖**公开 seam**：`ctx.shell.resolve(request)` 接收 `request.env`（`dsh-pwsh-local` 按 `{...ENV_OVERRIDES, ...spec.env, ...spec.dshEnv}` 合并）、沙箱/截断/spill/超时/取消全由执行器负责。代价是模型多一个近似工具，用描述里的「何时用它、何时用 pwsh」来界定。",
+      "summary": "DSH 没有给已有工具加参数的扩展点（register 重名抛 tool \"x\" is already registered；tools.guard() 只否决；tools/pre-execute 不改写参数…",
+      "tags": [
+        "dsh",
+        "hmr",
+        "patch",
+        "pwsh",
+        "pwsh_dotenv",
+        "tools"
+      ]
+    },
+    {
+      "id": "20261101-008",
+      "title": "HMR 挂载顺序的通用教训（踩过一次真坑）",
+      "project": "DSH 插件：pwsh_dotenv / bash_dotenv（独立工具）",
+      "section": "SEC:02",
+      "body": "`install_bundle` 走 HMR 时是**新 fiber 先挂、旧 fiber 后卸**。任何「检查已打过补丁就跳过」的插件在这种顺序下会让新 fiber 什么都不装，紧接着旧 fiber 卸载把原型还原成原始版本 —— 症状是 `list_plugins` 显示 `enabled:true / fiberPhase:active`，但能力**根本没生效且无任何报错**（当时新会话里 `pwsh` 连 `load_env` 参数都不存在）。若以后确实要打补丁，必须**引用计数**（记录挂 `globalThis`，跨 fiber/跨模块代数可见，`refs+=1` 复用同一 wrapper，最后一个持有者释放才还原），不能只用布尔标志。另：**改本插件源码必须重启 App**（模块被缓存；HMR 只重跑行、不重新 import 模块），只改 patch 里的行/配置可热生效。",
+      "summary": "install_bundle 走 HMR 时是新 fiber 先挂、旧 fiber 后卸。…",
+      "tags": [
+        "active",
+        "hmr",
+        "import",
+        "patch",
+        "pwsh",
+        "pwsh_dotenv"
+      ]
+    },
+    {
+      "id": "20261101-010",
+      "title": "决策：给 DSH 已有工具「加参数」时，优先另开一个独立工具…",
+      "project": "决策",
+      "section": "SEC:03",
+      "body": "**给 DSH 已有工具「加参数」时，优先另开一个独立工具**，不改官方工具、不重打包 `app.asar`、也不改源码 checkout（checkout 是 0.1.0-rc.5，用户日常跑桌面 0.2.0-rc.2，改了当场没用）。理由：官方工具没有扩展点，唯一缝是拦注册，但那要包内部原型、依赖 `defineTool` 的闭包细节，还可能被 HMR 挂载顺序反噬；独立工具只依赖公开 seam（`ctx.shell.resolve/execute` 的 `request.env` + `ctx.shellEnv.collect`），沙箱/截断/超时/取消都留给执行器，升级面最小。代价（可接受）：模型多一个近似工具，靠工具描述写清「何时用它、何时用 `pwsh`」。",
+      "summary": "给 DSH 已有工具「加参数」时，优先另开一个独立工具，不改官方工具、不重打包 app.asar、也不改源码 checkout（checkout 是 0.1.0-rc.5，用户日常跑桌面 0.2.0-rc.2，改了当场没用）。…",
+      "tags": [
+        "app.asar",
+        "checkout",
+        "dsh",
+        "hmr",
+        "pwsh"
+      ]
+    }
+  ]
+}

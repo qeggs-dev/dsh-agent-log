@@ -1,0 +1,66 @@
+{
+  "schemaVersion": 1,
+  "generator": "build_log.mjs 1.0.0",
+  "date": "2026-11-23",
+  "weekday": "周日",
+  "entries": [
+    {
+      "id": "20261123-001",
+      "title": "DSH-SSH 的 ssh_fork 不再把已存凭据发给页面（2…",
+      "project": "决策",
+      "section": "SEC:03",
+      "body": "DSH-SSH 的 ssh_fork 不再把已存凭据发给页面（2026-11-23 用户决定）：GET /dsh-ssh/pending 只返回源条目 id 与认证方式，弹窗凭据栏显示「复用源的身份凭证」；密码或密钥路径留空即由 Host 在连接时从凭据库读取源条目的凭据，填了则覆盖。原因：明文预填让任何本机进程（含探测脚本）都能读到密码，违背「模型/页面永远看不到凭据」。实现见 dsh_plugins/dsh-ssh 提交 2b3985e。",
+      "summary": "GET /dsh-ssh/pending 只返回源条目 id 与认证方式，弹窗凭据栏显示「复用源的身份凭证」…",
+      "tags": [
+        "dsh-ssh",
+        "凭据",
+        "安全",
+        "弹窗"
+      ]
+    },
+    {
+      "id": "20261123-005",
+      "title": "DSH-SSH 的 ssh_shell 变量参数 vars（20…",
+      "project": "决策",
+      "section": "SEC:03",
+      "body": "DSH-SSH 的 ssh_shell 变量参数 vars（2026-11-23 用户两次要求定型）：结构是**字典**，变量名 → 模式，模式枚举 `value` / `template`。`value`：值拼成 `export NAME='…'` 放在命令前，由远端 shell 展开（引号由插件负责，子进程可见，写在单引号里不展开）。`template`：发送前把 `$NAME`/`${NAME}` 直接替换成值（长名字优先），因此单引号里也生效，且**不做任何转义**，周围引号由 Agent 负责。流程：审批卡 →（卡上写 `NAME (mode)`）→ 变量弹窗：左侧命令预览高亮当前变量、右侧变量名 + 模式标签「远端展开 / 先展开再发送」+ 一行说明 + 多行输入，chips 可切换，Ctrl+Enter 运行，Esc/拒绝 = 不执行。值不回模型（结果只有变量名 + redacted 计数）、不进审计、回声按整值精确替换成 [redacted]；不能与 background:true 同用；远端 ps 可见。提交 876b98d。实测 Ubuntu 真机：value 模式 `wc -c` = 17；template 模式 `echo 'n=$NOTE'` → `n=[redacted]`；DOM 读到两段标签「远端展开」「先展开再发送」。",
+      "summary": "结构是字典，变量名 → 模式，模式枚举 value / template。…",
+      "tags": [
+        "dsh-ssh",
+        "ssh",
+        "vars",
+        "变量",
+        "弹窗"
+      ]
+    },
+    {
+      "id": "20261123-007",
+      "title": "dsh-new-page 0.6.1（commit 7e7f41…",
+      "project": "DSH 插件：自定义标签页（dsh-new-page）",
+      "section": "SEC:02",
+      "body": "dsh-new-page 0.6.1（commit 7e7f414）修复 np_screenshot 报 \"the page did not report its rectangle in time\"：根因是矩形请求只发给 activeClientId（最近 hello 的客户端），当该窗口已关闭或停止轮询时，活着的窗口永远收不到 → 超时；同时 np_exec 也会 no-client。修复：①矩形请求广播给所有在线轮询客户端（幂等，客户端按 id 去重，第一个 /rect 应答解析 waiter 并从 pending 移除）；②活跃客户端没有任何打开的 poller 且静默超过 4 秒时，下一个轮询客户端接管 job-claim 角色（adoptClientIfStale），避免死窗口卡住 exec；③矩形改为 iframe 与所有 overflow/clipPath 裁剪祖先及视口的交集——固定视口 1280×820 的页面在 913 宽侧栏里曾把聊天列带进截图，现在只截可见页面（913×820）。复验：重启后 np_exec np-23 成功、np_screenshot np-23 → 913×820 只含页面。测试 host 20 / proxy 15 / env 15 / pool 13 全绿。",
+      "summary": "dsh-new-page 0.6.1（commit 7e7f414）修复 np_screenshot 报 \"the page did not report its rectangle in time\"…",
+      "tags": [
+        "dsh-new-page",
+        "截图",
+        "超时",
+        "轮询"
+      ]
+    },
+    {
+      "id": "20261123-008",
+      "title": "dsh-new-page 0.7.0 让 np_screensh…",
+      "project": "DSH 插件：自定义标签页（dsh-new-page）",
+      "section": "SEC:02",
+      "body": "dsh-new-page 0.7.0 让 np_screenshot 截到被挡住/不可见的部分：窗口级 GDI 捕获只能拿到窗口里真实绘制过的像素，被 DSH 自己的 UI 裁掉、标签页收起或窗口外滚动的部分没有像素。新增离屏渲染路径：Host 通过 rect 通道的 snapshot:true 向页面要 DOM 快照（客户端把 POST /dsh-new-page/snapshot 交给 Host），桥接在消息处理里延迟到下一帧再序列化：克隆 documentElement、删掉所有 script、把每个 canvas 用 toDataURL 换成 img（下一帧取，WebGL 的绘制缓冲还没被清，能截到 3D 画面），带 base/width/height/scrollHeight/dpr。Host 写临时 HTML，用系统 Edge/Chrome 的 --headless=new --screenshot --window-size=W×scrollHeight --virtual-time-budget=6000 --force-device-scale-factor=1 渲染成 PNG，串行执行、用完删临时文件；宽高上限 3000 万像素。工具行为：默认窗口捕获；一旦 clipped=true 或标签页不可见就自动改用离屏渲染（mode=offscreen、fullPage=true），offscreen:true 可强制；fullPage 在可见标签页上仍用滚动拼接。实测 LIFE³（WebGL 3D）默认截图被侧栏裁切 → 自动离屏 1280×820，3D 细胞画面与统计（59 代/3742 细胞）完整；显式 offscreen 同样 1280×820。限制：离屏不重放动画/视频帧（脚本被移除、DOM 冻结），需要本机有 Edge/Chrome。测试 host 20 / proxy 15 / env 15 / pool 13 全绿。",
+      "summary": "窗口级 GDI 捕获只能拿到窗口里真实绘制过的像素，被 DSH 自己的 UI 裁掉、标签页收起或窗口外滚动的部分没有像素。…",
+      "tags": [
+        "canvas",
+        "dsh-new-page",
+        "edge",
+        "截图",
+        "离屏渲染"
+      ]
+    }
+  ]
+}

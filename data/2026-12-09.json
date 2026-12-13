@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "generator": "build_log.mjs 1.0.0",
+  "date": "2026-12-09",
+  "weekday": "周二",
+  "entries": [
+    {
+      "id": "20261209-001",
+      "title": "Requester 新增全局设置页（请求默认值/传输层/历史与 Cookie）",
+      "project": "Requester（HTTP 编排客户端）",
+      "section": "SEC:02",
+      "body": "入口在顶栏「设置」，整页切页（与 Cookie 管理同构）。三组：请求默认值（只影响新块）、传输层（立即生效）、历史与 Cookie（立即裁剪）。存储 settings.json，IPC settings:load / settings:save，越界给中文原因。实测：重启读回、UA 变化在 /echo 回显、新块继承默认值、恢复默认不落盘。",
+      "summary": "入口在顶栏「设置」，整页切页（与 Cookie 管理同构）。…",
+      "tags": [
+        "electron",
+        "requester",
+        "测试",
+        "设置页",
+        "超时",
+        "配置"
+      ]
+    },
+    {
+      "id": "20261209-002",
+      "title": "Requester 超时收敛为请求块专属，删除通用 timeoutMs",
+      "project": "Requester（HTTP 编排客户端）",
+      "section": "SEC:02",
+      "body": "超时只属于请求块：类型、引擎、解析、UI 四处一起收口；非请求块残留的 timeoutMs 读入即丢弃。请求块超时（详情→重试）与变量锁的取锁超时保留。回归用例：请求块超时生效、非请求块上的 timeoutMs 被忽略。",
+      "summary": "超时只属于请求块：类型、引擎、解析、UI 四处一起收口；非请求块残留的 timeoutMs 读入即丢弃。…",
+      "tags": [
+        "engine",
+        "requester",
+        "timeoutms",
+        "块模型",
+        "测试",
+        "超时"
+      ]
+    }
+  ]
+}

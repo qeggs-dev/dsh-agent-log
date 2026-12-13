@@ -1,0 +1,112 @@
+{
+  "schemaVersion": 1,
+  "generator": "build_log.mjs 1.0.0",
+  "date": "2026-11-19",
+  "weekday": "周三",
+  "entries": [
+    {
+      "id": "20261119-001",
+      "title": "建立插件 dsh_plugins/official-proto…",
+      "project": "DSH 插件：官方协议切换（official-protocol-switch）",
+      "section": "SEC:02",
+      "body": "建立插件 `dsh_plugins/official-protocol-switch`（@local/official-protocol-switch，bundle 行 id `official-protocol-switch`，独立 git 仓库，初始提交 bd11d5a；默认 config `enabled: false`）。目标：保留 DSH 的官方提供方身份 `deepseek-official`，但把它的线上协议换成另一条路由的协议。\n\n机制：监听 `llm/stream` 瀑布（`dsh-llm/src/index.ts:1193` 包裹 adapterStream，`prepareCall` 在 `next()` 内 :1095）；对 `options.provider === provider` 的调用不调 `next()`，而是 `ctx.llm.stream({ ...options, provider: route, model })` 重新进入运行时，由目标路由（例如 `@deepseek-ai/dsh-llm-pi-ai` 的 openai-completions 路由）做协议翻译。因为 provider id 不变，按 id 识别的行为全部保留：免费 Messages web 搜索（`dsh-web` 的 DEEPSEEK_MODEL_ROUTES）、DeepSeek Search/Fetch 的 key 选择、付费翻译、SDK 默认提供方、模型/设置页排序与 DeepSeek 卡片。\n\n代价（官方适配器不运行）：会话日志上报字段与插件清单字段（经 `deepseekLlmApiExtensions` 注册、由官方适配器消费）不发送；不跟随官方 `/models` 列表；Messages 特有的 Files API/内联图片预算改由目标适配器处理。外层的 `prepareCall` 仍由官方适配器执行，所以目标模型 id 必须能在 DeepSeek 卡片的模型目录里解析（跟随官方列表时 `admit` 会拒绝列表外模型，切手动目录即可）。\n\n决策：用户 2026-11-19 选择「先出插件骨架、协议自填」，开关用插件配置的全局开关（不做会话级/斜杠命令）。骨架含 index.js、cordis.patch.yml、locale、icon（复用 dsh-opener 鲸标）、README、tests/smoke.mjs（假 ctx 驱动 apply，全部用例通过；bundle patch 用安装版 yaml 库解析通过）。尚未 install_bundle，未装入 profile。 2026-11-19 已 `install_bundle` 到 desktop profile（pnpm link，application: applied，warnings 空）；Config 目录条目 id 为 `include:official-protocol-switch`，status `absent` —— 包没有导出 Config schema，所以 GUI Plugins 里只有行与启停、没有配置表单，参数改 profile patch。linked 插件目录无法解析 `@deepseek-ai/schemastery`（已实测 ERR_MODULE_NOT_FOUND），要加表单需在该目录 pnpm install 依赖或写 client 半；改 JS 需重启才加载新模块代。 2026-11-19 追加（v1.1.0，commit 47621a3）：GUI 入口改为「设置 → 通用」一行开关。Host 端用 `createRequire(join($DSH_INSTALL_DIR, 'package.json'))('@deepseek-ai/schemastery')` 借宿主自带 schema 建 `Config`（enabled/route/modelMap = volatile，provider/onMissingRoute 结构性），零依赖且跨副本安全（cosmokit volatile 用 Symbol.for）；Client 端（client.js，dsh.client platform web）注册 `settings.general.item`，经 `ctx.configForms.get('official-protocol-switch')` 读写、`whileServed` 门控，开关写 enabled 后 Host 监听器每请求重读引用即生效。未重启验证。",
+      "summary": "建立插件 dsh_plugins/official-protocol-switch（@local/official-protocol-switch，bundle 行 id official-protocol-switch…",
+      "tags": [
+        "bundle",
+        "deepseek-official",
+        "dsh-plugin",
+        "llm-stream",
+        "official-protocol-switch",
+        "pi-ai",
+        "provider",
+        "协议切换"
+      ]
+    },
+    {
+      "id": "20261119-003",
+      "title": "2026-11-19 用户口述的受众反馈",
+      "project": "Aurora Chat",
+      "section": "SEC:02",
+      "body": "Aurora Chat 在**身边的人**里也传不开；他收到的反馈是「他们关心的是如何让它工作，而不是打扮它」。判读：熟人不用不能归因于宣发（宣发能解释陌生人为什么不来，解释不了熟人为什么不用），它说明这东西没有改变使用者要做的任何事；而 0.3.x 的投入方向（样式包 / 主题 / 动效 / 封面）属于「打扮」，邻近这批技术型受众要的是「跑起来」。这条与 20261117-001（用户倾向做标准工具或「做工具的工具」）方向一致。待跟进：先收三句具体的「我卡在哪」原话，再决定做什么；不要先做设计。",
+      "summary": "Aurora Chat 在身边的人里也传不开；他收到的反馈是「他们关心的是如何让它工作，而不是打扮它」。…",
+      "tags": [
+        "aurora-chat",
+        "分发",
+        "定位",
+        "宣发",
+        "用户反馈",
+        "需求"
+      ]
+    },
+    {
+      "id": "20261119-004",
+      "title": "记忆系统复刻包 memory-system-kit 1.0.0",
+      "project": "memory-system-kit",
+      "section": "SEC:02",
+      "body": "用户要求「打包工作区的记忆规则（不是记忆内容），以便其它 DSH 快速复刻我们的记忆系统」。产物 `dist\\memory-system-kit-1.0.0.zip` 145,695 B sha256 5595F2C0477A3E7F63088A78BA07D20E404CBB0B123E10C411E26218A5039AC9，zip 根为 `memory-system-kit\\`，32 条目。**只含规则与结构**：`AGENTS.snippet.md`（AGENTS.md 的「记忆系统（MEMORY.db）」段逐字导出，路径/时区在安装时替换）、`db/schema.sql`+`db/seed.sql`+`db/MEMORY.empty.db`（10 表/13 视图/10 触发器/14 索引，schema_version 4，WAL 空库）、`references/schema.md|customize.md|provenance.md`、`install.py`、`tools/`（memory_db.py 可 scaffold/check/summary/backup/ddl；export_from_live.py 从活库只读重新导出；verify_structure.py 两套定义漂移检查；smoke.py 行为测试；build.py 打包）、`SKILL.md`（R-020 的 skill bundle 形态）、`plugins/local-dsh-sqlite-0.1.0.tgz` + `vendor/dsh-sqlite/`。**不含**任何 entries/rules/entry_tags/attachments/snapshots 与附件文件。**结构单一来源**：`tools/memory_db.py` 的 TABLE_SPEC/TRIGGERS 是权威，`db/*.sql` 由活库导出，`verify_structure.py --strict` 用归一化后的 DDL 文本 + 种子行逐项比对，本次 `ok: true`（47 对象全等）；smoke 18 项全过（DELETE 被触发器拒绝、extra.time 偏移 date_ts、touch 刷新 updated_ts、id CHECK、归档保行、8 个视图可查）。**无硬编码**：install.py 的源工作区路径来自 `references/provenance.md`，pnpm 由 PATH 或 `〈用户目录〉/.dsh/dsh-runtimes` 自动发现（注意 PATH 上的 `pnpm.CMD` 不能被 node 直接执行，必须用 pnpm.mjs）；build.py 自测把 kit 解压到临时目录、目标工作区换到 kit 内、时区改 +05:30、用假 profile 跑 install + check + 重跑幂等性，全部通过。**坑**：DSH workspace-write 沙箱里 python 在**新建子目录**下建 SQLite 失败（`unable to open database file`，即使文件已存在；直接放在已有目录里正常），所以 verify_structure 用系统 TEMP 根下的唯一文件名而不是 mkdtemp 子目录；`sqlite3.executescript` 会忽略 BEGIN/COMMIT，验证器因此自带按引号/注释/触发器体切分的语句切分器。**未验证**：没有用 tarball 真走 `install_bundle` 装进桌面 profile（会改用户 profile，留给实际复刻时做）。",
+      "summary": "用户要求「打包工作区的记忆规则（不是记忆内容），以便其它 DSH 快速复刻我们的记忆系统」。…",
+      "tags": [
+        "dsh-sqlite",
+        "install.py",
+        "memory-system-kit",
+        "memory.db",
+        "skill-bundle",
+        "sqlite",
+        "复刻",
+        "打包"
+      ]
+    },
+    {
+      "id": "20261119-005",
+      "title": "新增 DSH Host 插件「正则路径筛选」dsh-reg…",
+      "project": "DSH 插件：正则路径筛选（dsh-regex-paths）",
+      "section": "SEC:02",
+      "body": "**新增 DSH Host 插件「正则路径筛选」`dsh-regex-paths`（2026-11-19，`〈工作区〉/dsh_plugins/dsh-regex-paths`，包 `@local/dsh-regex-paths` 1.0.0，bundle 行 id `regex-paths`，desktop profile 已安装且 fiber 状态 active，独立 git 仓库，提交 9adfbf8 / 00465aa）**：注册工具 `match_paths`，扫描一个目录树，只用一条 JS 正则匹配每个条目的**展开后绝对路径**（统一 `/` 分隔，不含 `./`、`../`、也不含反斜杠），命中的结果**只返回路径列表**，不读文件内容。用户口径（2026-11-19）：「筛选只返回路径列表」「正则匹配的是展开后的绝对路径（无相对移动符号）」。\n\n参数：必填 `description`、`pattern`；可选 `path`（默认会话工作目录，也可指向单个文件）、`includeDirs`、`caseSensitive`、`followSymlinks`、`maxDepth`、`maxResults`、`display`（auto/relative/absolute；auto = 命中路径在会话工作目录内就给相对写法，否则绝对，绝不输出 `..` 段）。实现：`lib/walk.js` 按目录层 BFS + 有限并发（默认 8）readdir，用 `node:fs` 遍历；根路径优先经 `ctx.fs` `resolve`/`stat` 取规范绝对路径，没有该服务时退回 `node:fs`；三重预算（命中数 maxResults=200、已扫描条目 maxScannedEntries=20 万、层数 maxDepth=64）加工具超时 30 s，结果用 `stop` 字段说明 `complete|result-limit|scan-limit|depth-limit`；不可读目录计入 `unreadableDirs`，不炸整次调用。**不做隐式忽略**（node_modules/.git 不自动跳过，要排除就写进正则），刻意如此：筛选规则只有一处真相。工具与参数文案英文，README/locale 中文；图标复用 dsh-opener 鲸标加漏斗徽标。\n\n实测：工作区全树 2.4 万条目约 0.9 s；扫 `dsh_plugins` 1666 条目 35 ms；单文件根只算 1 条目；坏正则返回 `pattern is not a valid regular expression: ...`，缺路径返回 `path does not exist or cannot be read`。`node --test-isolation=none --test \"tests/*.test.mjs\"` 17 条全过。打包：`packaging/build.ps1`（先跑单测再 pack）产出 `dist/local-dsh-regex-paths-1.0.0.tgz` 与 `dist/dsh-regex-paths-skill-1.0.0.zip`（SKILL.md + plugin/ 下的同一个 tgz），dist 已 gitignore。注意：安装后改插件源码必须重启 DSH 才会换到新的 JS 模块代，本次改 `display` 规则后就靠一次重启才在本会话生效。",
+      "summary": "新增 DSH Host 插件「正则路径筛选」dsh-regex-paths（2026-11-19，〈工作区〉/dsh_plugins/dsh-regex-paths，包 @local/dsh-regex-paths 1.0.0…",
+      "tags": [
+        "dsh-regex-paths",
+        "dsh_plugins",
+        "match_paths",
+        "plugin",
+        "regex",
+        "插件",
+        "正则",
+        "路径"
+      ]
+    },
+    {
+      "id": "20261119-006",
+      "title": "trash 增加 path_pattern（正则批量删除）与 dry_run（预演）",
+      "project": "DSH 插件：回收站删除（take-out-trash）",
+      "section": "SEC:02",
+      "body": "（`dsh_plugins/take-out-trash`，commit `2f4b822` / `70ff6b2` / `51eb622`，已重启并在真实工作区实测）。\n\n**语义**：`paths` 与 `path_pattern` 是**并集**（用户逐字要求），留一即可；同一路径两边都命中只算一项（先 `paths` 后模式命中，再在 `inspectTargets` 按展开后绝对路径去重）。`path_pattern` **匹配展开后的绝对路径**（用户逐字要求「展开后的绝对路径（无相对移动符号）」），不区分大小写，原生分隔符。命中目录整棵移动且不再下探。`dry_run: true` 只解析不审批不动盘，条目状态为 `matched`。\n\n**关键实现（踩过的坑）**：①错第一版匹配相对路径；改绝对后 **`\\.log$` 会扫整个工作区——本工作区实测 > 200000 条目、光枚举就 112 秒**，直接撞上限。解法是 `literalPrefixOf()` 抽正则开头的字面量、`scanRootOf()` 把它解析成工作区内真实目录作为扫描起点（开头的 `^` 不消耗字符要先跳过，否则前缀变空——这是第二个坑）。②上限改为匹配 200 / 访问 100000 条目 / 45 秒，任一超限在**删除前**报错，一项都不动。③链接（junction）先 `realpath`，真实路径出工作区则计入 `skipped` 且不下探。\n\n**实测（2026-11-19）**：锚定 `^〈本机路径〉` 预演命中 3 项；`[.]log$` 加锚点命中 2 个 .log；真实删除只动 .log，`.txt` 未动，回收站 `$I` 两条且 `$R` 存在；并集预演（`paths` + 模式）命中 2 项且去重正确；无锚定模式在重启后报 100000 上限并给出“以字面绝对目录开头”的提示。24 项单测全过。\n\n**调用方注意**：参数值就是正则源码，**不要再额外 JSON 转义**——直接在参数里写 `\\\\` 表示一个分隔符（本次因为多写了一层转义，前缀变成 `〈本机路径〉`，结果匹配 0 项，白跑一轮）；点号建议写 `[.]` 而不是 `\\.`，避免和转义层数纠缠。\n\n**清理**：测试条目已从回收站删除（经 super_workspace 完全权限），`trash-pattern-test/`、`.tmp/pattern-check`、`.tmp/placeholder.txt` 均已清除。",
+      "summary": "（dsh_plugins/take-out-trash，commit 2f4b822 / 70ff6b2 / 51eb622，已重启并在真实工作区实测）。…",
+      "tags": [
+        "dry_run",
+        "dsh-plugin",
+        "path_pattern",
+        "scan-root",
+        "take-out-trash",
+        "批量删除",
+        "正则"
+      ]
+    },
+    {
+      "id": "20261119-007",
+      "title": "trash 新增 base_path 参数（限定扫描目录）",
+      "project": "DSH 插件：回收站删除（take-out-trash）",
+      "section": "SEC:02",
+      "body": "（用户 2026-11-19 逐字要求，`dsh_plugins/take-out-trash`，commit `07710a0`，已重启并实测）。\n\n**语义**：`path_pattern` 匹配的仍是**展开后绝对路径**，但**扫描范围改为 `base_path`**（之前固定在整个工作区）；省略 `base_path` 时就是会话工作区，保持旧行为。`base_path` 可以是绝对路径或相对于工作区，必须存在且是目录；只对 `path_pattern` 有意义，单独给会报错（不静默忽略）。扫描绝不离 `base_path`：链接真实路径超出该目录就计入 `skipped` 并跳过。`paths` 不受 `base_path` 限制，两者仍并集。\n\n**越界审批**：`base_path` 不在工作区（严格路径包含判定）时 `approvalPlan` 带 `baseOutside: true`，非 `danger-full-access` 会话要审批且卡片写明 `base_path`。实际判定仍基于“有东西要移”，零命中时不弹卡。\n\n**这一版解决了上一版的核心痛点**：早前因为模式要扫整个工作区、而本工作区 >20 万条目（光枚举 112 秒），无锚定模式完全不可用，只能靠“字面绝对目录前缀”缩小扫描。现在 `base_path` + `[.]log$` 直接只扫那一棵，秒回；字面前缀优化仍在（仅当它位于 `base_path` 之内时生效）。\n\n**实测（2026-11-19）**：`base_path: .tmp/base-check` + `[.]log$` 预演 2 项、真删 2 项且 `.txt` 未动；工作区外 `base_path: 〈第二工作区〉/take-out-trash-base` 预演 1 项且标“outside the workspace”，真调用**确实弹出审批**（会话日志 `approval/asked` + `approval/decided=allowed-once`，reason 含 `pattern /[.]log$/i in base_path …`）；27 项单测全过。测试条目已从回收站清除，临时目录（工作区内外）均已删除。\n\n**验证手法备用**：会话日志是 `session.v4.jsonl.zstd`，用 Node 24 的 `zlib.zstdDecompressSync` 解压后即可 grep `approval/asked` / `approval/decided`，比看 UI 更可靠。",
+      "summary": "（用户 2026-11-19 逐字要求，dsh_plugins/take-out-trash，commit 07710a0，已重启并实测）。…",
+      "tags": [
+        "base_path",
+        "dsh-plugin",
+        "path_pattern",
+        "take-out-trash",
+        "zstd",
+        "审批",
+        "批量删除"
+      ]
+    }
+  ]
+}

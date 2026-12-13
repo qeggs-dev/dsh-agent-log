@@ -1,0 +1,98 @@
+{
+  "schemaVersion": 1,
+  "generator": "build_log.mjs 1.0.0",
+  "date": "2026-11-17",
+  "weekday": "周一",
+  "entries": [
+    {
+      "id": "20261117-002",
+      "title": "决策（2026-11-17，用户要求「子进程改为进程池管理，这样…",
+      "project": "决策",
+      "section": "SEC:03",
+      "body": "决策（2026-11-17，用户要求「子进程改为进程池管理，这样父进程可以直接原生下派任务」）：PyServer v3，把单 worker 换成 **worker 池**（承 20261114-022）。形态：`Pool` = worker 列表 + 命名空间亲和（`namespace -> worker`）+ 容量 `workers`（默认 2，1–8，patch 与设置页都有）。`acquire()` 在事件循环里、两段 await 之间完成「选 worker + 置 busy」，所以不需要锁；无命名空间的运行取任意空闲 worker，有命名空间的固定回它的创建者；全都忙 → 409 Busy（不排队）。取消语义随之变好：超时只杀**那一个** worker，`lostNamespaces` 只列它持有的命名空间，其他 worker 的命名空间不受影响；池按需补员（懒：只有一个任务时不会为了凑数再 spawn）。**为什么不用 ProcessPoolExecutor**：①超时要按任务杀进程，杀掉池里的 worker 会让 executor 进 broken；②命名空间存在具体进程内存里，必须按进程寻址，executor 没有这个能力。所以自建池，帧协议不变（code object 仍以 marshal bytes 走），协议版本升到 3。结果里加了 `workerPid`；`pyexec` 的 `isConcurrencySafe` 改为 true（独立运行可并行，同名命名空间仍会被 Busy 拒）。测试 14 项全过；新增「池」测试：两个 600 ms 运行用 `Promise.all` 并发，实测 elapsed < 1100 ms 且两个 `workerPid` 不同；两个命名空间并行落在不同 worker；杀掉 alpha 的 worker 只丢 alpha，beta 的 `workerPid` 不变；alpha 重建后落在存活的那个空闲 worker 上（所以断言是 running=1 而不是回到 2）。**实机注意**：一条消息里发的两个 `pyexec` 被 DSH **顺序执行**（两次都落在同一个 worker 56996，pylist 记 2 次运行）——即 DSH 侧当前不会把同一条消息里的多次工具调用并发下发，所以池的并行收益主要落在「多会话同时调用」与将来批处理，服务端并行由测试证明。提交 d824620。\n\n【同日追加：pybatch】用户要求「合并成一个调用，这样工具解析时就可以并行处理」（因为实测 DSH 会把一条消息里的多次工具调用串行执行）。新增第六个工具 `pybatch`：一次调用带 1–8 条 `{uuid, namespace?, reset?, timeoutMs?}`，服务端 `POST /batch` 用 `asyncio.gather` 同时下派，**per-item 结果**（Busy / UnknownCode 只落在那一条上，不整批失败），按请求顺序返回；一次审批覆盖整批（卡片列出每条 #N 的行数与编译理由），未知 UUID 在弹卡之前就失败。超过 `workers` 的条目返回 Busy 而不是排队。pyexec 与 pybatch 共用同一套结果 schema/mapper，避免两边漂移。协议版本升到 4。实机：同一条 pybatch 里两个 600 ms 运行分别落在 worker 59164 / 59080（两者都 ~600 ms，即真正重叠），第三条返回 `Busy: all 2 workers are running something; ... or raise the plugin's 'workers' setting`。提交 d9bd3e4。测试 14 项全过（含 batch 并行、单池 Busy、混合批次不整批失败）。\n\n【同日追加：main(args) 契约 + main_doc + call_code】用户要求：①执行时直接找 `main` 函数运行、接受传入的 args 列表；②编译时必填 `main_doc` 告诉 DSH 需要传什么参数；③执行环境注入 `call_code`（向服务器请求把 args 交给指定 id 的 code 执行）。实现：①`pycompile` 用 `ast` 检查顶层同步 `def main`，缺失回 422 `NoMain`、`async def main` 回 422 `AsyncMain`（call_code 是阻塞的，async 无收益），`main_doc` 必填（≤1000 字符，允许换行）随条目存储并由 `/codes`、`pylist` 返回；②`/exec`、`/batch` 增加 `args` 列表，`def main(): ...` 允许无参调用；返回值作为 `result`（能 JSON 就 JSON，否则 repr）+ `resultType` 回报；③命名空间语义改成「模块加载一次、之后只调 main」（worker 用 `loaded` 记 `(namespace, codeId)`），`reset` 清空并丢弃加载记录；④`call_code` 是注入命名空间的闭包，走**嵌套帧**：worker 运行中把 `{'mode':'call_code'}` 写进同一根管道，服务器在等运行结果时处理它（`exchange` / `answer_nested`），用另一个 worker 执行后回帧；嵌套运行固定用全新命名空间、默认超时；深度上限 4（`MAX_CALL_DEPTH`）；池只有 1 个 worker 时嵌套如实回 Busy 而不是死锁。协议版本 5。测试 15 项全过（新增：main 契约 / NoMain / AsyncMain / main_doc 必填、args 与 result、命名空间“加载一次”语义、call_code 成功、单池时嵌套回 Busy、深度上限）。实机：`pycompile` 结果里有 `main(args) expects: …`；`pyexec args=[1,2,3,4]` → `result (dict) {\"total\": 10, \"count\": 4}`；call_code 嵌套返回 40、外层 45；无 main 的模块被拒且未缓存。提交 060a349。**这是破坏性契约变更**：按旧「脚本」编译的条目（无 main）不再能编译。",
+      "summary": "PyServer v3，把单 worker 换成 worker 池（承 20261114-022）。…",
+      "tags": [
+        "call_code",
+        "fastapi",
+        "main",
+        "main_doc",
+        "pybatch",
+        "pyserver",
+        "uv",
+        "venv",
+        "worker",
+        "多解释器",
+        "并发",
+        "批量",
+        "环境",
+        "解释器",
+        "进程池"
+      ]
+    },
+    {
+      "id": "20261117-003",
+      "title": "Session Utils 标题支持（2026-11-17）",
+      "project": "Session Utils",
+      "section": "SEC:02",
+      "body": "`session_create` 新增可选 `title`——创建后立即 `sessionController.rename` 写入并固定，作为初始标题（之后的自动标题生成不覆盖）；结果带 `title` 与 `titleApplied`。新增工具 `session_title`（参数 `session_id` + `title` + 可选 `workspace_id`）：对已有会话调用 `sessionController.rename({sessionId, title})`，返回 `{ok, sessionId, title, previousTitle?, seq?}`；`previousTitle` 取日志里最新的 `session/title` 事件（没有再看 projection）；子智能体会话拒绝，非完全权限每次重命名一次审批。实测：create 带 title 返回该标题，session_title 改名返回 previousTitle 与 seq，session_exists 显示新标题。",
+      "summary": "session_create 新增可选 title——创建后立即 sessionController.rename 写入并固定，作为初始标题（之后的自动标题生成不覆盖）；结果带 title 与 titleApplied。…",
+      "tags": [
+        "dsh",
+        "session-utils",
+        "session_create",
+        "session_title",
+        "title"
+      ]
+    },
+    {
+      "id": "20261117-004",
+      "title": "change-style 插件（2026-11-17）",
+      "project": "DSH 插件：外观样式（change-style）",
+      "section": "SEC:02",
+      "body": "**change-style 插件（2026-11-17，`〈工作区〉/dsh_plugins/change-style`，包 `@local/dsh-change-style` v1.0.0，desktop profile 行 id `change-style`）**：Host-only，只注册工具 `change_style`。**`description` 必填（R-005）**；**`style` 可选，省略 `style` 即读取当前外观枚举**（`action: \"read\"`，不写、不审批），传 `style: light|dark|system` 则切换（`action: \"switch\"`）。空参数 `{}` 报 description 必填，不当作读取（见 R-029，取代曾短暂写下的 R-028）。写的是主题插件 `ui-theme` 的 volatile 字段 `preference`（与「设置 → 通用 → 外观」同一偏好）：`ctx.settings.mutate('ui-theme', [{op:'set',path:['preference'],value}], revision)`，profile `cordis.patch.yml` 的 `ui-theme.config.preference` 同步；客户端 configForms 订阅设置失效后**已打开页面即时切换**（实测 themeSource=dark、body 带 `data-ds-dark-theme`、背景 rgb(21,21,23)，无刷新）。切换前必须经 `ctx.approval` 一次性授权：只认 `allowed-once`；rejected 时用 `approval.overrideOf(session)` 区分「用户点拒绝」与「本会话策略 never」；cancelled / unavailable / 无审批服务都失败关闭；目标与当前相同则 `changed:false`，不弹审批也不写。`settings` 与 `approval` 都是可选服务（`inject` 只有 `tools`，用 `ctx.get()`）。写入后重新 `describe()`，返回 Host 读回的偏好而非请求值，不一致就报错；并发撞 `SETTINGS_CONFLICT` 按新 revision 重试一次。无客户端 UI / 设置页，只在插件列表一行（locale en/zh + 自绘 icon.svg）。测试 `node tests/change-style.test.mjs` 13 项全绿。实机：`change_style({description})` 返回 `Current appearance style: follow system`；`{}` 报 description 必填；带 style 的子代理调用被策略拒绝即证明审批门生效。**HMR 经验**：单纯编辑 link 包文件不会立即重载（hmr root 默认 `[]`）；触发重载可用 `plugin_manager set_plugin include:change-style enabled:true`（返回 applied 且 changed:false 也会 recompose 并载入新代码），或任意写 `ui-theme` 设置的设置写入（改 profile patch → recompose）。git 提交：ca8f0d3 初版 / 7bad896 审批门 / 24d58e9 无参读取（随后被 c2e2eef 纠正）/ c2e2eef description 必填 + style 可选 / bfbfa94 报错措辞。**未验证**：真实审批卡渲染与批准后的切换（需主会话调用）。",
+      "summary": "change-style 插件（2026-11-17，〈工作区〉/dsh_plugins/change-style，包 @local/dsh-change-style v1.0.0…",
+      "tags": [
+        "approval",
+        "change-style",
+        "dsh_plugins",
+        "settings",
+        "ui-theme",
+        "外观",
+        "审批",
+        "插件"
+      ]
+    },
+    {
+      "id": "20261117-005",
+      "title": "通知卡片插件 notice（2026-11-17）",
+      "project": "DSH 插件：通知卡片（notice）",
+      "section": "SEC:02",
+      "body": "通知卡片插件 notice（2026-11-17，`〈工作区〉/dsh_plugins/notice`，包名 `@local/dsh-notice`，已安装并 git 提交）：Host 注册 `notice` 工具（必填 description + notice，可选 title、color），通知存内存并通过 `/dsh-notice/state|action|events` 暴露；Client 用 `shell.overlay` 把卡片放在**主会话窗口内容区**左上角（只认 `[data-slot=\"main.conversation\"]` 内的 `[data-conversation-content]`，避开右侧子代理标签页的同类节点；rect 定位并每秒重测）。卡片写明发起会话的标题与 ID；点击 = `uiWorkspace.openSession` 跳转并注入 `opened`，左划 = `dismissed`，右键多行回复 = `replied`（Enter 发送 / Shift+Enter 换行 / Esc 取消）。三种动作都以 `cordis-host-runner` 来源注入发起会话：open/dismiss 用 `agent.inject`（不唤醒），reply 用 `followup`（冷会话走 `sessionController.prompt`）。表面/边框/阴影/文字用 `--dsw-specific-menu`、`--dsw-alias-border-l2`、`--dsw-elevation-panel`、`--dsw-alias-label-*`；INFO/SUCCESS/WARN/ERROR 预设色亮暗两套（亮色 55% 状态色混白、暗色用状态 token 原样），HEX 原样。已实测：三张卡片的 open/dismiss/reply 注入、点击跳转到顶层会话、`change_style` 真实深浅切换；子智能体会话的点击跳转未成功（`openSession` 对非工作区行会话静默失败）。`dist/` 有插件 tgz 与含 SKILL.md 的 skill zip。 另有可选 `timeout` 参数（秒，0/省略=不超时，上限 604800）：到点仍未被处理时卡片自动从所有页面移除，并向发起会话注入 `action=\"timeout\"` 的上下文（含 timeout_seconds，说明用户可能没看到）；用户先点击/左划/回复则清除定时器，不会既记录动作又记录超时。实测 timeout 5 与 8 均在到点后自动消失并收到 timeout 事件；先被点击的卡片只收到 opened、无 timeout。 带 timeout 的卡片底部有一条居中、占满卡片内宽的进度条（accent 色）+ 右侧「N 秒」倒计时，按 Host 下发的 expiresAt 每 250ms 重算；实测 20 秒卡在 18 秒时 89%、6 秒时 29%，到点卡片消失并收到 timeout。 动效：浮层裁切在主会话内容区（overflow:hidden，左边界即侧栏边缘），新卡片从左侧（侧栏后）translateX(-120%)→0 滑入 240ms；处理/超时消失时卡片 translateX(-120%) 向左滑出 200ms，同时外层 slot 用 grid-template-rows 1fr→0fr 收拢 220ms，下面卡片随之上移；prefers-reduced-motion 关闭动画。实测入场 t0 -427px/opacity 0 → t350 0/1；出场 90ms 时 -373px、slot 行高 3.5px；中间卡片消失后下方卡片 392→260。 卡片支持自定义按钮（actions，≤4，primary/danger/default）与多选题（questions，≤4 题、每题 ≤8 选项）：选项单选，全部选完才启用「提交答案」；点击按钮或提交答案会移除卡片、唤醒会话并注入 `button`（含 button_id/label）或 `answered`（含每题 prompt+选项 label）。Host 通过 `ctx.provide('notice', …)` 开放服务：`create(options)` 同步返回 `{id, result}`，result 在 button/answered/opened/dismissed/reply/timeout/cancelled 时解析一次；`list()` 返回未处理通知，`dismiss(id)` 取消并解析为 cancelled。临时探针插件实测：ctx.notice.create → 点击「API Yes」→ result 返回 `{noticeId, action:'button', buttonId:'api-yes', label:'API Yes'}`，同一点击也向该会话注入了 button 事件；探针已卸载并移入回收站。 新增三个配套工具：`lst_notice`（列出调用者所在会话树——lead + 全部子代理——的未处理通知，共享一份列表，子代理与 lead 双向可见；带 id/title/正文/颜色/发起会话/剩余超时/按钮/问题）、`del_notice`（按 id 从共享列表移除，不记录动作、不唤醒会话，服务等待方收到 cancelled）、`operation_notice`（open/dismiss/action；每次调用先 `ctx.approval.request`，只有 allowed-once 才执行，否则通知不变）。三者都限制在调用者的会话树内。`open` 会下发 `openRequest`（seq+ts）让页面在 10 秒内跳转到发起会话。实测：子代理先看到 lead 的 notice-1，创建 notice-2 后双方列表都有两条；del_notice 删除 notice-2 生效；operation_notice 在 never 策略下返回『Not approved (rejected)』且 notice-1 保持不变。",
+      "summary": "通知卡片插件 notice（2026-11-17，〈工作区〉/dsh_plugins/notice，包名 @local/dsh-notice，已安装并 git 提交）…",
+      "tags": [
+        "dsh-plugin",
+        "notice",
+        "theme",
+        "tool",
+        "ui",
+        "浮层",
+        "通知卡片"
+      ]
+    },
+    {
+      "id": "20261117-010",
+      "title": "dsh-super-workspace 的工作区菜单项「外部工作…",
+      "project": "dsh-super-workspace",
+      "section": "SEC:02",
+      "body": "dsh-super-workspace 的工作区菜单项「外部工作区…」在 DSH 0.2.2-rc.3 上消失，根因是竞态而非 API 变更：客户端插件在 apply 里用 ctx.get('contextMenus') 取菜单注册表，而该服务由 @deepseek-ai/dsh-client-ui-context-menu 的 apply 提供，后者自身 inject 了 slots/locale/shortcuts，apply 会被推迟；我们的 apply 只 inject slots/locale，先跑完且 ctx.get 返回 undefined，于是静默跳过注册（shell.overlay 里的对话框仍注册，所以看起来“插件是好的”）。修法：改用 ctx.inject(['contextMenus'], scope => { const menus = scope.get('contextMenus'); scope.effect(() => menus.register({id,target:'workspace',order,resolve})) })，服务出现时再注册。通用教训：客户端插件里凡是由他人插件提供的服务，不要在 apply 时一次性 ctx.get 后静默跳过，用 ctx.inject 等待；否则改版或加载顺序变化就会让入口无声消失。版本 2.1.1，改后页面 reload 即生效（bundle 每次 reload 从磁盘取，rev 字符串不随内容变，不要用 rev 判断是否已更新）。",
+      "summary": "客户端插件在 apply 里用 ctx.get('contextMenus') 取菜单注册表…",
+      "tags": [
+        "ctx.inject",
+        "dsh-super-workspace",
+        "工具",
+        "插件",
+        "菜单"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,205 @@
+{
+  "schemaVersion": 1,
+  "generator": "build_log.mjs 1.0.0",
+  "date": "2026-12-11",
+  "weekday": "周四",
+  "entries": [
+    {
+      "id": "20261211-001",
+      "title": "dsh-sql 支持 MySQL 8 caching_sha2（TLS / 公钥）",
+      "project": "DSH 插件：通用 SQL 客户端（dsh-sql）",
+      "section": "SEC:02",
+      "body": "按用户 2026-12-11 要求补 MySQL 8 默认的 caching_sha2_password。原因：mysql2 在无 TLS 时要求服务器 RSA 公钥，之前测试只能把账号改成 mysql_native_password。\n\n实现：lib/config.js 新增 mysqlAllowPublicKeyRetrieval（默认 false）、mysqlSsl（默认 false）、mysqlSslRejectUnauthorized（默认 true）；lib/drivers/mysql.js 新增 mysqlConnectionOptions()，把这些映射到 mysql2 的 allowPublicKeyRetrieval 与 ssl.rejectUnauthorized；connect() 捕获 caching_sha2 的 RSA 报错并追加中文可用提示（改用 mysqlAllowPublicKeyRetrieval: true，或 mysqlSsl: true，自签证书再加 mysqlSslRejectUnauthorized: false）。cordis.patch.yml 与 README 同步。\n\n验证：单测 37 项全绿（新增选项映射与错误提示两项）。真实容器 MySQL 8.0.46 实测：默认配置拒绝 caching_sha2 且带 Hint；mysqlAllowPublicKeyRetrieval: true 连接成功（current_user=sha@%）；mysqlSsl: true + rejectUnauthorized: false 连接成功；mysqlSsl: true 默认校验时被自签证书拒绝（预期）。重启 DSH 后 Host 内 open sha 账号复现默认拒绝与 Hint，native 账号 open/query/close 正常，close 状态已显示 closed。\n\n限制：caching_sha2 的成功路径目前只在驱动层验证；Host 工具要用需在配置里显式打开上述选项。提交 4b23ea0。",
+      "summary": "按用户 2026-12-11 要求补 MySQL 8 默认的 caching_sha2_password。…",
+      "tags": [
+        "caching_sha2",
+        "dsh-sql",
+        "mysql",
+        "tls",
+        "认证"
+      ]
+    },
+    {
+      "id": "20261211-002",
+      "title": "dsh-sql PostgreSQL 真库验收；sql_schema 补齐主键与索引列",
+      "project": "DSH 插件：通用 SQL 客户端（dsh-sql）",
+      "section": "SEC:02",
+      "body": "接 2026-12-11 MySQL 验收，用 Docker 镜像 postgres:16-alpine（docker.m.daocloud.io）在 5433 起 dsh_test，密码走 〈用户目录〉/.dsh/.credentials.yaml 的 SQL_TEST_PG_PASSWORD。\n\nHost 工具实测：sql_lifespan_control 打开 postgresql://127.0.0.1:5433 + postgres + dsh_test 成功；sql_exec 建表并插入（changes=1）成功；sql_query 返回 pg-live；sql_lifespan_control close 显示 closed。\n\n发现并修正：原 PostgreSQL schema 把所有列标成 primaryKey=false，索引 unique 恒 false 且 columns 为空。改为先查 information_schema 主键列集合，再用 pg_index + unnest(indkey) + json_agg 取索引的 unique/origin/partial/columns；json_agg 避免 name[] 被 pg 解析成字符串 {id}。驱动层脚本验证 notes_pkey unique=true origin=primary columns=[id]，notes_body_uq unique=true columns=[body]；重启 DSH 后 Host 内 sql_schema 输出一致。单测 37 项全绿；提交 6633401。\n\nDocker 经验：从 DSH 会话里 Start-Process 启动的 Docker Desktop 属于 DSH 的 job object，DSH 重启会一并终止；手动从开始菜单启动的实例不受影响。测试容器 dsh-mysql 与 dsh-pg 仍在本机运行。",
+      "summary": "接 2026-12-11 MySQL 验收，用 Docker 镜像 postgres:16-alpine（docker.m.daocloud.io）在 5433 起 dsh_test…",
+      "tags": [
+        "docker",
+        "dsh-sql",
+        "postgresql",
+        "schema",
+        "验收"
+      ]
+    },
+    {
+      "id": "20261211-003",
+      "title": "dsh-sql 新增 sql_trigger（list/create/drop/enable/disable）",
+      "project": "DSH 插件：通用 SQL 客户端（dsh-sql）",
+      "section": "SEC:02",
+      "body": "按用户 2026-12-11 要求新增 sql_trigger，补齐 sql_schema 只能看到触发器名字的缺口。\n\n操作：list（按表可选，返回 name/table/timing/events/body）、create（name/table/timing/events 必填；SQLite/MySQL 用 body，PostgreSQL 用已有 function）、drop、enable/disable（仅 PostgreSQL）。DDL 只接受简单标识符或 schema.name，由 lib/triggers.js 拼接并 quoteIdent，不接受整段裸 SQL；SQLite body 自动包 BEGIN...END；MySQL 不支持 INSTEAD OF 与 WHEN；PostgreSQL 触发器执行函数。\n\n驱动元数据：SQLite 从 sqlite_master.sql 解析 timing/events；MySQL 查 information_schema.TRIGGERS（按 action_order 聚合事件）；PostgreSQL 查 pg_trigger.pg_get_triggerdef，并用 tgtype 位掩码解码 timing/events；enable/disable 走 ALTER TABLE ... ENABLE/DISABLE TRIGGER。\n\n测试：新增 tests/triggers.test.mjs（DDL 三方言、非法定义、tgtype 解码、SQLite create/list/drop 端到端），全套 41 项全绿。真实容器：MySQL 8.0.46 与 PostgreSQL 16.16 均验证 create→fire→list→drop；PostgreSQL 另验证 disable 后不触发、enable 后恢复。MySQL 验证中发现 binlog 开启时非 SUPER 账号建触发器需要 log_bin_trust_function_creators=1（已在 README 说明）。\n\nHost 验收：重启后 sql_trigger 注册成功，SQLite 临时库 create/list/drop 全通过；drop 不带 table 时输出曾含 undefined 被 JSON 校验拒绝，已改为省略字段，并顺带修正 create 的动词文案。提交 04457ac、1c8506a、f75d691。",
+      "summary": "按用户 2026-12-11 要求新增 sql_trigger，补齐 sql_schema 只能看到触发器名字的缺口。…",
+      "tags": [
+        "dsh-sql",
+        "mysql",
+        "postgresql",
+        "sqlite",
+        "trigger",
+        "触发器"
+      ]
+    },
+    {
+      "id": "20261211-004",
+      "title": "dsh-sql 新增 sql_activity / sql_transaction / sql_table / sql_",
+      "project": "DSH 插件：通用 SQL 客户端（dsh-sql）",
+      "section": "SEC:02",
+      "body": "按用户 2026-12-11 决定，把此前建议的工具全部实现，并交由 5 个子代理并行开发，lead 集成。提交：47bc412（模块化 tool-kit）、4cc2807（四个工具 + 增强）、52c006f（PG 会话过滤修正）。\n\n新工具：sql_activity（list/kill；MySQL processlist/KILL，PG pg_stat_activity + pg_cancel_backend/pg_terminate_backend，SQLite 提示无会话）；sql_transaction（begin/commit/rollback/savepoint/rollback_to/release，WeakMap 按连接保存状态，跨工具调用保持）；sql_table（结构化 create/drop/create_index/drop_index/create_view/drop_view，逻辑类型映射三方言，SQLite autoIncrement 限单列 INTEGER 主键，MySQL TEXT 索引自动 255 前缀）；sql_routine（PG 函数 list/create/drop，drop 支持 kind=function/procedure/routine）。\n\n增强：sql_script import 支持 CSV（RFC4180、表头、空值 NULL）；sql_query explain（SQLite EXPLAIN QUERY PLAN、MySQL EXPLAIN、PG EXPLAIN FORMAT JSON，只读检查针对内层语句）；MySQL/PG schema 支持 * → % 与 %/_ LIKE；MySQL schema-only dump（SHOW CREATE TABLE，拒绝 data/all，PG 仍不支持）。\n\n集成时修复的问题：① lib/ops.js 原来在任何打开的 SQLite 事务后都 ROLLBACK，导致 sql_exec 会终结 sql_transaction；现在先判断外部事务，存在则加入且不回滚，并在脚本自带 COMMIT/ROLLBACK 时清理跟踪状态；② MySQL 文本列建索引报 key length，sql_table 查 information_schema 自动补 (255) 前缀，DDL builder 增加 prefixes 参数；③ sql_activity 的 PG 查询把 checkpointer 等后台进程也列出来，改为 backend_type='client backend'；④ sql_routine 只能 DROP FUNCTION，增加 kind 参数支持 procedure/routine。\n\n测试：93 项全绿（新增 activity 8、transaction 13、table 11、routine 7、enhancements 13）。真实容器验收：MySQL 8.0.46 与 PostgreSQL 16.16 上验证 sql_table 建表/索引/视图、schema pattern、explain、MySQL dump、sql_activity list、sql_transaction begin+insert+rollback、sql_routine create/list/drop；Host 内 SQLite 验证 sql_table、事务与 sql_exec 共存、CSV 导入、explain、activity 说明行，MySQL 验证 TEXT 索引自动前缀。\n\n遗留：MySQL/PG 的 activity kill 未真杀会话（避免影响容器）；CSV 导入只在 SQLite 真跑；PG dump 仍未实现；sql_table 的 MySQL 前缀固定 255，长索引键需求未开放参数。",
+      "summary": "按用户 2026-12-11 决定，把此前建议的工具全部实现，并交由 5 个子代理并行开发，lead 集成。…",
+      "tags": [
+        "activity",
+        "csv",
+        "ddl",
+        "dsh-sql",
+        "explain",
+        "routine",
+        "transaction",
+        "验收"
+      ]
+    },
+    {
+      "id": "20261211-005",
+      "title": "dsh-sql 补充验收：activity kill、MySQL/PG CSV 导入、PostgreSQL schema",
+      "project": "DSH 插件：通用 SQL 客户端（dsh-sql）",
+      "section": "SEC:02",
+      "body": "接 20261211-004 的遗留，把剩余项补测/补齐。提交 4e1f3a5（PG dump + activity 时间戳）、88e8a7c（文档），测试增至 95 项全绿。\n\n1) sql_activity kill 真实验证：后台 Node 进程各开一个连接跑 sleep(300)/pg_sleep(300)。MySQL list 看到 id=16、state=User sleep、info=select sleep(300)，kill 后脚本收到 PROTOCOL_CONNECTION_LOST；PostgreSQL list 看到 pid=213，kill（pg_cancel_backend）后脚本收到 canceling statement due to user request，同 pid 再 kill terminate=true 后被 FATAL 57P01 断开。\n\n2) CSV 导入 MySQL/PostgreSQL：同一份 CSV（表头 name,qty；含带逗号的 quote 字段与空 qty）分别导入 csv_items / csv_items_p，均 rows=3，查询得到 beta,2 与 qty=NULL，说明引号解析、空值 NULL、类型转换都正常。\n\n3) PostgreSQL schema-only dump 实现并验证：新增 tableDdlForPostgres（columns/identity/default/not-null/PK）与 dumpPostgresSchema（information_schema 表列表 + pg_attribute.format_type + pg_index 主键），驱动 capabilities.dump=true，dump(data/all) 明确拒绝。真实 PG 导出 6 张表，CREATE TABLE 含 identity/默认值/主键；已知限制：serial 的 nextval 默认值会保留但序列本身不导出，其他索引/外键/触发器不包含（文件头已注明）。\n\n4) 修 sql_activity 的 PG 输出：pg 返回 query_start 为 Date，Host JSON 校验报 value is not lossless JSON；现在把 Date 统一转 ISO 字符串，真实 active 会话列表验证通过（query_start 为 2026-12-11T01:15:17.243Z）。\n\n剩余未做：MySQL 索引前缀长度仍固定 255（未开放参数）；PG dump 不含序列/外键/非主键索引。",
+      "summary": "接 20261211-004 的遗留，把剩余项补测/补齐。…",
+      "tags": [
+        "activity",
+        "csv",
+        "dsh-sql",
+        "dump",
+        "kill",
+        "postgresql",
+        "验收"
+      ]
+    },
+    {
+      "id": "20261211-006",
+      "title": "dsh-sql：自由模式（raw SQL / 多语句）与设置页（常规 + 白名单）",
+      "project": "DSH 插件：通用 SQL 客户端（dsh-sql）",
+      "section": "SEC:02",
+      "body": "用户要求“像 SQL Client 一样自由”并要设置页管理白名单、改掉代码里的常数，随后指定设置页用两个标签：常规（常量）与白名单。\n\n自由模式（提交 c13cef6、8577a3）：① sql_query 不再是只读单语句，支持多语句、DDL、DML、PRAGMA，走 execScript，返回最后一个结果集的 columns/rows 加 statements/changes；explain 仍只接受单条并返回计划。② sql_table / sql_trigger / sql_routine 新增 op=raw + sql，直接执行整段 SQL（也走 execScript，支持多语句）；非 raw 的结构化行为不变。③ 删除 sql_query 里的 isWriteStatement/isPragmaWrite 引用；SQLite authorizer 与实例审批约束保留。\n\n设置页（提交 e70bb32）：新增 client.js（settings.section id sql-access、settings.section.icon 数据库+盾牌 SVG）、lib/settings-store.js、lib/access-routes.js。设置面板两个标签：常规默认，编辑十个运行参数（maxRows/maxBytes/maxTables/maxFileRows/busyTimeoutMs/connectTimeoutMs/allowOutsideWorkspace/mysqlAllowPublicKeyRetrieval/mysqlSsl/mysqlSslRejectUnauthorized），保存参数/刷新；白名单标签列出 driver/target/addedAt/note/短 hash 并可逐条移除、刷新。数据存在 $DSH_HOME/plugin-data/dsh-sql/settings.json（无 DSH_HOME 时 〈用户目录〉/.dsh/dsh-sql/settings.json），保存时 normalizeConfig 叠加到 bundle 配置并 Object.assign 到运行中的 config 对象，现有实例即时生效；连接级参数只对之后新开的连接生效。Host API：GET/POST /dsh-sql/api/settings、GET /dsh-sql/api/access、POST /dsh-sql/api/access/forget，均过 connection.requestRejection 与写请求 Origin 检查。\n\n验证：121 项测试全绿（新增 access-routes 22、client-render 1）。页面实测：设置面板出现 SQL 白名单入口与自定义图标，常规标签显示全部十个参数并可保存（POST maxRows 150 后 GET 读回 150，再恢复 200），白名单标签显示已有条目，点移除后 /access count 变 0。截图：screenshots/sql-settings-page.png、screenshots/sql-settings-whitelist.png。\n\n常量展示与限制：连接级参数（busyTimeout/connectTimeout/mysqlSsl*）只影响新连接；设置文件与 access.json 同目录；旧 access 条目（.tmp/sql-live2.db）在验收移除测试中已删除。",
+      "summary": "用户要求“像 SQL Client 一样自由”并要设置页管理白名单、改掉代码里的常数，随后指定设置页用两个标签：常规（常量）与白名单。…",
+      "tags": [
+        "client",
+        "dsh-sql",
+        "freedom",
+        "raw",
+        "settings",
+        "whitelist",
+        "验收"
+      ]
+    },
+    {
+      "id": "20261211-007",
+      "title": "修正 dsh-token-usage 循环节：纯周期长度 + 可拖拽时间轴 + 列表编辑",
+      "project": "DSH 插件：Token 用量统计（dsh-token-usage）",
+      "section": "SEC:02",
+      "body": "用户否定了 20261210-006 的「绝对起止时间窗口」循环节设计（\"循环节写的不对，而且 UI 有些离谱\"），明确正确模型：\n\n1) 先选时间长度：前面数字，后面单位（月/日/时/分/秒），时间轴就变成该长度；\n2) 循环节内有多个竖线滑块，可拖动粗略调整；下方列表精确修改，列表高度不超过半个设置页，超出内部滚动；\n3) 不能把年写进循环节：单位最高到月（\"循环节如果包含了年，那么它就永远只会运行一次\"），年不是单位；\n4) 循环节向前向后永久循环，即\"每分钟/每两分钟/每天/每月\"这种纯周期，不绑定开始日期。\n\n重做为：每个模型最多一个模型级循环（不是多个 schedule），存 model_cycle(model PK, unit, count, updated_at) + cycle_segments(model, position REAL, prices..., PK(model,position))，SCHEMA_VERSION=3，删除旧的 model_schedules/schedule_segments；位置改为循环内比例 [0,1)，0 为头部必填且不可删，后一段从该位置生效到下一段或周期末，再下一次重复回到头部。单位 second/minute/hour/day/month，month 1..12，其它单位总长 ≤366 天。phase：固定单位以本地 1970-01-01 00:00 为锚做正负取模；月按本地日历月块（count 个月一块），因此过去与未来都循环。费用按每次请求自身时间解析 phase 后取段价，无循环或头段为 0 时回退基础单价。\n\nUI：PricingPanel 展开后是 CycleEditor —— 数量+单位选择、可拖动竖线时间轴（pointer capture、位置吸附 0.01%）、段列表（百分比输入 + 三个价格 + 删除，头部固定 0%）、添加时段按最大空隙插入；列表 maxHeight 45vh + overflowY auto。折叠行徽标显示 \"每{count}{unit} · {n} 段\"。API 改为 POST /cycles/save（整循环原子替换）与 /cycles/delete（按 model），report.byModel[].cycle = {unit,count,segments} 或 null。测试 54 项全绿（pricing/store/report/client 重写），tool get_token_usage 重装后验证 ok、1203 会话、79917 次调用、3 个模型、cost 1159.30、currency ￥。",
+      "summary": "用户否定了 20261210-006 的「绝对起止时间窗口」循环节设计（\"循环节写的不对，而且 UI 有些离谱\"），明确正确模型： 1) 先选时间长度：前面数字，后面单位（月/日/时/分/秒），时间轴就变成该长度…",
+      "tags": []
+    },
+    {
+      "id": "20261211-008",
+      "title": "dsh-sql 设置页 UI 修正：溢出、改用开关、对齐官方样式",
+      "project": "DSH 插件：通用 SQL 客户端（dsh-sql）",
+      "section": "SEC:02",
+      "body": "用户反馈三点：① 设置页内容超出容器边缘；② 布尔项不应优先用勾选框，应用开关；③ 风格要与官方设置页一致，尽量复用官方样式。\n\n处理（提交 7fd9919，仅改 client.js）：1) 溢出：白名单原六列表格固定列宽总和超过面板宽度，改为纵向条目行（驱动徽标 + 目标省略号 + 移除按钮一行，添加时间/备注/hash 一行），所有容器 min-width:0；实测内容宽 564px，scrollWidth == clientWidth，无元素越过右边界。2) 开关：新增 Toggle 组件，button[role=switch][aria-checked] + thumb，替换四个布尔项的 input[type=checkbox]。3) 官方样式：读取运行中官方设置页 CSS 规则，复制其值到本地类名（.dsh-sql-row/title/desc/switch/thumb/input）：行 border-bottom .5px var(--dsw-alias-border-l2)、padding 16px 0、gap 24；标题 14/20；描述 12/18 secondary；开关 36x20、padding 2、圆角 999、品牌色 var(--dsw-alias-brand-primary)、thumb 16、checked translate(16px)；输入框 140px、圆角 8。常规改为标题+描述左、控件右的官方行布局，去卡片边框；白名单改为官方行分隔样式；删除旧 grid/checkbox/table 死样式；document.head 注入一次（无 DOM 自动跳过）。\n\n验证：121 项测试全绿；浏览器实测常规 4 switch、0 checkbox、6 数字输入且无横向溢出；白名单临时 sqlite 记录验证后已移除并删库。截图：screenshots/sql-settings-general-v2.png、sql-settings-whitelist-v2.png/v3.png。",
+      "summary": "用户反馈三点：① 设置页内容超出容器边缘；② 布尔项不应优先用勾选框，应用开关；③ 风格要与官方设置页一致，尽量复用官方样式。…",
+      "tags": [
+        "dsh-sql",
+        "settings",
+        "switch",
+        "ui",
+        "验收"
+      ]
+    },
+    {
+      "id": "20261211-009",
+      "title": "dsh-token-usage 循环节 UI：钉子滑块、时间输入、彩色分段与网格",
+      "project": "DSH 插件：Token 用量统计（dsh-token-usage）",
+      "section": "SEC:02",
+      "body": "用户看截图后对循环节编辑器提了四点 UI 修正，均已实现：\n\n1) 拖动点移到竖线顶部、改小、做成钉子头：pin 为 9×9、圆角 4、位于 top:3px，线本身是钉身，不再用轨道中间的大圆点。\n2) 位置改为直接输入时间点，不再输入百分比：新增 formatPhaseInput/parsePhaseInput/PhaseInput。固定单位显示 [Nd ]HH:MM:SS（支持 HH:MM:SS、MM:SS、1d 06:00:00）；月循环显示「日 HH:MM:SS」（按当前月块天数换算比例）；输入时实时解析，非法值失焦回退。头部显示 00:00:00 且提示改为「固定不可删」。\n3) 每条竖线分配不同淡色（OKLCH 70% 0.11，色相环 210/150/35/285/0/180/320/95），竖线后方到下一段的区间用同色 20% 透明填充；列表每行加同色小方块。\n4) 时间轴加 5% 间隔的 19 条细网格线，避免大片空白。\n\n实现位置：client.js 的 CYCLE_HUES/cycleColor/cycleBand、currentMonthBlock、formatPhaseInput/parsePhaseInput/PhaseInput、CycleTimeline（bands→ticks→lines，data-role=band/tick/line/pin）、CycleEditor 行改为 PhaseInput + 色块；样式新增 timelineBand/timelineTick/timelinePin/colorDot/timeInput，删除旧 timelineHandle。测试增至 55 项（新增时间解析、月块换算、band/tick/pin 结构断言），全绿；已重新构建并重装。",
+      "summary": "用户看截图后对循环节编辑器提了四点 UI 修正，均已实现： 1) 拖动点移到竖线顶部、改小、做成钉子头：pin 为 9×9、圆角 4、位于 top:3px，线本身是钉身，不再用轨道中间的大圆点。…",
+      "tags": []
+    },
+    {
+      "id": "20261211-010",
+      "title": "dsh-sql 远程仓库迁移：dsh-sqlite → dsh-sql 并推送 main",
+      "project": "DSH 插件：通用 SQL 客户端（dsh-sql）",
+      "section": "SEC:02",
+      "body": "本地仓库 〈工作区〉/dsh_plugins\\dsh-sql 原先没有任何 git remote；GitHub 上存在 qeggs-dev/dsh-sqlite（空仓库，默认分支 main，无提交，描述仍是 SQLite tool）。\n\n处理：用已登录的 gh（qeggs-dev，repo scope）执行 gh repo rename dsh-sql --repo qeggs-dev/dsh-sqlite，旧地址会自动重定向；更新描述为 Generic SQL client for DeepSeek Harness: SQLite / MySQL / PostgreSQL, with whitelist approvals and a settings page，并加 topics deepseek-harness/dsh/sqlite/mysql/postgresql/plugin；本地 git remote add origin git@github.com:qeggs-dev/dsh-sql.git，push -u origin main 成功。\n\n现状：https://github.com/qeggs-dev/dsh-sql，远程 main 头 = 7fd9919（设置页布局/开关样式修正），仓库约 1.77 MiB（vendor 已提交）。package.json 的 repository/bugs/homepage 与 README 的安装命令本来就指向 qeggs-dev/dsh-sql，无需再改。",
+      "summary": "本地仓库 〈工作区〉/dsh_plugins\\dsh-sql 原先没有任何 git remote；GitHub 上存在 qeggs-dev/dsh-sqlite（空仓库，默认分支 main，无提交，描述仍是 SQLite tool）。…",
+      "tags": [
+        "dsh-sql",
+        "git",
+        "github"
+      ]
+    },
+    {
+      "id": "20261211-011",
+      "title": "dsh-token-usage 定价改为整数毫秒（schema v4 + 迁移）",
+      "project": "DSH 插件：Token 用量统计（dsh-token-usage）",
+      "section": "SEC:02",
+      "body": "用户建议「优先用整数算」，据此把循环节定价从浮点比例彻底改成整数毫秒：\n\n1) 存储：cycle_segments 由 position REAL 改为 offset_ms INTEGER（主键 model,offset_ms），schema v4；SCHEMA_VERSION=4。旧 v3 的 position 表在 openStore 时自动迁移（ALTER 改名→按 unit/count 换算为整数毫秒→删旧表），月按 31 天近似；迁移有单测覆盖。\n2) 引擎：cyclePhase 改为 cycleOffsetMs(time, unit, count) 返回整数毫秒。固定单位用本地 1970-01-01 锚点做取模；月从本地月块起点算纯毫秒距离，段偏移可超过短月长度（该月不触发），不再有比例换算。segmentAt 直接比较 offsetMs。\n3) 校验：offsetMs 必须是非负整数且小于周期上限（月为 31 天×count，其它为 unitMs×count），0 为必填头段；接口/报告字段统一为 offsetMs。\n4) UI：时间输入 parseOffsetInput 直接返回整数毫秒，formatOffsetInput 从毫秒反推时间；拖动时 fraction×可见跨度后 Math.round 成整数毫秒；setOffset 相邻约束 ±1ms；保存提交整数。这样 1 秒就是 1000，不再经过百分比/小数四舍五入，任何秒级值都能设置。\n5) 测试：重写 pricing/store/report/client 断言为整数；新增 v3→v4 迁移测试；56 项全绿。已验证 import 成功（apply 阶段即 openStore + 迁移），重新构建 dist。",
+      "summary": "用户建议「优先用整数算」，据此把循环节定价从浮点比例彻底改成整数毫秒： 1) 存储：cycle_segments 由 position REAL 改为 offset_ms INTEGER（主键 model,offset_ms）…",
+      "tags": []
+    },
+    {
+      "id": "20261211-013",
+      "title": "AI 视频频道：标识红线与标注工具落地",
+      "project": "AI 视频×广告 实验频道",
+      "section": "SEC:02",
+      "body": "2026-12-11 用户决定做「AI 视频 × 广告」实验频道，并当场定下生产红线（原话：「直接做视频时就写清楚，这个视频由 AI 生成。并且在平台上给视频做好 AI 标记」）。落地为工作区 `ai-video-ad-lab`：\n\n① `tools/label.mjs` 把显式标识烧进画面：起始画面出现、持续 ≥2s（默认 2.5s）、文字高度 ≥画面最短边 5%（默认 6%），另加全程角标；同时对低于国标下限的渲染直接拒绝（退出码 3），不合规版本在流程里做不出来。\n② 把 AIGC 隐式标识写进容器元数据（mp4 用 `-movflags +use_metadata_tags`，键名 `AIGC`，值含 Label/ContentProducer/ProduceID），侧车 `*.label.json` 记尺寸、比例、时长与条款。\n③ `docs/labeling.md` 是标注规范（依据《人工智能生成合成内容标识办法》第四条/第五条/第十条 + GB 45438—2025 5.4 与附录 E）；`docs/episode-01.md` 是第 1 期实验方案——测平台第六条三种措辞（属于/可能为/疑似为）分别在什么条件下出现，明确不做「去标识」对照组。\n④ 已实测：1080×1920 输出 65px 标识、ffprobe 可读回 AIGC 元数据、19 项单元测试通过、3% 比例被拒。\n\n频道的立场（用户认可）：自己的每条视频都标到无可挑剔，再去测平台怎么判；不测「如何绕过标识」。",
+      "summary": "用户决定做「AI 视频 × 广告」实验频道，并当场定下生产红线（原话：「直接做视频时就写清楚，这个视频由 AI 生成。…",
+      "tags": [
+        "AI生成",
+        "合规",
+        "广告",
+        "标注",
+        "视频"
+      ]
+    },
+    {
+      "id": "20261211-014",
+      "title": "频道方向校正：网页即视频 + 标注变量只落在元数据",
+      "project": "AI 视频×广告 实验频道",
+      "section": "SEC:02",
+      "body": "2026-12-11 用户校正频道方向（原话：「不去掉标识的前提是有标识吧」「咱们的目标其实是像网页一样做视频」），落成三条：\n\n① 视频 = 网页。一帧 = 一个确定性页面状态，`window.__seek(t)` 是唯一入口；页面里不许有 setTimeout / rAF / 随机，同一 t 必出同一像素。三层：`src/frame.html`（场景）→ `tools/render.mjs` + `tools/lib/timeline.mjs`（按 fps 排帧、逐帧截图、ffmpeg 合成）→ `tools/label.mjs`（标识与元数据）。27 项单测（label 19 + timeline 8）通过。\n\n② 实测限制：Chromium 在本机 DSH 文件沙箱里起不来——headless Edge 报 `mojo platform_channel Check failed: 拒绝访问 (0x5)`（命名管道被禁）。所以 render.mjs 必须在普通 shell 或 danger-full-access 下跑；本会话用 DSH 页面宿主（np_* 工具）作替代路径验证了页面本身：1080×1920 两帧，差异 0.10%。\n\n③ 标注变量重新界定（用户指出的逻辑错误）：画面显式标识与平台声明是「我们自己加的」，不是可变层；能当对照的只有元数据有无（有/无都合规）。「画面不标」不是对照组而是违反第十条，不做。docs/episode-01.md 已按此重写。\n\n④ 新增判断：按《标识办法》第三条（「利用人工智能技术生成、合成」），纯代码确定性渲染的画面严格说不是生成合成内容，AI 写代码也不改变这点；含模型素材（图/视频/配音）的部分才算。我们仍全标（平台会按第六条第（三）项给「疑似」，且少标有风险），但把这个区分本身作为选题。",
+      "summary": "用户校正频道方向（原话：「不去掉标识的前提是有标识吧」「咱们的目标其实是像网页一样做视频」），落成三条： ① 视频 = 网页。…",
+      "tags": [
+        "AI生成",
+        "标注",
+        "沙箱",
+        "渲染",
+        "视频"
+      ]
+    },
+    {
+      "id": "20261211-015",
+      "title": "浏览器有时间轴但捕获端不认时间",
+      "project": "AI 视频×广告 实验频道",
+      "section": "SEC:02",
+      "body": "2026-12-11 实测结论：**浏览器有时间轴，但捕获端不认时间**。\n\n① CSS @keyframes 与 WAAPI 动画是可定位的：`document.getAnimations()` 拿到 2 条动画，`pause()` + `currentTime = t*1000` 之后，元素真实几何随之改变（实测 t=0.8 → x=232、圆角 17.6px；t=2.4 → x=531、圆角 38.4px）。所以\"用 JS 原生 UI 生态做视频\"在动画侧成立。\n\n② 但走捕获时状态会丢：同一页面在两个时间点截图，逐像素差只有 0.02%（只差时钟文字），因为捕获端（np_screenshot 的离屏回退）是**重新渲染一份 DOM**，脚本被剥离，CSS 动画从 0 重放——时间轴状态没有被带过去。\n\n③ 由此定下架构规则：**动画状态必须固化到 DOM（内联样式），不依赖浏览器的动画时钟**。`src/engine.html` 的 `__seek(t)` 把求值结果写成 inline style 正是为此；CSS/WAAPI 动画只能在\"live CDP 截图\"这一条路径上用，任何会重渲染的捕获路径都会失真。\n\n④ 生态佐证：Remotion 的做法也是\"React 组件 + 逐帧渲染 + ffmpeg\"，并没有把视频当对象；它把 `<Sequence from durationInFrames>` 编译成\"这一帧渲染什么\"，本质仍是图 + 时间轴。\n\n⑤ 截图前需要绘制屏障：`__seekReady(t)` = 求值 + 两次 requestAnimationFrame，已接进 `cdp.mjs` 的 seek()。",
+      "summary": "实测结论：浏览器有时间轴，但捕获端不认时间。…",
+      "tags": [
+        "WAAPI",
+        "截图",
+        "渲染",
+        "视频"
+      ]
+    }
+  ]
+}

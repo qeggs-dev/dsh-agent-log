@@ -1,0 +1,382 @@
+{
+  "schemaVersion": 1,
+  "generator": "build_log.mjs 1.0.0",
+  "date": "2026-09-18",
+  "weekday": "周四",
+  "entries": [
+    {
+      "id": "20260918-001",
+      "title": "VES（Virtual Environment System）源…",
+      "project": "VES",
+      "section": "SEC:02",
+      "body": "VES（Virtual Environment System）源码位于 `〈项目目录〉/Python/VES`，入口脚本 `ves.py`，是一个用 Python 3.14 编写的虚拟环境管理交互式 CLI；其虚拟环境基目录默认为 `〈工作区〉/envs`",
+      "summary": "VES（Virtual Environment System）源码位于 〈项目目录〉/Python/VES，入口脚本 ves.py，是一个用 Python 3.14 编写的虚拟环境管理交互式 CLI…",
+      "tags": [
+        "environment",
+        "envs",
+        "python",
+        "system",
+        "ves",
+        "ves.py"
+      ]
+    },
+    {
+      "id": "20260918-002",
+      "title": "启动 VES 用工作区根目录的 ves.bat，该批处理等价…",
+      "project": "VES",
+      "section": "SEC:02",
+      "body": "启动 VES 用工作区根目录的 `ves.bat`，该批处理等价于执行 `python 〈项目目录〉/Python/VES/ves.py`；工作区里只有这个启动器，没有 VES 源码",
+      "summary": "启动 VES 用工作区根目录的 ves.bat，该批处理等价于执行 python 〈项目目录〉/Python/VES/ves.py；工作区里只有这个启动器，没有 VES 源码",
+      "tags": [
+        "python",
+        "ves",
+        "ves.bat",
+        "ves.py"
+      ]
+    },
+    {
+      "id": "20260918-003",
+      "title": "VES 启动后进入 > 交互提示符，help 打印全部命令",
+      "project": "VES",
+      "section": "SEC:02",
+      "body": "create、chbase、ifr、shell、repl、install、uninstall、copy、cmdls、freeze、list、remove、delete、print、title、set_var、set_const、get_var、remove_var、set_var_from_ret、set_const_from_ret、jump、je、jne、jlt、jgt、jle、jge、jt、jf、execute、recursive、help、exit；完整 help 输出实录见附件",
+      "summary": "create、chbase、ifr、shell、repl、install、uninstall、copy、cmdls、freeze、list、remove、delete、print、title、set_var、set_const…",
+      "tags": [
+        "create",
+        "delete",
+        "exit",
+        "list",
+        "shell",
+        "ves"
+      ]
+    },
+    {
+      "id": "20260918-004",
+      "title": "VES 需要真实 TTY",
+      "project": "VES",
+      "section": "SEC:02",
+      "body": "在无控制台的管道环境（Agent 的 shell）中 stdin 立即 EOF，程序打印 `EOF Error` 后退出，无法人工交互；非交互验证需把命令经 stdin 管入，例如 `\"help\" | .\\ves.bat`",
+      "summary": "在无控制台的管道环境（Agent 的 shell）中 stdin 立即 EOF，程序打印 EOF Error 后退出，无法人工交互；非交互验证需把命令经 stdin 管入，例如 \"help\" | .\\ves.bat",
+      "tags": [
+        "agent",
+        "help",
+        "shell",
+        "stdin",
+        "ves",
+        "ves.bat"
+      ]
+    },
+    {
+      "id": "20260918-005",
+      "title": "VES 当前状态",
+      "project": "VES",
+      "section": "SEC:02",
+      "body": "可正常启动并执行 `help`，横幅、Base dir、Python 版本与命令清单均输出正常",
+      "summary": "可正常启动并执行 help，横幅、Base dir、Python 版本与命令清单均输出正常",
+      "tags": [
+        "base",
+        "help",
+        "python",
+        "ves"
+      ]
+    },
+    {
+      "id": "20260918-033",
+      "title": "VES 支持命令行模式",
+      "project": "VES",
+      "section": "SEC:02",
+      "body": "`ves.bat <command> [args...]` 直接执行单条命令（`ves.py` 取 `sys.argv[1:]`、把首个 token 小写后按命令表分派），这是无 TTY 环境下真正可用的入口；`ves.bat create net`、`ves.bat install net <包名>`、`ves.bat list` 均按此执行，无须进入 REPL",
+      "summary": "ves.bat <command> [args...] 直接执行单条命令（ves.py 取 sys.argv[1:]、把首个 token 小写后按命令表分派），这是无 TTY 环境下真正可用的入口；ves.bat create net…",
+      "tags": [
+        "command",
+        "create",
+        "list",
+        "token",
+        "ves",
+        "ves.bat"
+      ]
+    },
+    {
+      "id": "20260918-034",
+      "title": "install/uninstall 一次只接受一个…",
+      "project": "VES",
+      "section": "SEC:02",
+      "body": "`install`/`uninstall` 一次只接受**一个**包（签名 `(env_name, package)`），装多个包必须分多次调用；要一次装多包需用 `ifr <env> [requirements_file]`，该文件默认 `./requirements.txt`（相对 cwd）",
+      "summary": "install/uninstall 一次只接受一个包（签名 (env_name, package)），装多个包必须分多次调用；要一次装多包需用 ifr <env> [requirements_file]…",
+      "tags": [
+        "env_name",
+        "requirements.txt",
+        "requirements_file",
+        "uninstall",
+        "ves"
+      ]
+    },
+    {
+      "id": "20260918-035",
+      "title": "VES 的进程退出码不可信",
+      "project": "VES",
+      "section": "SEC:02",
+      "body": "失败往往只打印 `Error: ...` 而进程仍以 0 退出（实测 `ves.bat install no-such-env pydantic` 报 WinError 2 却 exit=0；因为 `_install_cli` 无 return、`main()` 又丢弃 `match_cmd` 的返回值）。判断成败要看输出里的 `Exit code: N` 统计行（由 `print_run_statistics=True` 打印，仅在该命令**确实**启动了子进程时才有）或直接调 pip 复查；只有 `remove` 这类抛未捕获异常的路径才会非零退出",
+      "summary": "失败往往只打印 Error: ... 而进程仍以 0 退出（实测 ves.bat install no-such-env pydantic 报 WinError 2 却 exit=0；因为 _install_cli 无 return…",
+      "tags": [
+        "exit",
+        "pydantic",
+        "remove",
+        "return",
+        "ves",
+        "ves.bat"
+      ]
+    },
+    {
+      "id": "20260918-036",
+      "title": "freeze <env> 在命令行模式下不打印任何结果…",
+      "project": "VES",
+      "section": "SEC:02",
+      "body": "`freeze <env>` 在命令行模式下**不打印任何结果**（返回值被忽略，只有传 `output_file` 参数才落盘），要拿依赖清单直接调 `envs\\<env>\\.venv\\Scripts\\pip.exe freeze`",
+      "summary": "freeze <env> 在命令行模式下不打印任何结果（返回值被忽略，只有传 output_file 参数才落盘），要拿依赖清单直接调 envs\\<env>\\.venv\\Scripts\\pip.exe freeze",
+      "tags": [
+        "envs",
+        "freeze",
+        "pip.exe",
+        "scripts",
+        "venv",
+        "ves"
+      ]
+    },
+    {
+      "id": "20260918-037",
+      "title": "VES 的环境基目录取 Path.cwd() / \"envs\"…",
+      "project": "VES",
+      "section": "SEC:02",
+      "body": "VES 的环境基目录取 `Path.cwd() / \"envs\"`，所以必须在工作区根目录运行 `ves.bat`，否则环境会建到别的 cwd 之下；运行期间可用 `chbase <新路径>` 改，但仅对当前进程有效",
+      "summary": "VES 的环境基目录取 Path.cwd() / \"envs\"，所以必须在工作区根目录运行 ves.bat，否则环境会建到别的 cwd 之下；运行期间可用 chbase <新路径> 改，但仅对当前进程有效",
+      "tags": [
+        "chbase",
+        "envs",
+        "path.cwd",
+        "ves",
+        "ves.bat"
+      ]
+    },
+    {
+      "id": "20260918-038",
+      "title": "VES 未捕获的异常会先把 traceback 写到 trac…",
+      "project": "VES",
+      "section": "SEC:02",
+      "body": "VES 未捕获的异常会先把 traceback 写到 `traceback/[%Y-%m-%d-%H-%M-%S]_Traceback.txt`（相对 cwd，父目录不存在则自动创建）再向上抛；这是排查 VES 内部异常的第一现场，`〈项目目录〉/Python/VES/traceback/` 下已有实例文件",
+      "summary": "VES 未捕获的异常会先把 traceback 写到 traceback/[%Y-%m-%d-%H-%M-%S]_Traceback.txt（相对 cwd，父目录不存在则自动创建）再向上抛；这是排查 VES 内部异常的第一现场…",
+      "tags": [
+        "python",
+        "traceback",
+        "traceback.txt",
+        "ves"
+      ]
+    },
+    {
+      "id": "20260918-024",
+      "title": "VES 的 net 环境位于 envs/net/.venv",
+      "project": "net 环境与操作手台",
+      "section": "SEC:02",
+      "body": "VES 的 net 环境位于 `〈工作区〉/envs/net/.venv`，其解释器是 `envs\\net\\.venv\\Scripts\\python.exe`（Python 3.14.3），由 `ves.bat create net` 创建；用 `ves.bat list` 可查看当前存在的环境",
+      "summary": "VES 的 net 环境位于 〈工作区〉/envs/net/.venv，其解释器是 envs\\net\\.venv\\Scripts\\python.exe（Python 3.14.3），由 ves.bat create net 创建…",
+      "tags": [
+        "create",
+        "list",
+        "python",
+        "venv",
+        "ves"
+      ]
+    },
+    {
+      "id": "20260918-025",
+      "title": "net 环境已装依赖（实测版本）",
+      "project": "net 环境与操作手台",
+      "section": "SEC:02",
+      "body": "pydantic 2.13.5、orjson 3.12.0、httpx 0.28.1、requests 2.34.2、aiohttp 3.14.3、websockets 17.1、numpy 2.5.3、pandas 3.0.6；完整冻结清单在工作区 `net-requirements.txt`（29 行）",
+      "summary": "pydantic 2.13.5、orjson 3.12.0、httpx 0.28.1、requests 2.34.2、aiohttp 3.14.3、websockets 17.1、numpy 2.5.3、pandas 3.0.6…",
+      "tags": [
+        "httpx",
+        "net-requirements.txt",
+        "orjson",
+        "pydantic",
+        "websockets"
+      ]
+    },
+    {
+      "id": "20260918-026",
+      "title": "工作区操作手台由 console.bat（纯 ASCII 启…",
+      "project": "net 环境与操作手台",
+      "section": "SEC:02",
+      "body": "工作区操作手台由 `console.bat`（纯 ASCII 启动器，会设 PYTHONUTF8=1）与 `net_console.py` 组成，用**工作区根 `.venv`**（Python 3.11.9）解释器运行（2026-09-18 修订：原为 VES 的 net 环境，改动理由见 20260918-041）；子命令为 libs、selftest、req、probe、validate、fmt、bench，结果一律以 JSON 写到 stdout；退出码约定 0 成功 / 1 网络错误 / 2 校验失败 / 3 用法或输入错误",
+      "summary": "工作区操作手台由 console.bat（纯 ASCII 启动器，会设 PYTHONUTF8=1）与 net_console.py 组成，用工作区根 .venv（Python 3.11.9）解释器运行（2026-09-18 修订…",
+      "tags": [
+        "ascii",
+        "probe",
+        "python",
+        "venv",
+        "ves"
+      ]
+    },
+    {
+      "id": "20260918-027",
+      "title": "操作手台各子命令职责",
+      "project": "net 环境与操作手台",
+      "section": "SEC:02",
+      "body": "req 输出状态码、耗时、选定响应头与 JSON 正文（超 `--max-chars` 自动截断）并用内置 Envelope 模型自校验；probe 分段测量 DNS/TCP/TLS/首字节耗时并返回 TLS 版本与证书到期时间；validate 用 pydantic 校验（内置 item、envelope、probe，或 `<file.py>:<ClassName>`）；bench 对比 orjson 与标准库；fmt 格式化或压缩 JSON",
+      "summary": "req 输出状态码、耗时、选定响应头与 JSON 正文（超 --max-chars 自动截断）并用内置 Envelope 模型自校验；probe 分段测量 DNS/TCP/TLS/首字节耗时并返回 TLS 版本与证书到期时间…",
+      "tags": [
+        "orjson",
+        "probe",
+        "pydantic",
+        "tcp",
+        "tls"
+      ]
+    },
+    {
+      "id": "20260918-028",
+      "title": "实测性能（net 环境，3000 条记录）",
+      "project": "net 环境与操作手台",
+      "section": "SEC:02",
+      "body": "orjson 比标准库 json 的 dumps 快 9.38 倍、loads 快 2.51 倍，序列化体积小 12%；pydantic 校验吞吐约 34 万条/秒",
+      "summary": "orjson 比标准库 json 的 dumps 快 9.38 倍、loads 快 2.51 倍，序列化体积小 12%；pydantic 校验吞吐约 34 万条/秒",
+      "tags": [
+        "dumps",
+        "loads",
+        "orjson",
+        "pydantic"
+      ]
+    },
+    {
+      "id": "20260918-029",
+      "title": "关键约束：workspace-write 沙箱下建环境与装包必失败",
+      "project": "net 环境与操作手台",
+      "section": "SEC:02",
+      "body": "workspace-write 沙箱下建环境与装包**必失败**——`tempfile.mkdtemp()` 建的目录（0o700）会被拒绝访问，导致 ensurepip 报 PermissionError、pip 无输出卡死（改 TEMP/TMP 到工作区也无效）；`ves.bat create`/`install` 必须在 danger-full-access 下执行，实测该模式下 create net 约 20 秒、exit 0",
+      "summary": "workspace-write 沙箱下建环境与装包必失败——tempfile.mkdtemp() 建的目录（0o700）会被拒绝访问，导致 ensurepip 报 PermissionError…",
+      "tags": [
+        "create",
+        "danger-full-access",
+        "exit",
+        "ves.bat",
+        "workspace-write"
+      ]
+    },
+    {
+      "id": "20260918-030",
+      "title": "操作手台使用陷阱",
+      "project": "net 环境与操作手台",
+      "section": "SEC:02",
+      "body": "`console.bat` 必须保持**纯 ASCII**（cmd 按 OEM 代码页解析 .bat，中文注释会打乱语句结构）且 `rem` 注释里不能出现 `<`/`>`（会被当成重定向，报 cannot find the path）；经 cmd 传内联 JSON 时 `--data` 的双引号会被 cmd 吃掉，改用 stdin 管道传入；脚本读 stdin 走字节层，以避开 locale（GBK）解码把中文变成孤立代理项",
+      "summary": "console.bat 必须保持纯 ASCII（cmd 按 OEM 代码页解析 .bat，中文注释会打乱语句结构）且 rem 注释里不能出现 </>（会被当成重定向，报 cannot find the path）…",
+      "tags": [
+        "ascii",
+        "cannot",
+        "console.bat",
+        "locale",
+        "stdin"
+      ]
+    },
+    {
+      "id": "20260918-031",
+      "title": "ves.bat shell net 在无 TTY 环境下也可执行",
+      "project": "net 环境与操作手台",
+      "section": "SEC:02",
+      "body": "内部跑 `powershell -NoLogo -NoExit -File activate.ps1`，stdin 管道立即 EOF，约 1.6 秒后正常退出（exit 0），提示符出现 `(net)` 前缀证明激活已生效；但该会话无法交互使用",
+      "summary": "内部跑 powershell -NoLogo -NoExit -File activate.ps1，stdin 管道立即 EOF，约 1.6 秒后正常退出（exit 0），提示符出现 (net) 前缀证明激活已生效；但该会话无法交互使用",
+      "tags": [
+        "exit",
+        "powershell",
+        "shell",
+        "stdin",
+        "ves.bat"
+      ]
+    },
+    {
+      "id": "20260918-032",
+      "title": "0o700 权限的目录（包括 tempfile.mkdtemp…",
+      "project": "net 环境与操作手台",
+      "section": "SEC:02",
+      "body": "0o700 权限的目录（包括 `tempfile.mkdtemp()` 的全部产物）在 workspace-write 下除了不可写、不可列，还**不可删除**——`Remove-Item -Recurse -Force` 与 `icacls /reset` 均报 Access denied，故这类目录一旦生成就会永久残留，只能从沙箱外清理；工作区 `〈工作区〉/.tmp/` 下现存 11 个此类空目录（c_mode700、mode700、fresh_*、tmp* 等）是沙箱诊断遗留，不是故障",
+      "summary": "0o700 权限的目录（包括 tempfile.mkdtemp() 的全部产物）在 workspace-write 下除了不可写、不可列…",
+      "tags": [
+        "access",
+        "denied",
+        "icacls",
+        "remove-item",
+        "workspace-write"
+      ]
+    },
+    {
+      "id": "20260918-039",
+      "title": "工作区根新增 to_venv.bat",
+      "project": "net 环境与操作手台",
+      "section": "SEC:02",
+      "body": "转发到根 `.venv` 里任意工具，用法是先 `set \"L=pip.exe\"` 再 `to_venv.bat --version`，`L` 默认 `python.exe`，内部路径用 `%~dp0.venv\\Scripts\\%L%` 故任意 cwd 都可用；批处理里变量**必须**写 `%L%`——单 `%L` 只在 cmd 交互行有效，写成单百分号时 cmd 会把 `%L\" %` 整体当成变量名吃掉，报 `'\".\\.venv\\scripts\\*' is not recognized`，此坑已修",
+      "summary": "转发到根 .venv 里任意工具，用法是先 set \"L=pip.exe\" 再 to_venv.bat --version，L 默认 python.exe，内部路径用 %~dp0.venv\\Scripts\\%L% 故任意 cwd 都可用…",
+      "tags": [
+        "pip.exe",
+        "python.exe",
+        "scripts",
+        "to_venv.bat",
+        "venv"
+      ]
+    },
+    {
+      "id": "20260918-040",
+      "title": "工作区根 .venv 是 Python 3.11.9，装有…",
+      "project": "net 环境与操作手台",
+      "section": "SEC:02",
+      "body": "工作区根 `.venv` 是 Python 3.11.9，装有 orjson 3.12.0 / httpx 0.28.1 / pydantic 2.13.5 / requests 2.34.2 / numpy 2.4.6 / pandas 3.0.6；**缺 aiohttp 与 websockets**（手台只 import orjson/httpx/pydantic，故 `console.bat libs` 里这两项显示 null 属正常、不是故障）；`net-requirements.txt` **不能原样装到 3.11**——其中 `numpy==2.5.3` 的 requires_python 是 `>=3.12`，这正是 `.venv` 里 numpy 退到 2.4.6 的原因；aiohttp 3.14.3 与 websockets 17.1 在 cp311 win_amd64 都有 wheel，属未装而非装不上",
+      "summary": "工作区根 .venv 是 Python 3.11.9…",
+      "tags": [
+        "import",
+        "orjson",
+        "pydantic",
+        "python",
+        "venv"
+      ]
+    },
+    {
+      "id": "20260918-042",
+      "title": "手台自身刻意未改（用户当日决定「不管它了」），实测痛点供日后重估",
+      "project": "net 环境与操作手台",
+      "section": "SEC:02",
+      "body": "每次调用固定约 2.4s（裸解释器 139ms，其中 orjson+httpx+pydantic 导入约 0.9s）且一个进程只发一个请求；`req` 输出里 `validated` 是整份信封的回声，实测 1302 字符中 608 字符（47%）为重复内容；probe 单次采样、无中位数",
+      "summary": "每次调用固定约 2.4s（裸解释器 139ms，其中 orjson+httpx+pydantic 导入约 0.9s）且一个进程只发一个请求；req 输出里 validated 是整份信封的回声…",
+      "tags": [
+        "probe",
+        "validated"
+      ]
+    },
+    {
+      "id": "20260918-041",
+      "title": "决策：操作手台改用工作区根 .venv（Python 3.11…",
+      "project": "决策",
+      "section": "SEC:03",
+      "body": "操作手台改用工作区根 `.venv`（Python 3.11.9），弃用 VES 的 `envs\\net\\.venv`（Python 3.14.3）；`console.bat` 的 `PY` 变量与提示语同步改指 `.venv`。理由：根 `.venv` 是标准布局、编辑器与其他工具可直接识别、不依赖 VES；实测手台在 3.11 下 libs/selftest/req 全部正常，且 `import orjson+httpx+pydantic` 反而更快（858ms vs 941ms），换环境无性能代价；注意换环境**不解决**手台自身的固定开销与输出回声问题（见 20260918-042）",
+      "summary": "操作手台改用工作区根 .venv（Python 3.11.9），弃用 VES 的 envs\\net\\.venv（Python 3.14.3）；console.bat 的 PY 变量与提示语同步改指 .venv。…",
+      "tags": [
+        "envs",
+        "import",
+        "python",
+        "venv",
+        "ves"
+      ]
+    },
+    {
+      "id": "20260918-020",
+      "title": "待办：第 0 节的 011–015 描述的是 dsh_start…",
+      "project": "待办",
+      "section": "SEC:04",
+      "body": "第 0 节的 011–015 描述的是 `dsh_starter.py.orig` 那版旧启动器（doctor 自检、LOG_DIR 双份日志、PORT 仅用于探测、`--` 分隔符、七键 .env），当前 `dsh_starter.py` 与 `.env` 都已不是那样（.env 只剩 `DSH_TEMP_ROOT` 与 `TEMP` 两行），需要逐条校正或移入归档",
+      "summary": "第 0 节的 011–015 描述的是 dsh_starter.py.orig 那版旧启动器（doctor 自检、LOG_DIR 双份日志、PORT 仅用于探测、-- 分隔符、七键 .env）…",
+      "tags": [
+        "doctor",
+        "dsh_starter.py",
+        "dsh_starter.py.orig",
+        "dsh_temp_root",
+        "log_dir"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,240 @@
+{
+  "schemaVersion": 1,
+  "generator": "build_log.mjs 1.0.0",
+  "date": "2026-11-15",
+  "weekday": "周六",
+  "entries": [
+    {
+      "id": "20261115-002",
+      "title": "决策（2026-11-15，用户要求）",
+      "project": "决策",
+      "section": "SEC:03",
+      "body": "新增 DSH 插件 @local/dsh-sub-agent-tree（工作区 dsh_plugins/dsh-sub-agent-tree，独立 git 仓库），把子代理组织成一棵可编辑的树。架构定为「自维护树结构 + 映射到官方 subagent 执行」：树由插件 sidecar 存（trees/<treeId>/ops.jsonl 只追加且每条带逆操作 + tree.json 原子快照），节点是官方 subagent —— 我们生成 childId，走 ctx.subagents.startActivation({provider:spawn, childId, parent:恒为 root 会话的活 Agent, delivery:caller, label:空串})，因此对话标签直接复用官方 dsh-resource://subagentchat/session/<child>?parent=<root>&mode=continuable，不需要 import 任何 client 包。官方那层永远是扁平列表（parent 恒为 root），拖拽改父只在 sidecar 生效，这是刻意设计不是缺陷。硬规则：节点必须先写大纲（goal/scope/split/contract/facts/done 六段）才有资格当父节点，该不变量由 tree_delegate 的签名保证（想派生就必须交出大纲）。并入 = 合并两个任务，必须由目标父接受（可同时提交自己大纲的新版本，边变更与新大纲原子提交）；被并入节点通过 agent.inject 收到新父大纲，落成一条 context 行（source.kind ≠ user 才不渲染成用户气泡）。停止 = 官方 Stop（interrupt，keepInbox），不引入 paused 状态。UI 是右侧栏 tab type（ctx.sidebarRightTabs.register + sidebar.right.pane.tab），画布支持滚轮缩放（指针为锚）、空白拖平移、Ctrl+空白拖框选、Ctrl+点加选，布局自动不做自由摆放。工具七个：tree_delegate / tree_modifies_outline / tree_subagent_accept / tree_send / tree_broadcast / tree_cancel / tree_status，均必填 description。概念稿与实现大纲在 dsh_plugins/dsh-sub-agent-tree/docs/CONCEPT.md 与 OUTLINE.md。",
+      "summary": "新增 DSH 插件 @local/dsh-sub-agent-tree（工作区 dsh_plugins/dsh-sub-agent-tree，独立 git 仓库），把子代理组织成一棵可编辑的树。…",
+      "tags": [
+        "dsh",
+        "subagent",
+        "大纲",
+        "插件",
+        "架构决策",
+        "树形结构"
+      ]
+    },
+    {
+      "id": "20261115-003",
+      "title": "Session Utils 接口决定（2026-11-15）",
+      "project": "Session Utils",
+      "section": "SEC:02",
+      "body": "`session_send` 只等对方**收到**（消息进入对方 inbox）就返回，不等对方 turn 结束；结果带 `messageId` 与 `resumed`（目标原本冷启动被恢复时为 true），`delivery=queue|steer` 只决定排下一轮还是插下一个步骤边界，`interrupt` 退化为 `delivery=steer` 的快捷写法。`session_wait` 与 archive/fork/move 的 `settleBeforeWrite` 会登记 `waiter → target` 等待边，并在阻塞前从目标出发走完整条等待链，发现环（直接互等或 A→B→C→A）就立即报 `Wait cycle: ... would deadlock (A -> B -> C)` 并拒绝，不进入阻塞。",
+      "summary": "session_send 只等对方收到（消息进入对方 inbox）就返回，不等对方 turn 结束；结果带 messageId 与 resumed（目标原本冷启动被恢复时为 true）…",
+      "tags": [
+        "deadlock",
+        "dsh",
+        "session-utils",
+        "session_send",
+        "session_wait"
+      ]
+    },
+    {
+      "id": "20261115-004",
+      "title": "承 20261114-009",
+      "project": "DSH 插件：后台任务等待控制（dsh-job-wait）",
+      "section": "SEC:02",
+      "body": "`@local/dsh-job-wait` 改成**统一取消注册表**（用户要求「让其它插件注册取消接口进去，自己只保留适配官方的部分」）。服务名由 `jobWaitControl` 改为 **`ctx.waitControl`**：`register(provider) → unsubscribe`（provider = `{kind, list(), cancel(id, reason)}`；kind 全 Host 唯一、重复注册抛错；list 抛错只丢该 provider 的条目）、`active()`（合并所有 provider 的条目并把 `kind` 覆盖成 provider 的 kind）、`cancel(selector, reason)`（选择器 `{id|jobId|sessionId|all}`，可再带 `{kind}` 限定；返回打断条数）、`providers`（kind 列表）、`agentWaitHooked`。**本插件只留两段官方适配**，而且它们也走同一接口注册：`job`（包 `jobs.wait`，覆盖 `job_output` 与前台 `pwsh`/`bash`）与 `agent-wait`（包 `wait_agent` 定义、用 `agent.inject` 唤醒）。**sleep 适配移出**：`dsh-tool-sleep` 自己 `ctx.inject(['waitControl'])` 成功后注册 `kind:'sleep'`（没有 hub 时照旧工作，`sleepControl` 接口与钩子不变）。HTTP：state 的 `sleepAvailable`/`sleepEvents` 换成 `providers`，cancel 的 `byKind` 按已注册 kind 动态给键，body 可带 `kind`。**验证**：单测 job-wait 9/9、sleep 12/12（新增 provider 注册/校验/注销、按 kind 过滤、动态 byKind、sleep 侧 provider 委托）；线上（另一个会话重启后加载）：`providers: [\"job\",\"agent-wait\",\"sleep\"]`、`agentWaitHooked: true`；子会话 `sleep(120000)` → `POST /job-wait/cancel {sessionId, kind:'sleep'}` → `byKind {sleep:1}`，**849 ms** 返回「已被插件取消（provider self-test）」，正常返回无报错。**另一处变化**：工作区重组，本地插件从根目录移到 `〈工作区〉/dsh_plugins/<name>`，profile 的 link 已指向新路径。",
+      "summary": "@local/dsh-job-wait 改成统一取消注册表（用户要求「让其它插件注册取消接口进去，自己只保留适配官方的部分」）。…",
+      "tags": [
+        "dsh-plugin",
+        "job-wait",
+        "provider",
+        "sleep",
+        "wait_agent"
+      ]
+    },
+    {
+      "id": "20261115-005",
+      "title": "新增插件 dsh-developer-console（包名 @l…",
+      "project": "DSH 插件：开发者控制台（dsh-developer-console）",
+      "section": "SEC:02",
+      "body": "新增插件 dsh-developer-console（包名 @local/dsh-developer-console，目录 〈工作区〉/dsh_plugins/dsh-developer-console，已 git 初始化、5 个提交），提供模型工具 developer_console：把一段 JavaScript 投递到每个已连接的 DSH 页面控制台（页面 DevTools）执行，并按页面回传完成值或异常。用户明确要求「内容」= 执行 JavaScript 并回传结果、投递给所有在线页面。\n\n权限照 Shell：会话为 danger-full-access 时不问；其余一律经 ctx.approval 一次性批准（只有 allowed-once 放行），拒绝/取消/无审批通道/无 approval 服务都失败即关闭；审批卡先写目的（description 参数，R-005 必填），再写明「以页面身份运行、不受会话文件沙箱限制」并给前 160 字符+总长的代码预览；无页面连接时直接返回、不弹审批。\n\n传输三条路由：GET /dsh-developer-console/events（SSE 投递 job）、POST /result（页面按 job 回传）、GET /status（页数、连接数、lastSeq、lastOrigin、超时配置）。路由只接受 loopback 与 dsh-app: 来源（校验 Origin 头），防远程站点订阅代码流或伪造结果；Desktop 页面的转发请求不带 Origin，实测放行。\n\n客户端半部分用相对 URL（dsh-app://app 页面由 shell 转发到 Host，实测可行），调用一到就打印 [dsh-developer-console] job-N · 页面标签 → code，求值结束后打印结果对象；页面标签 = origin+路径+document.title+8 位短 id，便于多页面区分。值渲染上限 8000 字符；标量/JSON/DOM outerHTML/Error 栈分别处理。\n\n已知限制：顶层 await 不可用（源码按经典脚本 eval），异步要包成 (async () => {})() 的 Promise，工具会等待其落定；调用之后才打开的页面收不到；死循环会卡死该页面（Host 等待仍按超时结束并在结果里报缺失页数）；无单页过滤。\n\n实测：install_bundle 与 remove_bundle+install_bundle 都是 application=applied、热生效无需重启；1 个页面时验证了 round-trip、Promise 拒绝、错误渲染、控制台打印（用临时 console 记录器确认后已还原）。重装宿主半部分后客户端会因 EventSource readyState=CLOSED 做退避重连并自动恢复（已实测）。",
+      "summary": "新增插件 dsh-developer-console（包名 @local/dsh-developer-console，目录 〈工作区〉/dsh_plugins/dsh-developer-console，已 git 初始化、5 个提交）…",
+      "tags": [
+        "approval",
+        "developer-console",
+        "dsh-plugin",
+        "eval",
+        "page-console",
+        "sse",
+        "页面控制台"
+      ]
+    },
+    {
+      "id": "20261115-006",
+      "title": "dsh-ui-port-mirror 打包成 skill bundle（0.2.0）",
+      "project": "dsh-ui-port-mirror（界面端口镜像）",
+      "section": "SEC:02",
+      "body": "用户明确「目标产物是给 Agent 的，所以需要 SKILL.md 文档提供安装，插件本体也包含在内」。产物在插件仓库 `dist\\`（已 gitignore）：`dsh-ui-port-mirror-0.2.0.tgz` 120,895 B sha256 `e6fc3bdf265438c512e120a66c11c0243fbf6e6cee2d9cd3e0c987ce37f7fd54`，`dsh-ui-port-mirror-skill-0.2.0.zip` 128,936 B sha256 `5d8bca05fadb1c11c9db4aa4b674043d34f672cb0e3c9dcd790b151f5854f7e3`。zip 根是 `dsh-ui-port-mirror\\`，4 条目：`SKILL.md`（frontmatter name/description/whenToUse，正文含 install/verify/configure/LAN/security/remove；安装= `plugin_manager install_bundle` 指向 tgz 绝对路径，目录安装会记成 link: 并随目录存亡）、`references\\lan-access.md`、`references\\verification.md`、`plugin\\dsh-ui-port-mirror-0.2.0.tgz`；整包解压进 skill 根（`〈用户目录〉/.dsh/skills`、项目 `.dsh/skills`）即按「目录包 SKILL.md、深度一层」被发现。**打包源在仓库 `packaging\\`**：`packaging\\skill\\` 是手写 SKILL.md 与 references，`packaging\\build.ps1` 先 `pnpm pack`（读 `files` 白名单）再把三段 stage 成 zip；`package.json` 版本 0.1.0 → 0.2.0，仓库补了 `.gitignore`（node_modules/dist/.tmp/*.log），提交 `8763d77`，README 加「打包与分发」段。**实测**：tgz 只含 15 个运行文件（无 verify-*.mjs、无 dist），`node --check` 全部通过，`import` index.js 得到 exports apply/inject/name，临时 pnpm 工程 `pnpm add <tgz>` 1.3 s 装好且入口解析正常（临时目录与 `.pnpm-store` 已清）。**未验证**：没把包真放进 skill 根跑 provider 发现（不想动用户 skill 目录），也没用 tarball 走 `install_bundle` 实装（会改桌面 profile）。**.gitignore 缺口**：本插件此前是 40 个插件里没有 .gitignore 的少数之一，打包时顺带补上。\n\n**依赖核查（用户问「是不是依赖了其它的插件」，要求一起打包）**：没有可一起打包的插件 —— Host 侧只 `inject: ['webServer']`，`connection.authenticatedUrl` 按 `ctx.get('connection')` 惰性读、故意不注入；Client 侧 `inject: ['slots','locale']` + `dsh.client.inject: ['@deepseek-ai/dsh-client-ui-settings']`，注册槽位 `settings.section` / `sidebar.footer.action` / `shell.overlay`；React 来自宿主模块表，证书用 Node 内置 crypto，vendored 只剩 qrcode/jsqr/sha256/presence/tunnel-crypt。这些全部随 DSH 安装按名字解析，打进 tgz 也无人使用，所以「一起打包」的正确做法是把依赖面写清：README 加「依赖」表、SKILL.md 加「Dependencies」表（逐项写缺失时的失效方式 + 版本核对），并明确「不要靠拷包或再装插件来满足」。**没加 `engines.dsh`**：管理器会按它拦安装，但范围语义与 rc 版本比较没实测，宁可文档化。重打后产物：tgz 121,470 B sha256 `818c44aab125c364e01ebe9aa1901e0850bd703044ee2ce07f18cc7f061132a4`、zip 130,242 B sha256 `7a0aa02beb86047fd99a408a61e81c253fe71fd236cdbc6fb63b4ef76f649406`，提交 `d341660`。**活证据**：`Slots.listSubTree` 里 `sidebar.footer.action` 的 occupant `ui-port-mirror`(order 10) 与 `settings.section` 的 `ui-port-mirror`(order 17) 都 active，槽位 declaredBy 分别是 sidebar / sidebar.settings 的 WC 条目。\n\n**lib-cache 从未用于本插件（用户追问「是不是从来没用过」）**：工作区里 grep 不到 `libCache`/`lib-cache` 任何引用，git 全历史也没有引入或移除它的提交。三个第三方库是 2026-11-10 做局域网票据扫码时进的包（`vendor/qrcode.cjs`、`vendor/sha256.js`、`vendor/jsqr.js`，见 20261110-005、20261110-007）；当时 lib-cache（2026-10-30 建）已存在，但结构上不适用：jsQR 与 js-sha256 必须由镜像自己的壳页当 classic script 加载（Host `readFileSync('./vendor/*')` 后经 `/__mirror/assets/*` 吐字节），LAN 设备到不了宿主 loopback 的 `/lib-cache/...`、跨源也过不了栅栏；qrcode 走 `ctx.libCache.import` 会变成「首次使用需联网 + 必需 inject libCache」，离线局域网直接坏，还让可分发插件依赖另一个可选插件。结论：lib-cache 对它的合理角色只是 vendor 文件的**来源/升级渠道**（取官方单文件构建、核 sha256 后覆盖 vendor），不是运行时依赖。",
+      "summary": "用户明确「目标产物是给 Agent 的，所以需要 SKILL.md 文档提供安装，插件本体也包含在内」。…",
+      "tags": [
+        "dist",
+        "dsh-ui-port-mirror",
+        "install_bundle",
+        "pnpm",
+        "skill",
+        "打包"
+      ]
+    },
+    {
+      "id": "20261115-007",
+      "title": "决策修订（2026-11-15，用户要求「修改 AGENTS.md 指令要求",
+      "project": "决策",
+      "section": "SEC:03",
+      "body": "需要按照用户给出的任务进行查询规则，而不是把整个表都读出来」）：rules 的读取方式由「任务开始整表扫」改为「任务驱动的条件查询」。做法：先从当前任务取 3–8 个检索词（专有名词 / 动作词 / 约束词，中英文同义各一），用一次带条件查询 SELECT id, content, keywords, applies_from, entry_id, note FROM rules WHERE status='active' AND (keywords LIKE '%词%' OR content LIKE '%词%' …) ORDER BY sort_order，只取相关行；命中按 entry_id 读详情，命中多条都要读。0 行时换更宽的领域词重查一次，仍空表示没有直接相关规则，继续按 AGENTS.md 与记忆规范执行，而不是跳过约束。仅跨领域任务、生僻专有名词或拿不准时才兜底：只取 id, keywords 两列挑 1–3 个候选再读正文。禁止把 SELECT * FROM rules / SELECT * FROM v_rules 当日常路径。配套要求：rules.keywords 是被检索的字段，新规则必须写成下一次同类任务能命中的词（一个领域通用词 + 具体项目 / 工具名 + 中英文同义词），写窄了就 UPDATE 补。AGENTS.md 已同步三处：第 0 步整节重写（标题改为「按任务查 rules 表」）、其它常用查询里的 v_rules 行改为提示、禁止事项改为「按任务查 + 不为保险整表拉」。本条取代 20261114-011 中「整表扫」的用法。",
+      "summary": "需要按照用户给出的任务进行查询规则，而不是把整个表都读出来」）：rules 的读取方式由「任务开始整表扫」改为「任务驱动的条件查询」。…",
+      "tags": [
+        "agents.md",
+        "rules",
+        "关键词",
+        "查询",
+        "规则"
+      ]
+    },
+    {
+      "id": "20261115-008",
+      "title": "trash 加必填 description（R-005），文案改英文（R-006）",
+      "project": "DSH 插件：回收站删除（take-out-trash）",
+      "section": "SEC:02",
+      "body": "（`〈工作区〉/dsh_plugins/take-out-trash`，commit `6b94379`，重启加载后已实测）。\n\n**新参数**：`description: string` 必填（与 `paths` 同级）。JSON Schema `required: ['description','paths']` + 代码 `normalizePurpose()` 双校验：非字符串 / trim 后为空 / 含控制字符或换行 / 超 500 字符都抛 `invalid `description`: …`。用途进审批卡（`displayReason` 中英双语：英文 `Agent's stated purpose:`，中文「Agent 说的用途」），并作为结果第一行 `Purpose: …`；输出 schema 增加 `purpose` 字段并在结果里回显。\n\n**顺带改动**：工具描述、参数说明、结果渲染、错误信息、`trash.ps1` 的 marker 文本一律改成英文（R-006）；审批卡仍保留中英两版，README 与 locale 保持中文。\n\n**实测（2026-11-15，重启后）**：带 description 删除 2 个测试文件 → 结果第一行 `Purpose: …`、正文英文、两项 `trashed`；缺 description → `invalid `description`: expected the reason this call is needed`；空白 description → `purpose must not be empty`；`Tool.listTools` 显示 `trash` 的 `required` 为 `[\"description\",\"paths\"]`。**注意**：harness 执行层不会因缺必填字段而拒绝调用——缺字段的调用会进到插件里，是代码校验收的尾，所以 schema 与代码两道都要留着。测试 14 项全过（新增 normalizePurpose 校验、注册 schema/execute、Purpose 渲染三组）；测试条目已从回收站清掉，临时目录已删。",
+      "summary": "（〈工作区〉/dsh_plugins/take-out-trash，commit 6b94379，重启加载后已实测）。…",
+      "tags": [
+        "compliance",
+        "description",
+        "dsh-plugin",
+        "purpose",
+        "r-005",
+        "r-006",
+        "take-out-trash"
+      ]
+    },
+    {
+      "id": "20261115-009",
+      "title": "决策/进展（2026-11-15，用户要求「dsh-ssh 的功…",
+      "project": "决策",
+      "section": "SEC:03",
+      "body": "决策/进展（2026-11-15，用户要求「dsh-ssh 的功能最好尽量多加一些」）：把 dsh-ssh 从 5 个工具扩到 16 个（提交 38b0a50 传输模块、47e4370 接线+UI+文档、947acce ssh_write，版本 0.4.0）。新工具：ssh_ls/ssh_read/ssh_edit/ssh_write/ssh_copy（SFTP 远端文件）、ssh_shell background + ssh_job output/kill/list（后台长任务）、ssh_session（常驻 PTY，open/send/close/list）、ssh_tunnel（本地转发 open/close/list）、ssh_connections、ssh_hostkeys、ssh_audit；ssh_file 增加 recursive/resume/maxBytes/mode；ssh_link 增加 via（已保存目标作跳板机）。安全基线：主机密钥 TOFU（known-hosts.json，tofu/strict/off；只在握手成功后 pin；变更时阻断，弹窗并列指纹要人点「信任新指纹并重新连接」才换 pin；item 形态变更直接失败）；审计 audit.jsonl（每动作一行，含目标/用途/结果/耗时/详情，无凭据，2MiB 轮转 .1；ssh_audit 与设置页可读）。审批：ssh_ls 只读免卡；ssh_read 默认审批（approveRemoteReads:false 可关）；写/上传/编辑/复制/隧道/命令/PTY 每步审批；后台任务 output/kill/list 免审批（start 已审）。传输语义：bytes=本次实际写入（续传为尾部），resumedFrom=起点，目标更大报错，树 2000 文件/512MiB，符号链接默认跳过，无哈希校验。隧道默认 127.0.0.1，宽绑定在卡上标 EXPOSED；与连接同生共死。PTY 行式、无 TUI/stdin、超时后远端命令可能仍在跑、需要 POSIX shell、最多 8 个。客户端：设置页新增 审计日志(id ssh-audit,17)/主机密钥(id ssh-hostkeys,18)，弹窗加指纹变更面板。测试：9 个文件 244 项全绿（unit18/hostkeys16/audit18/jobs18/remote-fs38/transfer62/pty27/tunnel13/live34）；假服务器新增 PTY shell、direct-tcpip、SETSTAT。**重启已完成（2026-11-15）**：重启后 /dsh-ssh/token、/dsh-ssh/hostkeys、/dsh-ssh/audit、/dsh-ssh/hosts 全部 200，ssh_hostkeys / ssh_audit 两个新工具在会话里实测可用，244 项测试复跑仍全绿。仍未做：真实主机复验新功能（连接 / 命令 / PTY / 隧道）、弹窗与设置页像素级外观、strict 策略首次 pin 的 UI 入口（需先用 tofu 连一次或手改 JSON）。 【2026-11-18 修订】授权改为先看权限：danger-full-access 不调用审批、直接执行；低于 full-access 才逐步审批。见 20261118-010 与规则 R-035。",
+      "summary": "把 dsh-ssh 从 5 个工具扩到 16 个（提交 38b0a50 传输模块、47e4370 接线+UI+文档、947acce ssh_write…",
+      "tags": [
+        "audit",
+        "background-jobs",
+        "dsh-ssh",
+        "host-key",
+        "plugin",
+        "pty",
+        "sftp",
+        "ssh",
+        "tofu",
+        "tunnel"
+      ]
+    },
+    {
+      "id": "20261115-010",
+      "title": "Session Utils 新增 session_cancel…",
+      "project": "Session Utils",
+      "section": "SEC:02",
+      "body": "Session Utils 新增 `session_cancel_wait`（2026-11-15）：走 `@local/dsh-job-wait` 的统一取消注册表 `ctx.waitControl`（`ctx.inject(['waitControl'])`，只在它挂载时注册；与 `session_cancel_sleep` 并存，后者只走 sleepControl）。参数 `session_id` / `workspace_id` / `kind`（job|agent-wait|sleep|自定义）/ `reason`；先 `waitControl.active()` 筛 `sessionId === 目标` 的条目，无命中返回 `cancelled:false` 且不要求授权；命中则一次提权后 `waitControl.cancel({sessionId, kind?}, reason)`，返回 `cancelledCount` 与命中的 `waits`（kind/id/jobId/requestedMs/elapsedMs）。实测：目标会话前台 `pwsh Start-Sleep 30`（timeout 60000）在 6.5s 被取消，工具提前返回并把命令提升为后台 job（`still running after 60000ms; moved to background job pwsh-…`），turn 继续。",
+      "summary": "Session Utils 新增 session_cancel_wait（2026-11-15）…",
+      "tags": [
+        "dsh",
+        "job-wait",
+        "session-utils",
+        "session_cancel_wait",
+        "waitcontrol"
+      ]
+    },
+    {
+      "id": "20261115-011",
+      "title": "Session Utils 的 session_wait 现…",
+      "project": "Session Utils",
+      "section": "SEC:02",
+      "body": "Session Utils 的 `session_wait` 现在会把自己注册进 `dsh-job-wait` 的 `ctx.waitControl`（`kind: \"session-wait\"`，仅在 hub 存在时）：阻塞期间 `GET /job-wait/state?session=<id>` 的 `waits` 里能看到它，所以本会话工具栏会出现「打断等待」按钮。点按钮（或别的会话 `session_cancel_wait`）时，取消信号经 `AbortSignal.any` 合进轮询，`session_wait` **正常返回** `cancelled: true` + `cancelReason` + 已提交片段，turn 继续（不抛错、不算 timedOut）。实测：等待中的会话在 8.4s 被 `session_cancel_wait` 取消后回复 `WAIT-CANCELLED`；同一工具对 `kind: sleep` 也生效（取消后回复 `SLOW-DONE`）。",
+      "summary": "\"session-wait\"，仅在 hub 存在时）…",
+      "tags": [
+        "dsh",
+        "job-wait",
+        "session-utils",
+        "session_wait",
+        "waitcontrol"
+      ]
+    },
+    {
+      "id": "20261115-012",
+      "title": "新插件 diff-edit（工具 diff_edit）",
+      "project": "DSH 插件：差异编辑（diff-edit）",
+      "section": "SEC:02",
+      "body": "2026-11-15 按用户要求新增，功能是**用统一 diff 改一个文本文件**，diff 引擎用 **jsdiff**（npm 包名 `diff`）。代码在 `dsh_plugins/diff-edit/`（独立 git 仓库，初始提交 `1593ecc`，10 个文件），已 `plugin_manager install_bundle` 装进 desktop profile（`link:` 符号链接），返回 `application: applied`，`diff_edit` 已进工具表并实跑通过。**jsdiff 走 `dsh-lib-cache`（R-017，不 vendor）**：`ctx.libCache.fetch('https://unpkg.com/diff@9.0.0/dist/diff.min.js','jsdiff',{version:'9.0.0'})` 再 `ctx.libCache.import('jsdiff','9.0.0')`；缓存里已有 `files/jsdiff/9.0.0/diff.min.js`，37162 B，sha256 `b51a9d2885f2c090dc97b981027395f7e7e6558a46c75ae3747db267913a89ab`（与 npm tarball 的 `dist/diff.min.js` 同字节）。**工具参数**：`description`（R-005 必填）、`file_path`、`diff`（单文件）、`fuzz` 0–3、`dry_run`。**关键实现取舍**：① hunk 的 `@@` 行数按正文重算 —— jsdiff 对错行数只回 `Hunk at line N contained invalid line`，模型几乎总写错；② 起始行号写错也能对上（jsdiff 内部按内容搜索最佳落点）；③ 写入走 `ctx.fs.writeText(text, intent, signal, policy)`，policy 来自 `ctx.sandboxPolicy.resolve({session})`，intent 来自 `ctx.waterfall('fs/write-intent')`（已读过的文件得到 `replaceIfVersion`），读后/写后都 `ctx.emit('fs/observed')` —— 与内置 write/edit 同沙箱围栏、同 stale 守卫；④ 新建文件只接受**单个纯加行** hunk（`oldStart` 强制归一到 0）；⑤ 多文件 diff 明确拒绝（`diff --git` 两次 / preamble 两个 `+++` / hunk 末尾出现 `---`+`+++` 头块）。**jsdiff fuzz 的真实边界（实测+测试锁住）**：新增行**紧邻**的上下文必须精确匹配（`applyHunk` 的 `+` 分支要求 `lastContextLineMatched`），fuzz 开到 3 也救不了；被删行必须逐字匹配。**纯逻辑**在 `lib/diff-apply.js`（不 import jsdiff），`tests/apply.test.mjs` 37 条全过，默认从 lib-cache 缓存读 diff.min.js（也可 `--jsdiff` 指定）。**已实测**：创建文件、改文件（行数与行号都故意写错）、dry_run 不落盘、上下文不符时报出第一个失败 hunk 且一个字节都不写、工作区外写入被 `FS_SANDBOX_DENIED` 拒绝、CRLF 保持（3 个 CRLF、0 个裸 LF）、fuzz=1 在非紧邻漂移下生效、已满足的 diff 报 unchanged。**未验证/已知状态**：装完后我改了工具描述文案，运行中的 Host 仍是安装时那代模块，**重启 DSH 才显示新文案**（逻辑未变）；工具卡片的 diff 渲染与插件图标/标题**没在 UI 里亲眼看过**。**另注**：DSH 自带一个 `apply_patch`（`*** Begin Patch` 语法，在 `@deepseek-ai/dsh-tool-fs` 里，`applyPatch` 默认 false 未启用），与本插件不是一回事。",
+      "summary": "按用户要求新增，功能是用统一 diff 改一个文本文件，diff 引擎用 jsdiff（npm 包名 diff）。…",
+      "tags": [
+        "diff-edit",
+        "dsh_plugins",
+        "jsdiff",
+        "lib-cache",
+        "plugin",
+        "tool",
+        "unified-diff",
+        "插件"
+      ]
+    },
+    {
+      "id": "20261115-014",
+      "title": "dsh-opener 打包成 skill bundle（0.1.0，2026-11-15）",
+      "project": "dsh-opener（开屏动画）",
+      "section": "SEC:02",
+      "body": "用户原话「帮我打包一下 dsh-opener 插件 / zip 格式，我给我朋友的 Agent 发过去 / 要带一个 SKILL.md 用于安装」，随后补充「对面也是 DSH」——所以 SKILL.md 走 DSH 自己的安装路径（plugin_manager install_bundle + restart_dsh），不需要为别的宿主写兼容说明。按 R-020 出两件产物，都在 `dsh_plugins/dsh-opener/dist\\`（已 gitignore）：`dsh-opener-0.1.0.tgz` 16,513 B sha256 `73e70228a9990cb36f2d04cc716ee555864b8807b45ef9e4b292c1e775b2be3b`；`dsh-opener-skill-0.1.0.zip` 26,997 B sha256 `9835e55f37b8a838db3b19008cec9d0a7b657ad3c3eea855014d7ec0efab99ef`。zip 根是 `dsh-opener\\`，4 条目：`SKILL.md`（frontmatter name/description/whenToUse，正文含 contents/dependencies/install/verify/configure/remove/help）、`references\\customization.md`（config 全字段与校验规则、`window.dshOpener.open` 运行时 API、replay 事件、全部时间常量 2750/2150/450/900/2200/12000/900）、`references\\troubleshooting.md`（症状→原因→修法矩阵、`dsh --profile … --dump-config`、干净重装、报障要收的信息）、`plugin\\dsh-opener-0.1.0.tgz`。**打包源在仓库 `packaging\\`**：`packaging\\skill\\` 手写 SKILL.md 与 references，`packaging\\build.ps1` 先 `pnpm pack`（吃 `files` 白名单，9 个文件：index.js/client.js/cordis.patch.yml/locale 两个/docs/DETAIL.md/README.md/icon.svg）再 stage 成 zip；build.ps1 还会核对 SKILL.md 里引用的 tgz 文件名与 package.json 版本一致，防止版本漂移。README 加「Install」「Packaging and distribution」两节，提交 `3064906`（5 files, 408 insertions）+ `9379272`（措辞修正）+ `239d421`（补无 plugin_manager 时的降级安装路径）。**版本保持 0.1.0**（从未分发过，无需像 dsh-ui-port-mirror 那样为打包抬版本）；**仍不加 `engines.dsh`**（管理器会按它拦安装，范围语义没实测）。**实测**：tgz 只含 9 个运行文件、无 verify 脚本；`node --check index.js client.js` 通过；`import('./index.js')` 得到 `[apply]`；临时 pnpm 工程 `pnpm add <tgz>` 1.3–1.9 s 装好、入口与 `client.js` 解析正常（临时目录已删，无 .pnpm-store 残留）；zip 解压后 4 条路径与源文件 sha256 逐一相等；**SKILL.md frontmatter 用 DSH 自己的解析器验过**（`@deepseek-ai/dsh-skill-filesystem` 用 `yaml` 包 parse，实测读回 name=dsh-opener、description 414 字符、whenToUse 169 字符、无多余键）。**本轮从代码里确认的两条事实**（此前只有转述）：①skill 根由 `dsh-skill-filesystem` 的 `roots()` 给出——`<projectRoot>/.dsh/skills`、`<projectRoot>/.agents/skills`、`<DSH_HOME>/skills`、`<agentsHome>/skills`，目录包形态是「`<root>/<name>/SKILL.md`、深度一层」；②`install_bundle` 只往 profile `package.json` 写依赖，行本身来自包自带的 `cordis.patch.yml`，用户要改内容是在 profile `cordis.patch.yml` 加**同 id 的覆盖行**（该文件注释写明「applied after every bundle layer: id-targeted config overrides」），所以 SKILL.md 里不要写「profile patch 里有 dsh-opener 行」当安装校验。**未验证**：没把包用 `install_bundle` 装进另一个 profile（会改本机桌面 profile），也没把 zip 放进 skill 根用 provider 真发现一次（不想动用户 skill 目录）；对面 DSH 的版本未知，SKILL.md 因此声明「验证于 0.2.2-rc.3」并列出 hook/slot 缺失时的失效方式。",
+      "summary": "用户原话「帮我打包一下 dsh-opener 插件 / zip 格式，我给我朋友的 Agent 发过去 / 要带一个 SKILL.md 用于安装」…",
+      "tags": [
+        "dsh-opener",
+        "install_bundle",
+        "packaging",
+        "plugin",
+        "skill",
+        "tgz",
+        "zip"
+      ]
+    },
+    {
+      "id": "20261115-015",
+      "title": "新项目：离线导航地图 App（Android）",
+      "project": "离线导航地图（Android）",
+      "section": "SEC:02",
+      "body": "离线导航地图 App（Android）。2026-11-15 用户确认的边界：①只做 Android 手机 App，不做桌面；②使用场景是「园区/厂区/校园内部」+「野外无路区域」两种，甲方以后可能追加需求；③出行方式要支持开车/步行/骑行三套 profile；④覆盖范围几平方公里（一个园区/小镇）；⑤交付是 APK Only，地图在打包时嵌进 APK、装完不变（一套代码、每个客户打一个定制 APK）；⑥内部底图的格式还没拿到，路网来源还没问甲方。技术方向：Kotlin + MapLibre Native 渲染；应用内本地瓦片适配层，MBTiles/PMTiles/XYZ 自动识别；自研 A* 路网图（几平方公里规模在手机上纯本地算，不依赖 OSRM/JVM/网络）；LocationManager 定位（不依赖 GMS，国内无 Google 服务也能用）。关键设计分界：底图（渲染）与路网（算路）是两条独立数据，野外模式用直线引导（方位/距离/轨迹面包屑/原路返回）而不是路网导航；出行方式是数据（配置）不是代码；地图包 = 底图+路网+元数据打成 zip，打包期嵌入。里程碑：M1 内嵌底图+平移缩放+真 GPS 定位；M2 内嵌手描路网+两点算路+三 profile 切换；M3 跟随/转向清单/语音播报/偏航重算；M4 野外直线引导+轨迹记录+地图包打包。未定/未做：底图格式、路网来源（甲方提供/底图矢量层提取/app 内手描/OSM）、POI 数据、坐标系（WGS84/CGCS2000/地方坐标）。",
+      "summary": "离线导航地图 App（Android）。…",
+      "tags": []
+    },
+    {
+      "id": "20261115-016",
+      "title": "离线导航地图 App 的交互约定与数据现实（2026-11-15 用户口述）",
+      "project": "离线导航地图（Android）",
+      "section": "SEC:02",
+      "body": "①界面极简、面向小屏、以直觉为先；②跟随规则：默认不锁朝向，双击当前位置图标才锁定「前方朝上」跟随，任何拖动/旋转/缩放立即解除跟随；③出图规则：位置超出地图覆盖区时提示「已超出地图范围」，出图前 50 m 就开始记录轨迹，真正出图后自动进入「沿轨迹原路返回」引导（不依赖地图与目标点）；④目的地与点是「录入」出来的，不是随手点；⑤关键数据现实：甲方后续发来的底图很可能是一张手机拍的照片，且很可能清晰度不够，坐标锚点也完全不知道——所以照片配准这条路被判定不划算；⑥协作方式：每一步由用户口述做法、AI 执行，卡住时用户一起排障。",
+      "summary": "①界面极简、面向小屏、以直觉为先；②跟随规则：默认不锁朝向，双击当前位置图标才锁定「前方朝上」跟随，任何拖动/旋转/缩放立即解除跟随；③出图规则：位置超出地图覆盖区时提示「已超出地图范围」，出图前 50 m 就开始记录轨迹…",
+      "tags": [
+        "android",
+        "交互设计",
+        "离线地图"
+      ]
+    },
+    {
+      "id": "20261115-017",
+      "title": "离线导航地图 App 的形态转向（2026-11-15，用户主动提出）",
+      "project": "离线导航地图（Android）",
+      "section": "SEC:02",
+      "body": "**不再依赖任何外部地图源**，改为「自己边走边画地图」——空白画布起步，用 GPS 轨迹把走过的路直接画成路网，边走边命名；因此底图、照片配准、坐标系统全部不需要。同时加入**路线共享**：同事之间直接连接（一方开热点、另一方接入），互相合并各自走过的路线，地图靠多人接力长大。产品因此定义成三件事：采集（走）/ 导航（用）/ 同步（接力），而不是「地图查看器」。这个形态对甲方的卖点是「我们自己测绘、无数据依赖」，但也引入三个硬问题：GPS 漂移导致同一段路重复画线（需吸附合并）、共享合并的冲突规则（需确定性去重并记录来源）、只有线没有面（建筑/绿地/水域走不出来）。用户同时确认：照片这个数据源很可能清晰度不够且无锚点，故放弃配准路线。",
+      "summary": "不再依赖任何外部地图源，改为「自己边走边画地图」——空白画布起步，用 GPS 轨迹把走过的路直接画成路网，边走边命名；因此底图、照片配准、坐标系统全部不需要。…",
+      "tags": [
+        "android",
+        "地图共享",
+        "离线地图",
+        "轨迹采集"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "generator": "build_log.mjs 1.0.0",
+  "date": "2026-11-10",
+  "weekday": "周一",
+  "entries": [
+    {
+      "id": "20261110-001",
+      "title": "tencent-connect/dsh-qqbot",
+      "project": "dsh-qqbot（腾讯官方的 QQ 接入插件）",
+      "section": "SEC:02",
+      "body": "是腾讯 QQ 官方出的 DSH 接入插件（MIT、TypeScript、npm `@tencent-connect/dsh-qqbot`，2026-08-14 建库，查时 v0.5.5 / 569 star / 46 open issues）。形态是**纯 Cordis 插件**（`export const inject = ['agents']`，配 `dsh.bundle.patch: ./cordis.patch.yml` 与 `dsh.client` web 半包），不是独立服务：LLM/会话/工具全由宿主提供，插件只做 IM 协议驱动。**接入走 QQ 官方 Bot API v2**（`@tencent-connect/qqbot-nodejs`，`transport: 'websocket'`，baseUrl `https://api.bot.qq.com`），因此需要开放平台的 AppID/AppSecret；扫码绑定用 `@tencent-connect/qqbot-connector` 的 `startQrConnect`，手机 QQ 扫完直接返回 appId/appSecret，写入 profile 的 `cordis.patch.yml` 触发 HMR 自动重载（`apply()` 刻意不 await 扫码，否则阻塞 Host ready）。**关键约束**：被动回复必须带入站消息的 `msg_id`（群 5 分钟 / 私聊 30 分钟窗口、同一 msgId 最多 4 条，`reply-limiter.ts` 限 4），超限后按「显式 msgId → 缓存里的其他 msgid/event_id → 主动推送」三级兜底；流式只对 c2c 被动回复生效，群聊始终整段发。**结构**：`sessionKey = qqbot:<appId>:<scope>:<peerId>`（私聊 peer=user openid、群 peer=group openid），映射存 `model-prefs.json`，解析顺序「进程内复用 → resume → create」，且 resume 失败只有确认盘上确无该会话才允许新建（否则同一 id 写进多个 project 目录会让宿主整个会话列表打不开）；入站经 SDK 中间件洋葱（配对码认领 → accessPolicy → historyBuffer → mentionGate → sanitizer → rateLimiter → slashCommand → questionAnswer → concurrencyGuard(merge) → quoteRef → attachmentProcessor）后，5 层拼成 body 再 `agent.followup()`。**出站靠 TurnTracker 判回合归属**（全局监听 `session/event`，桌面续聊/定时任务这类「非 QQ 输入」的回合按 `proactiveDelivery` 走主动推送）。**它与我的 `repeater-backend` WS 桥方向（`id:20261023-026/027`）不冲突但生态位不同**：那条路走 NapCat/个人号协议、无需开放平台资质但受风控；这条走官方机器人 API、稳定但需注册机器人与申请主动消息配额。直连 `github.com` 的 HTML 打不开（TLS 不通），但 `api.github.com` 用 Node fetch 正常可读。",
+      "summary": "是腾讯 QQ 官方出的 DSH 接入插件（MIT、TypeScript、npm @tencent-connect/dsh-qqbot，2026-08-14 建库，查时 v0.5.5 / 569 star / 46 open issues）。…",
+      "tags": [
+        "cordis",
+        "dsh",
+        "dsh-qqbot",
+        "host",
+        "node",
+        "profile"
+      ]
+    },
+    {
+      "id": "20261110-007",
+      "title": "扫码页补上摄像头（站内扫码）",
+      "project": "dsh-ui-port-mirror（界面端口镜像）",
+      "section": "SEC:02",
+      "body": "用户反馈「扫描页面没有打开摄像头的地方」，原来壳页只等系统相机带 `#t=` 进来。现在 `shellPage()` 内置扫描器：`<video playsinline muted>` + canvas + 内置 `jsQR`（vendor，256 KB），**页面加载 400 ms 后自动 `getUserMedia({facingMode:'environment'})`**，另有「打开摄像头扫描」按钮与「停止」；解出的文本用 `/[#&?]t=/` 取票据（也接受纯票据串），命中即停摄像头并走原来的 unlock 流程。`getUserMedia` 只在安全上下文可用，所以这个页面必须走 HTTPS（自签名接受后就满足）。资产由 `/__mirror/assets/{sha256,jsqr}.js` 提供（`SHELL_ASSETS` 现在按 `['sha256.js','jsqr.js']` 循环读 vendor，未知名 404）。**验证**：`verify-scanner.mjs` 检查页面含 `打开摄像头扫描`/`getUserMedia`/`jsQR`/`facingMode` 且两个资产 200；`verify-qr.mjs` 用同一份 `qrcode.cjs` 生成矩阵、铺成 RGBA 后交给 **jsQR 解码，结果与原文完全一致**——证明设置页渲染的二维码能被站内扫描器读出。 **注意**：自动开摄像头会立刻弹权限框，桌面浏览器无摄像头时只会报错并提示改用「复制链接」。",
+      "summary": "用户反馈「扫描页面没有打开摄像头的地方」，原来壳页只等系统相机带 #t= 进来。…",
+      "tags": [
+        "assets",
+        "canvas",
+        "dsh-ui-port-mirror",
+        "rgba",
+        "sha256",
+        "vendor"
+      ]
+    },
+    {
+      "id": "20261110-004",
+      "title": "新增桌面插件 @local/dsh-screenshot…",
+      "project": "DSH 插件：整屏截图（dsh-screenshot）",
+      "section": "SEC:02",
+      "body": "新增桌面插件 **`@local/dsh-screenshot`（整屏截图）**（源目录 `〈工作区〉/dsh-screenshot`，bundle 行 id `screenshot` / entry `include:screenshot`，`install_bundle` → `application: applied`、warnings 空）：唯一能力是一个模型工具 `capture_screen`（**没有 GUI、没有 HTTP 端点**），截取 **Windows 虚拟屏幕**（`SystemInformation.VirtualScreen`，含所有显示器）一次并存成 PNG。参数只有可选 `path`（工作区内相对路径，必须仍在工作区内、只接受 `.png`；默认 `screenshots/screen-<YYYYMMDD-HHmmss>.png`）。**提权**：先 `ctx.sandboxPolicy.resolve({ session })`，`mode !== 'danger-full-access'` 时走 `ctx.approval.request`（双语 `displayReason`，卡片写明目标绝对路径），只有 `allowed-once` 放行；rejected / cancelled / unavailable / 无 approval 服务 / 无 agent 一律 fail closed。**执行**：截屏命令交给 `ctx.shell.resolve/execute`（`sandboxPolicy` 用会话策略，`read-only` 只抬到 `workspace-write`；20 s 预算、`onExpiry:'kill'`），脚本是 PowerShell + .NET 的 `Graphics.CopyFromScreen` + `Bitmap.Save(Png)`，目录由脚本 `New-Item -Force` 创建；成功后 Node 侧 `stat` 复核非空。**踩到的坑**：工具定义上的 `timeoutMs` **会把等审批的时间算进调用预算**，首版 20000 ms 导致审批还没点就 `tool call timed out after 20000ms`（日志里 `approval/asked` → `decided: cancelled`）；去掉工具级 `timeoutMs` 后只保留 shell 步骤的 20 s 预算，审批可无限等——**改 Host 插件模块必须重启 DSH**（loader 用裸 `import()`，ESM 缓存不失效，`set_plugin` 关开也没用）。**验收**：重启后 `capture_screen()` 触发审批卡并 `allowed-once`，落盘 `screenshots\\screen-20261110-163240.png`（2560×1440、1217185 B），`read_image` 确认是真实桌面；会话日志里 `approval/asked`（toolName=`capture_screen`）与 `approval/decided`（`allowed-once`）成对存在。",
+      "summary": "新增桌面插件 @local/dsh-screenshot（整屏截图）（源目录 〈工作区〉/dsh-screenshot，bundle 行 id screenshot / entry include:screenshot…",
+      "tags": [
+        "agent",
+        "bundle",
+        "dsh",
+        "dsh-screenshot",
+        "host",
+        "node"
+      ]
+    }
+  ]
+}

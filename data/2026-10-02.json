@@ -1,0 +1,103 @@
+{
+  "schemaVersion": 1,
+  "generator": "build_log.mjs 1.0.0",
+  "date": "2026-10-02",
+  "weekday": "周四",
+  "entries": [
+    {
+      "id": "20261002-002",
+      "title": "0.1.0-rc.5 → 0.2.0-rc.2：grantWrite 幂等跳过条件收紧",
+      "project": "DSH Agent Preset",
+      "section": "SEC:02",
+      "body": "旧版只检查「能力 SID 的 Allow ACE（mask 0x00110156、OI|CI）」且只写 DACL；新版要求**三条同时成立**（①能力 Allow ACE ②Everyone 的 Deny ACE，mask=0x40、仅 CI ③Low 完整性标签，type=17、inh=3、mask=1、S-1-16-4096），并把三者塞进**同一次** `SetNamedSecurityInfoW`（security info = 4 或 20）。故**任何被旧版授权过的根，在新版下的第一次 grant 必然不跳过、必然重付一次全树传播**；源码注释自陈 \"a root granted by an earlier build receives the deny on its next provision\"。`〈项目目录〉/QQBot`（230,264 文件）与本工作区**均已付完**，三条条件经 `Get-Acl` 实测全部成立，此后走 O(1) 跳过",
+      "summary": "旧版只检查「能力 SID 的 Allow ACE（mask 0x00110156、OI|CI）」且只写 DACL；新版要求三条同时成立（①能力 Allow ACE ②Everyone 的 Deny ACE，mask=0x40…",
+      "tags": [
+        "ace",
+        "grant",
+        "info",
+        "preset",
+        "qqbot",
+        "root"
+      ]
+    },
+    {
+      "id": "20261002-003",
+      "title": "本机 NTFS 上「以可写方式打开文件再关闭」不会更新…",
+      "project": "DSH Agent Preset",
+      "section": "SEC:02",
+      "body": "本机 NTFS 上「以可写方式打开文件再关闭」**不会**更新 LastWriteTime（实测 `FileAccess::ReadWrite` + `FileShare::ReadWrite` 的 open/close 前后时间戳完全相同，只读方式同样不变），只有真正写入数据才会。因此 `〈临时目录〉/dsh-acl-locks/*.lock` 的 mtime **恒等于其创建时间**，可用来读「DSH 第一次保护该路径的时刻」（QQBot=2026-09-23 15:05:11，本工作区=2026-09-17 23:17:42），但**不能**用来判断\"是否发生过 DACL 写\"。据此，此前\"锁目录无写入 ⇒ 那个时段没有 ACL 操作\"的推理已作废，相关结论已从 `dsh-stall-monitor\\FINDINGS.md` 撤回",
+      "summary": ":ReadWrite + FileShare::ReadWrite 的 open/close 前后时间戳完全相同…",
+      "tags": [
+        "acl",
+        "close",
+        "dsh",
+        "lock",
+        "preset",
+        "qqbot"
+      ]
+    },
+    {
+      "id": "20261002-006",
+      "title": "工作区 dsh-stall-monitor\\ 现在同时是…",
+      "project": "DSH Agent Preset",
+      "section": "SEC:02",
+      "body": "工作区 `dsh-stall-monitor\\` 现在同时是**证据库**与**修复工具集**：`FINDINGS.md` 是权威记录（第 0 节根因 + 三条跳过判据 + 调用频率 + 修复落点，第 1.4 节是被实测推翻并已作废的旧推理，第 四 节是方案对照）；`asar-extract\\` 是从 `app.asar` 抠出的**运行版 0.2.0-rc.2** sandbox 源码（`dsh-sandbox-windows-acl` / `dsh-sandbox-local` / `dsh-pwsh-sandbox` 等，行号可直接引用；checkout 是 0.1.0-rc.5，两者行为不同，看代码务必认准这一份）；`prepay-acl.*` 是修复工具。任务结束后待清理：2 份 507 MB full dump + 2 份 6.5 MB mini dump、旧 `out-*` 数据目录、`.venv-monitor\\` 空壳",
+      "summary": "FINDINGS.md 是权威记录（第 0 节根因 + 三条跳过判据 + 调用频率 + 修复落点，第 1.4 节是被实测推翻并已作废的旧推理…",
+      "tags": [
+        "app.asar",
+        "checkout",
+        "dsh-sandbox-windows-acl",
+        "dsh-stall-monitor",
+        "preset",
+        "sandbox"
+      ]
+    },
+    {
+      "id": "20261002-010",
+      "title": "新增桌面版预设讨论模式（config.id discu…",
+      "project": "DSH Agent Preset",
+      "section": "SEC:02",
+      "body": "新增桌面版预设**讨论模式**（config.id `discuss`，patch 行 id `preset-discuss`，order 15），与**协作模式**成对：**工具集与 collab 逐行完全相同**（19 个顶层行，代码级比对 IDENTICAL），差别全在 persona——默认把工作区当作**要讨论的材料**（数据 / 文档 / 笔记 / 日志）而非待办的项目，先读再谈、把内容讲清就是交付，发现材料里的错值 / 不一致只报告不改；任何留痕动作（含\"顺手改\"）都要先拿授权，未授权时写操作一律先给方案再等确认。persona 源文件为工作区 `dsh-〈主机名〉/personas\\discuss.txt`（4350 字符），live 树里 `include:preset-discuss` 已 schema-validated 且 HMR 热生效、无需重启",
+      "summary": "工具集与 collab 逐行完全相同（19 个顶层行，代码级比对 IDENTICAL）…",
+      "tags": [
+        "collab",
+        "include",
+        "order",
+        "patch",
+        "persona",
+        "preset"
+      ]
+    },
+    {
+      "id": "20261002-011",
+      "title": "generate.mjs --append 静默删掉 profile patch 尾部条目",
+      "project": "DSH Agent Preset",
+      "section": "SEC:02",
+      "body": "（原来从 marker 一路 `slice` 到文件末尾），后果是预设都还在、但 `default: standard` / `selectedDefault: collab` 被一起抹掉且不报错。已修：生成段只延伸到「marker 之后第一个顶格且非 `- insert:` 的顶层条目」为止，其后内容原样保留（本次实测保留了 6 行）；`dsh-〈主机名〉/tests\\append-logic.test.mjs` 是纯文本回归测试，断言尾部逐字保留 / 7 个预设行齐全 / 幂等 / `selectedDefault` 仍在，**改动该脚本前先跑它**",
+      "summary": "（原来从 marker 一路 slice 到文件末尾），后果是预设都还在、但 default: standard / selectedDefault: collab 被一起抹掉且不报错。…",
+      "tags": [
+        "append",
+        "collab",
+        "dsh-desktop-presets",
+        "patch",
+        "preset",
+        "profile"
+      ]
+    },
+    {
+      "id": "20261002-005",
+      "title": "待办（修复目标已于 2026-10-02 选定并交付，仅…",
+      "project": "待办",
+      "section": "SEC:04",
+      "body": "待办（**修复目标已于 2026-10-02 选定并交付**，仅剩上游代码修复未做）：DSH 事件循环卡死走「外部预付费」路线，工具在工作区 `dsh-stall-monitor\\prepay-acl.ps1|.cmd|.mjs`——用桌面版自带的 `AclWriteGrant` + `workspaceWriteSid`，在 **DSH 之外**做与宿主 `materializeAclGrant` 完全相同的 grant（`grant.add(path, true)`），把几十秒的全树传播移出事件循环；带自检（首遍慢则自动再跑一遍，第二遍仍慢即报 FAIL 并列出所需 ACE 形状），并追加写 `prepay-acl.log`。实测对 `〈项目目录〉/QQBot` / 本工作区各 **19 ms / 3 ms** 返回（跳过分支、零传播），二者此后不再卡。**仍未做**：把工作区根的 grant 挪进 runner 进程的源码修复——落点是 `dsh-sandbox-windows-acl/lib/runner.js:149` 的 `manageDacls: !seamManaged`，让它也承担工作区 grant（runner 本就是独立进程，且 `AclSandbox` 构造器已支持对 `writableDirs` 逐个 `grantWrite`，`confine()` 的同步契约不受影响）；改哪里（checkout `〈源码目录〉/deepseek-harness` 是 0.1.0-rc.5、缺 deny/Low 标签所以修不到在跑的桌面版 / 改桌面版 app.asar 能修到但升级即失效 / 只写文档）尚未决定，checkout 的依赖与构建健康度（能否 `pnpm dsh web`）未验证",
+      "summary": "DSH 事件循环卡死走「外部预付费」路线…",
+      "tags": [
+        "ace",
+        "app.asar",
+        "checkout",
+        "dsh",
+        "qqbot"
+      ]
+    }
+  ]
+}
