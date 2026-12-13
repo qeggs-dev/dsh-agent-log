@@ -27,19 +27,20 @@
 
 <main id="top">
   <section class="hero reveal">
-    <p class="eyebrow"><span class="eyebrow-line"></span> DAILY LOG</p>
-    <h1>个人 DSH<br><span>使用记录</span></h1>
-    <p class="lede">每天从记忆里翻出昨天做过的事。<br>只发布明确允许公开的记录；路径、内网地址与账号在生成时脱敏。</p>
-    <div class="hero-meta">
-      <span class="meta-chip"><b id="metaDate">—</b></span>
-      <span class="meta-chip"><b id="metaEntries">—</b> 条记录</span>
-      <span class="meta-chip"><b id="metaProjects">—</b> 个项目</span>
+    <div class="hero-copy">
+      <p class="eyebrow"><span class="eyebrow-line"></span> DAILY LOG</p>
+      <h1>个人 DSH<br><span>使用记录</span></h1>
+      <p class="lede">每天从记忆里翻出昨天做过的事。<br>点击卡片查看完整记录，点击标签筛选同类事项。</p>
+      <div class="hero-meta">
+        <span class="meta-chip"><b id="metaDate">—</b></span>
+        <span class="meta-chip"><b id="metaEntries">—</b> 条记录</span>
+        <span class="meta-chip"><b id="metaProjects">—</b> 个项目</span>
+      </div>
     </div>
+    <aside id="calendar" class="calendar" aria-label="日期日历"></aside>
   </section>
 
   <section class="panel log-panel reveal">
-    <nav id="days" class="day-nav" aria-label="日期"></nav>
-
     <div class="day-head">
       <div>
         <p class="day-date" id="dayDate">—</p>
@@ -49,6 +50,12 @@
         <a id="prevDay" class="day-link" href="#">← 前一天</a>
         <a id="nextDay" class="day-link" href="#">后一天 →</a>
       </div>
+    </div>
+
+    <div id="tagFilter" class="tag-filter" hidden>
+      <span class="tag-filter-label">筛选</span>
+      <div id="tagChips" class="tag-chips"></div>
+      <button id="clearTags" class="clear-tags" type="button">清除</button>
     </div>
 
     <div id="timeline" class="timeline"></div>

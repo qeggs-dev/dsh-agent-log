@@ -1,11 +1,20 @@
-// Daily DSH activity log: every entry comes from the public memory whitelist.
-// The page only renders data produced by build_log.mjs; it never touches the DB.
+// Daily DSH activity log: calendar navigation, tag filters, and a detail page.
+// Every entry comes from the public memory whitelist; the page never touches the DB.
 const INDEX_URL = 'index.json';
 const THEME_KEY = 'dsh-log-theme';
 const $ = (id) => document.getElementById(id);
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const ENTRY_LIMIT = 5;
 
-const state = { index: null, day: null, date: null, expanded: false };
+const state = {
+  index: null,
+  day: null,
+  date: null,
+  detailId: null,
+  calMonth: null,
+  tags: new Set(),
+  expanded: false,
+};
 
 function escapeHtml(value) {
   return String(value ?? '').replace(/[&<>"']/g, (c) => ({
@@ -108,20 +117,113 @@ function renderBody(text) {
   return out.join('');
 }
 
-// ---------------------------------------------------------------- render
+// ---------------------------------------------------------------- calendar
 
-function renderDays() {
-  const nav = $('days');
-  nav.replaceChildren();
-  for (const d of state.index.days) {
-    const a = document.createElement('a');
-    a.href = '#/' + d.date;
-    a.className = 'day-chip';
-    a.textContent = d.date.slice(5).replace('-', '.');
-    a.title = d.date + ' · ' + d.entries + ' 条';
-    if (d.date === state.date) a.setAttribute('aria-current', 'true');
-    nav.append(a);
+function monthLabel(key) {
+  const [y, m] = key.split('-').map(Number);
+  return y + ' 年 ' + m + ' 月';
+}
+
+function shiftMonth(key, delta) {
+  const [y, m] = key.split('-').map(Number);
+  const d = new Date(Date.UTC(y, m - 1 + delta, 1));
+  return d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0');
+}
+
+function renderCalendar() {
+  if (!state.index || !state.date) return;
+  const avail = new Set(state.index.days.map((d) => d.date));
+  const month = state.calMonth || state.date.slice(0, 7);
+  const [y, m] = month.split('-').map(Number);
+  const first = new Date(Date.UTC(y, m - 1, 1));
+  const start = (first.getUTCDay() + 6) % 7;
+  const dim = new Date(Date.UTC(y, m, 0)).getUTCDate();
+
+  const parts = [
+    '<div class="cal-head">',
+    '<button type="button" class="cal-arrow" data-cal="-1" aria-label="上个月">‹</button>',
+    '<b>' + monthLabel(month) + '</b>',
+    '<button type="button" class="cal-arrow" data-cal="1" aria-label="下个月">›</button>',
+    '</div>',
+    '<div class="cal-week">' + ['一', '二', '三', '四', '五', '六', '日'].map((d) => '<span>' + d + '</span>').join('') + '</div>',
+    '<div class="cal-grid">',
+  ];
+  for (let i = 0; i < start; i += 1) parts.push('<span class="cal-empty"></span>');
+  for (let d = 1; d <= dim; d += 1) {
+    const date = y + '-' + String(m).padStart(2, '0') + '-' + String(d).padStart(2, '0');
+    if (!avail.has(date)) {
+      parts.push('<span class="cal-day disabled" aria-disabled="true">' + d + '</span>');
+      continue;
+    }
+    const selected = date === state.date;
+    parts.push(
+      '<button type="button" class="cal-day available' + (selected ? ' selected' : '') + '" ' +
+      'data-date="' + date + '"' + (selected ? ' aria-current="date"' : '') + '>' + d + '</button>'
+    );
   }
+  parts.push('</div>');
+  $('calendar').innerHTML = parts.join('');
+
+  for (const btn of $('calendar').querySelectorAll('[data-cal]')) {
+    btn.addEventListener('click', () => {
+      state.calMonth = shiftMonth(state.calMonth || state.date.slice(0, 7), Number(btn.dataset.cal));
+      renderCalendar();
+    });
+  }
+  for (const btn of $('calendar').querySelectorAll('.cal-day.available')) {
+    btn.addEventListener('click', () => { location.hash = '#/' + btn.dataset.date; });
+  }
+}
+
+// ---------------------------------------------------------------- tags + rendering
+
+function addTag(tag) {
+  state.tags.add(tag);
+  state.detailId = null;
+  if (location.hash === '#/' + state.date) renderDay();
+  else location.hash = '#/' + state.date;
+}
+
+function removeTag(tag) {
+  state.tags.delete(tag);
+  renderDay();
+}
+
+function filteredEntries() {
+  const tags = [...state.tags];
+  if (!tags.length) return state.day.entries;
+  return state.day.entries.filter((e) => tags.every((t) => (e.tags || []).includes(t)));
+}
+
+function renderTagFilter() {
+  const bar = $('tagFilter');
+  const tags = [...state.tags];
+  bar.hidden = tags.length === 0;
+  $('tagChips').innerHTML = tags.map((t) =>
+    '<button type="button" class="tag-chip" data-tag="' + escapeHtml(t) + '">' + escapeHtml(t) + ' <span>×</span></button>'
+  ).join('');
+  for (const btn of $('tagChips').querySelectorAll('.tag-chip')) {
+    btn.addEventListener('click', () => removeTag(btn.dataset.tag));
+  }
+}
+
+function renderChrome() {
+  const { day, date, detailId } = state;
+  const meta = state.index.days.find((d) => d.date === date);
+  const weekday = day.weekday || meta?.weekday || '';
+  const projects = new Set(day.entries.map((e) => e.project)).size;
+
+  $('metaDate').textContent = date + ' ' + weekday;
+  $('metaEntries').textContent = String(day.entries.length);
+  $('metaProjects').textContent = String(projects);
+  $('dayDate').textContent = date.slice(5).replace('-', '.');
+  $('daySub').textContent = detailId
+    ? weekday + ' · 单条记录'
+    : weekday + ' · ' + day.entries.length + ' 条记录 · ' + projects + ' 个项目';
+  $('updated').textContent = '更新于 ' + fmtStamp(state.index.updated);
+  renderCalendar();
+  renderNavigation();
+  renderTagFilter();
 }
 
 function renderNavigation() {
@@ -145,86 +247,108 @@ function groupEntries(entries) {
   return groups;
 }
 
-const ENTRY_LIMIT = 5;
+function tagButtons(tags) {
+  return (tags || []).map((t) =>
+    '<button type="button" class="tag" data-tag="' + escapeHtml(t) + '">' + escapeHtml(t) + '</button>'
+  ).join('');
+}
+
+function bindTags(root) {
+  for (const btn of root.querySelectorAll('.tag')) {
+    btn.addEventListener('click', (event) => {
+      event.stopPropagation();
+      addTag(btn.dataset.tag);
+    });
+  }
+}
+
+function openDetail(id) {
+  location.hash = '#/' + state.date + '/' + id;
+}
 
 function renderTimeline() {
-  const { day } = state;
   const timeline = $('timeline');
   timeline.replaceChildren();
-  $('empty').hidden = day.entries.length > 0;
-  const all = day.entries;
-  const visible = state.expanded ? all : all.slice(0, ENTRY_LIMIT);
-  let index = 0;
+  const entries = filteredEntries();
+  $('empty').hidden = entries.length > 0;
+  $('empty').textContent = entries.length ? '' : (state.tags.size ? '没有同时命中这些标签的记录。' : '这一天还没有可公开的记录。');
 
+  const visible = state.expanded ? entries : entries.slice(0, ENTRY_LIMIT);
+  let index = 0;
   for (const group of groupEntries(visible)) {
     for (const entry of group.entries) {
       const card = document.createElement('article');
       card.className = 'entry';
+      card.tabIndex = 0;
+      card.setAttribute('role', 'link');
       card.style.setProperty('--i', String(index));
       index += 1;
       card.innerHTML = [
         '<p class="entry-project">' + escapeHtml(group.project) + '</p>',
         '<h2 class="entry-title">' + escapeHtml(entry.title) + '</h2>',
         '<p class="entry-summary">' + escapeHtml(entry.summary || '') + '</p>',
-        '<div class="entry-body" hidden>' + renderBody(entry.body) + '</div>',
-        entry.tags && entry.tags.length
-          ? '<div class="entry-tags">' + entry.tags.map((t) => '<span>' + escapeHtml(t) + '</span>').join('') + '</div>'
-          : '',
+        entry.tags && entry.tags.length ? '<div class="entry-tags">' + tagButtons(entry.tags) + '</div>' : '',
         '<p class="entry-id">' + escapeHtml(entry.id) + '</p>',
+        '<span class="entry-go" aria-hidden="true">→</span>',
       ].join('');
-
-      const summary = card.querySelector('.entry-summary');
-      const full = card.querySelector('.entry-body');
-      if (full && entry.body && entry.body.length > (entry.summary || '').length + 20) {
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.className = 'entry-toggle';
-        button.textContent = '展开全文';
-        button.setAttribute('aria-expanded', 'false');
-        button.addEventListener('click', () => {
-          const open = full.hidden;
-          full.hidden = !open;
-          summary.hidden = open;
-          button.textContent = open ? '收起' : '展开全文';
-          button.setAttribute('aria-expanded', String(open));
-        });
-        full.after(button);
-      }
+      card.addEventListener('click', () => openDetail(entry.id));
+      card.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          openDetail(entry.id);
+        }
+      });
+      bindTags(card);
       timeline.append(card);
     }
   }
 
-  if (!state.expanded && all.length > ENTRY_LIMIT) {
+  if (!state.expanded && entries.length > ENTRY_LIMIT) {
     const more = document.createElement('button');
     more.type = 'button';
     more.className = 'more-btn';
-    more.textContent = '查看全部 ' + all.length + ' 条';
+    more.textContent = '查看全部 ' + entries.length + ' 条';
     more.addEventListener('click', () => {
       state.expanded = true;
       renderTimeline();
     });
     timeline.append(more);
   }
+  requestAnimationFrame(() => timeline.classList.add('in'));
+}
 
+function renderDetail() {
+  const entry = state.day.entries.find((e) => e.id === state.detailId);
+  const timeline = $('timeline');
+  timeline.replaceChildren();
+  $('empty').hidden = true;
+  if (!entry) {
+    timeline.innerHTML = '<p class="empty">没有找到这条记录。</p>';
+    return;
+  }
+
+  const card = document.createElement('article');
+  card.className = 'entry detail';
+  card.innerHTML = [
+    '<a class="detail-back" href="#/' + state.date + '">← 返回 ' + state.date.slice(5).replace('-', '.') + '</a>',
+    '<p class="entry-project">' + escapeHtml(entry.project) + '</p>',
+    '<h2 class="entry-title">' + escapeHtml(entry.title) + '</h2>',
+    '<div class="entry-body">' + renderBody(entry.body) + '</div>',
+    entry.tags && entry.tags.length ? '<div class="entry-tags">' + tagButtons(entry.tags) + '</div>' : '',
+    '<p class="entry-id">' + escapeHtml(entry.id) + '</p>',
+  ].join('');
+  bindTags(card);
+  timeline.append(card);
+  document.title = entry.title + ' · ' + state.date + ' · 个人 DSH 使用记录';
   requestAnimationFrame(() => timeline.classList.add('in'));
 }
 
 function renderDay() {
-  const { day, date } = state;
-  const meta = state.index.days.find((d) => d.date === date);
-  const weekday = day.weekday || meta?.weekday || '';
-  const projects = new Set(day.entries.map((e) => e.project)).size;
-
-  $('metaDate').textContent = date + ' ' + weekday;
-  $('metaEntries').textContent = String(day.entries.length);
-  $('metaProjects').textContent = String(projects);
-  $('dayDate').textContent = date.slice(5).replace('-', '.');
-  $('daySub').textContent = weekday + ' · ' + day.entries.length + ' 条记录 · ' + projects + ' 个项目';
-  document.title = date + ' · 个人 DSH 使用记录';
-  renderDays();
-  renderNavigation();
+  state.detailId = null;
+  $('timeline').classList.remove('in');
+  renderChrome();
   renderTimeline();
-  $('updated').textContent = '更新于 ' + fmtStamp(state.index.updated);
+  document.title = state.date + ' · 个人 DSH 使用记录';
 }
 
 // ---------------------------------------------------------------- route
@@ -238,15 +362,28 @@ async function route() {
   try {
     const index = await loadIndex();
     const raw = decodeURIComponent(location.hash.replace(/^#\/?/, '')).trim();
-    const date = /^\d{4}-\d{2}-\d{2}$/.test(raw) ? raw : index.latest.date;
+    const parts = raw.split('/').filter(Boolean);
+    const date = /^\d{4}-\d{2}-\d{2}$/.test(parts[0] || '') ? parts[0] : index.latest.date;
+    const detailId = parts[1] || null;
     const meta = index.days.find((d) => d.date === date);
     if (!meta) throw new Error('索引里没有 ' + date);
-    if (!state.day || state.date !== date) {
+
+    const changed = state.date !== date;
+    if (!state.day || changed) {
       state.day = await loadJson(meta.file);
       state.date = date;
       state.expanded = false;
+      state.tags.clear();
+      state.calMonth = date.slice(0, 7);
     }
-    renderDay();
+    state.detailId = detailId;
+    $('timeline').classList.remove('in');
+    renderChrome();
+    if (detailId) renderDetail();
+    else {
+      renderTimeline();
+      document.title = date + ' · 个人 DSH 使用记录';
+    }
     window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });
   } catch (error) {
     const box = $('error');
@@ -254,6 +391,11 @@ async function route() {
     box.textContent = '加载失败：' + (error?.message || String(error));
   }
 }
+
+$('clearTags').addEventListener('click', () => {
+  state.tags.clear();
+  renderDay();
+});
 
 window.addEventListener('hashchange', route);
 setupTheme();

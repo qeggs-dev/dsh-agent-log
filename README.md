@@ -46,6 +46,12 @@ python scripts/build-preview.py
 发布：`git add index.json data` → `git commit -m "log: <date>"` → `git push`。
 GitHub Pages 会在推送后重建；根目录的 `.nojekyll` 不要删。
 
+## 界面
+
+- 标题右侧是月历：只有存在公开记录的日期可选（蓝色），不可选日期为灰色；选中日期缩小并带外圈。
+- 点击卡片进入单条详情页；详情页可返回当天。
+- 点击卡片或详情页里的标签会把标签加入筛选器；筛选器在当天页顶部，可逐个移除或清除。
+
 ## 契约
 
 `index.json`：
