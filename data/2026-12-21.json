@@ -1,0 +1,190 @@
+{
+  "schemaVersion": 1,
+  "generator": "build_log.mjs 1.0.0",
+  "date": "2026-12-21",
+  "weekday": "周日",
+  "entries": [
+    {
+      "id": "20261221-002",
+      "title": "dsh-ssh 待答队列改 SSE 推送，删除 800ms 轮询",
+      "project": "决策",
+      "section": "SEC:03",
+      "body": "dsh-ssh 事件驱动改造（2026-12-21，lead 通知「优先使用事件驱动」）：原 client.js 每 800ms GET /dsh-ssh/pending（POLL_MS=800，常驻）。改动 commit b21ad68：\n① Host index.js：新增 GET /dsh-ssh/events（SSE，沿用 denyUnadmitted 准入）；queueStreams Set + broadcastQueue()；createRequest/createVarsRequest 入队后、settleEntry 结算后各推一帧完整 pendingPayload；连接即写 retry: 3000 + 初始快照；25s comment 心跳（QUEUE_HEARTBEAT_MS）；request/response close/error + webServer scope dispose + 插件 dispose 时清理并 closeQueueStreams。\n② client.js：createPendingFeed（可注入 EventSourceImpl/fetchImpl/定时器，__test 暴露）：EventSource(withCredentials) 收 data 帧 → onPending(requests)；流打开期间零 timer；onerror → 起 5s fallback poll（GET /pending）+ 12s 不可达计时 → onAbandon 关弹窗；onopen/onmessage 即停 fallback 并清计时；无 EventSource / 构造抛错 → 只走 fallback；stop() 清理；回答后 reload 调 feed.refresh() 一次性 catch-up。Dialog effect 改用该 feed。\n③ 测试：新增 tests/pending-feed.test.mjs 7 项（无定时器流、error fallback/重开停、弃线一次、无 EventSource 回退、构造抛错回退、refresh 无定时器、源码无 800ms 轮询）；live.test.mjs 新增 SSE 路由测试（连接快照/新请求推送/结算后清空/断开后不写）。node --test --test-isolation=none 全套 273 通过。\n④ 真实页面验证（重启后）：EventSource 探测 /dsh-ssh/events opened + data {requests:[]}；5s/6s 空闲窗口 performance resource 无任何 dsh-ssh 条目（旧版会 6-7 次 /pending）；子代理真调 ssh_link 后 DOM 出现 [role=dialog]「SSH 连接请求」→ 有人拒绝后 dialogAfter=false。\nREADME 更新。",
+      "summary": "dsh-ssh 事件驱动改造（2026-12-21，lead 通知「优先使用事件驱动」）：原 client.js 每 800ms GET /dsh-ssh/pending（POLL_MS=800，常驻）。…",
+      "tags": [
+        "SSE",
+        "dsh-ssh",
+        "事件驱动",
+        "插件",
+        "轮询"
+      ]
+    },
+    {
+      "id": "20261221-003",
+      "title": "gdl-ui 打包：GDL-Downloader-0.1.0-Setup.exe（NSIS）",
+      "project": "GDL 下载器（gdl-ui）",
+      "section": "SEC:02",
+      "body": "gdl-ui 安装包已产出并验收：路径、SHA256、electron-builder 配置、图标工具、winCodeSign 缓存与 ELECTRON_RUN_AS_NODE 等环境坑、安装/卸载/冒烟结果。",
+      "summary": "gdl-ui 安装包已产出并验收：路径、SHA256、electron-builder 配置、图标工具、winCodeSign 缓存与 ELECTRON_RUN_AS_NODE 等环境坑、安装/卸载/冒烟结果。",
+      "tags": [
+        "electron-builder",
+        "gdl-ui",
+        "打包"
+      ]
+    },
+    {
+      "id": "20261221-004",
+      "title": "backend-resource 1.0.3：移除 2s 轮询，改 fetch 长轮询",
+      "project": "DSH 插件：后台资源管理（backend-resource）",
+      "section": "SEC:02",
+      "body": "用户（经 lead）要求评估并修复 @qeggs-dev/dsh-backend-resource 的周期性轮询，优先事件驱动，保留 heartbeat/fallback/animation 定时器，补回归测试并报告 commit、改动、验证。已完成并推送 **1.0.3**，commit `d7b8d6c87fea2639709b9e5595a15d34a8afb557`（main，github.com/qeggs-dev/dsh-backend-resource）。\n\n**原问题与方案**：client.js 的已挂载控件每 2s GET `/backend-resource/state`（POLL_MS=2000），只用于看别处改变了的资源清单。桌面页 origin 是 `dsh-app://app`，此前经验是 EventSource 无法流式访问 loopback；因此选**基于既有 fetch 路径的长轮询**：GET `/backend-resource/events?session=<id>&rev=<n>`，每个已挂载控件最多一条在途请求，无新数据时服务端挂起。\n\n**Host（lib/routes.js）**：`EVENTS_PATH` + `HEARTBEAT_MS=25000`；复用准入与同源防护；`waiters` 按 sessionId/revision 挂起，订阅 registry.onChange（scoped.effect）后 `wake()` 只唤醒“自己可见资源集合确有变化”的请求并立即返回完整快照；初始无 rev/过期 rev 立即全量快照，rev 匹配则挂起；每 25s 心跳返回 200 快照让客户端续挂；`res.on(\"close\")` 释放 waiter/定时器，卸载返回 503。原有 `/state` 保留作 catch-up。**踩坑**：挂起的 GET 绝不能 `req.resume()`，也不能监听 req 的 close——GET body 一消费完 Node 就触发 request close，曾导致 waiter 刚挂起就被释放、请求永不返回；只监听 response close，且测试 fake request 的 resume() 会发 close 以防回归。\n\n**Client（client.js）**：导出可注入 fetch/计时器的 `createResourceFeed`；单飞 fetch 循环，健康时**没有周期定时器**；按 token+resources 去重；失败时清 UI、把 revision 置 `undefined`（断线/重启后首个请求强制全量快照，避免 revision 碰撞漏更新），退避 1→2→4→8→15s 单次重试，成功后归零；stop() abort 在途请求/取消重试。删掉 POLL_MS、readState、手动 refresh；toggle/run 不再手动拉状态，由 Host wake。仅保留面板打开且有资源行时 1s 的 `setNow` 计时器用于时长显示（animation 计时，不读 registry）。\n\n**测试与验证**：`node --test --test-isolation=none \"tests/*.test.mjs\"` → **67/67 pass**（新增 tests/feed.test.mjs 7 项 + routes 事件测试，包含首个无 rev 请求/心跳相同快照不重复上屏/失败退避归零后 fresh 快照/退避封顶/stop 清理/静态守卫仅时钟 setInterval；路由测试覆盖真实 Node request close 语义、会话隔离、心跳、断开释放）。重装最终 1.0.3 后真实页面 fetch 挂起于 rev1，打开 sql-2 触发事件后返回 status200 revision2，ids=[sql-1,sql-2]（实测工具间隔13.8s并非延迟指标），此前页面实测资源出现/关闭后 chip 自动出现与消失、重新挂起；最终 `/state?debug=1` 仅返回 ok/token/revision/resources，无诊断字段。dist 重建 qeggs-dev-dsh-backend-resource-1.0.3.tgz (32,944 B) 与 dsh-backend-resource-1.0.3.zip (38,158 B)。未做数值性能对比，未宣称性能提升。\n\n**范围**：docs/boundaries、configuration、verification、SKILL、README badge、package.json 升 1.0.3；旧记忆 20261213-021 为 1.0.2 准入修复。",
+      "summary": "用户（经 lead）要求评估并修复 @qeggs-dev/dsh-backend-resource 的周期性轮询，优先事件驱动，保留 heartbeat/fallback/animation 定时器，补回归测试并报告 commit、改动…",
+      "tags": []
+    },
+    {
+      "id": "20261221-005",
+      "title": "gdl-ui v0.2.0：GDL 调度控制项 + 单任务高级选项 + 重打安装包",
+      "project": "GDL 下载器（gdl-ui）",
+      "section": "SEC:02",
+      "body": "v0.2.0 把并发默认/上限对齐 GDL（1024/64/64），设置页加 fst/dp、dpw、mh/rpx、分片、小文件阈值、vfs、sf、seq，添加卡片加摘要校验/单任务并发/分片；249 测试、Electron E2E 与安装后冒烟通过；新安装包 GDL-Downloader-0.2.0-Setup.exe（111,892,823 B，SHA256 78BF…6D9E）。",
+      "summary": "v0.2.0 把并发默认/上限对齐 GDL（1024/64/64），设置页加 fst/dp、dpw、mh/rpx、分片、小文件阈值、vfs、sf、seq，添加卡片加摘要校验/单任务并发/分片；249 测试…",
+      "tags": [
+        "electron-builder",
+        "gdl",
+        "gdl-ui",
+        "打包"
+      ]
+    },
+    {
+      "id": "20261221-007",
+      "title": "十二王纪新增：3星得圜钱与六本秘籍",
+      "project": "十二王纪（xizhou-match3）",
+      "section": "SEC:02",
+      "body": "【2026-12-21 追加更新 xizhou-match3】用户新增“圜钱 / 秘籍”机制：在前面关卡通关时本次获得 3 星可得圜钱，用于在后面的关卡携带一个游戏模组（秘籍）修改部分玩法。\n规则：每次本次 3 星通关 +1 枚（可重复拿 3 星也照得），1/2 星无；第 2 关起，王册只列本关适用秘籍，每本 1 枚、每局最多 1 本；选择不扣，点落子开始才扣并生效；局内重开 / 失败后直接重试沿用已付不另扣，通关后重玩或回王表再进需重新付，不退款；旧存档缺 coins 按 0 迁入。\n六本秘籍：添筹（通行，入场步数+2；烽火关信义+2）、引凤（通行，四连改生凤鸟）、镇石（封石关，封石入场层-1）、五谷（草场关，草场行+1，第8关 3->4 行）、顺水（旅程关，每完成一程+2步，封顶初始步数）、明灯（烽火关，点燃一座回复信义+1，第12关每座2->3）。\n实现：data/levels.json 顶层 manuals + schema/validator；engine 的 manualId 分支；progress.coins / spendCoins / recordWin 3星奖励；app 王册选择与扣费、重开续用、顶栏圜钱入口与说明弹窗；templates/style 的新增界面；tests/manuals.test.cjs 13 项；tools/browser-qa.mjs 第7节新增 18 项。\n验证：69 项测试全过；Edge 端到端 161/161 通过；平衡模拟仍 139/144 贪心、90/144 随机；新 APK 205,310 字节，SHA-256 f0be3246d0b6c645bc383380c7912f72f10269d2ae6c355f4dc3c303983064c5，内嵌 HTML sha 38868a2e…；Android 15 模拟器覆盖安装后旧存档仍显示继续第1关、顶部出现圜钱0（旧档 coins=0）、用真实 WebView 触摸打开圜钱与秘籍说明（6 张卡）并进入第1关。无实体手机验证。\n提交：df56a0e（上一提交 32de26d），工作树干净；文档 README、docs/{gameplay,levels,history,android-apk,verification}.md 已更新，截图新增 manual/coin 系列。\n\n（后续更新：固定种子版为最终交付，测试 74 项、Edge 166 项、APK SHA d29d8c…、提交 3b07a32；见 20261221-008）",
+      "summary": "【2026-12-21 追加更新 xizhou-match3】用户新增“圜钱 / 秘籍”机制：在前面关卡通关时本次获得 3 星可得圜钱，用于在后面的关卡携带一个游戏模组（秘籍）修改部分玩法。…",
+      "tags": [
+        "apk",
+        "圜钱",
+        "更新",
+        "测试",
+        "消消乐",
+        "游戏",
+        "游戏机制",
+        "秘籍",
+        "西周"
+      ]
+    },
+    {
+      "id": "20261221-008",
+      "title": "十二王纪：每关固定种子与可重放三星解",
+      "project": "十二王纪（xizhou-match3）",
+      "section": "SEC:02",
+      "body": "【2026-12-21 更新 xizhou-match3：每关固定种子 + 可解性证明】用户：「每一关固定种子，然后保证可解呢？」\n改动：app.js 移除 Date.now()/Math.random() 的 newSeed；startLevel 现在用 Engine.createState(level, level.seed, { manualId })。新开局 / 重新开始 / 刷新重进 / 失败重试都是同一初始棋盘与同一 RNG 序列（走法相同结果相同）。旧版留下的进行中 resume 仍按原 state 续玩，完成/重开后才走新 seed。validator 新增“seed 不能重复”，当前 12 关 12 个唯一 seed。\n可解性证明：新增 tools/solve-levels.mjs 用确定性贪心从每关固定 seed 求出一条三星解，写 data/solutions.json（12 条，moves 是 [a,b] 扁平索引）。tests/solvability.test.cjs 从头 createState(level, level.seed) 逐步 attemptSwap 重放，断言每步合法、最终 won、3 星、movesLeft 与 score 匹配；12 关路线长度 4–15 步。测试还验证第 2 关起 29 个适用秘籍组合均能在固定种子下 3 星。npm run solve 可重算对比（改关卡/种子要 --write 重生成）。\n验证与交付：74 项测试全过；Edge 166/166 通过（第 8 节 5 项：12 关初始状态与引擎 createState(level, level.seed) 一致、离关再进、重新开始、整页刷新后重开均同盘，按 solutions.json 的 4 步解真实点击第 12 关拿到 3 星）。最终 APK 205,298 字节，SHA-256 d29d8c87084a1fc59131f2f5b0a7517b036b9404a6909fed005960c09463598c（取代 007 的旧哈希）；HTML SHA 79bcb6add8774374876fabc0b0cdca17cbd4638859b56b154ce670b47b3d124a；Android 15 模拟器覆盖安装能启动王表，旧存档仍继续第1关。提交 3b07a32（上一提交 df56a0e），工作树干净；README/docs 已更新，新增截图 screenshots/〈主机名〉-seed-victory.png。\n注：可解 = 至少存在一条合法三星路线（已保存并自动重放），不是任意走法都能过。\n\n（后续更新：已加入求解器、士难度与滑动交换，最终 78 tests / 178 QA / APK SHA 3557cd… / 提交 041927e；见 20261221-009）",
+      "summary": "【2026-12-21 更新 xizhou-match3：每关固定种子 + 可解性证明】用户：「每一关固定种子，然后保证可解呢？…",
+      "tags": [
+        "apk",
+        "可解性",
+        "固定种子",
+        "更新",
+        "测试",
+        "消消乐",
+        "游戏",
+        "西周",
+        "解法"
+      ]
+    },
+    {
+      "id": "20261221-009",
+      "title": "十二王纪：求解器、士难度与滑动交换",
+      "project": "十二王纪（xizhou-match3）",
+      "section": "SEC:02",
+      "body": "【2026-12-21 再更新 xizhou-match3：最短解求解器、士难度、滑动交换】\n用户 1)「加一个求解器，能寻找最优解法（最短解法）并进行操作；需要当前关卡已经三星后才能激活」；2)「通过求解器来计算难度，用 士 指代难度等级」；3)「加一个小功能，可以滑动两个进行交换，而不是仅点击」。\n求解器：新增 src/core/solver.js，逐层 BFS（findShortestSolution，stateKey 只看会影响后续的字段：board kind/special/seal, rng, movesLeft, collected, specialsMade, sealsBroken, bottomCollected, stageIndex/Progress, marksCleared/marks active；同层按 missionProgress 排序只加速不改最短性）。tools/solve-optimal.mjs 从每关固定 seed 求最短解写 levels.json 的 optimalMoves 与 difficultyShi（1步=1士）。结果 3–5 步：wu4 cheng4 kang3 zhao4 mu4 gong3 yi4 xiao5 yi2 3 li4 xuan5 you3；三士4关、四士6关、五士2关；全部最短解同时3星。旧的 data/solutions.json 与 tools/solve-levels.mjs 已移除；tests/solvability.test.cjs 重放 + BFS 重算验证；29个适用秘籍组合仍验3星。\n求解器 UI/行为：王表卡片/王册显示士难度；play 的求解器按钮仅当 progress.stars[level.id]===3 才 ready，否则 disabled locked；未走步且无秘籍用 level.optimalMoves，中盘/带秘籍现场 BFS（budgetMs 18000, maxStates150000）；找到后弹「最短解：N 步」→「自动走完」循环 await handleMove；期间 solverRunning 阻断点击/返回；解锁后不额外收钱。验证：从 wu 固定起始求4步；手动走 optimalMoves[0] 后从当前盘面求3步，自动走3步共 turn=4 星3 coins1。\n难度系统：difficultyShi = 最短步数（无秘籍固定初始牌面），不是搜索节点/任何局面；单位「士」，显示「四士」等。validation schema/validator 要求 difficultyShi = optimalMoves.length 且 optimalMoves 为合法相邻交换序列。\n滑动交换：BoardView 新增 pointerdown/up/cancel pointer capture + swipeTarget(index,dx,dy,w,h,cols,rows)：阈值 max(12px, 30%格)，取 dx/dy 主轴找相邻格；pointerup 若命中则 onSwipe → app.handleSwipe 清选区并调用同一 handleMove；80ms swallowClick 防 swipe 后再触发 click；CSS .board .tile touch-action:none；点击交换必须保留。单测 tests/swipe.test.cjs 3项；Edge 用真实 Input.dispatchMouseEvent 与 Input.dispatchTouchEvent 滑相邻有效棋子各成功并清选区。\n最终：npm test 78/78；Edge browser-qa 178/178；validate-levels OK含士难度分布；APK 211,282 字节 SHA-256 3557cd24eb1590809ac50f518e18957a62216780d2ed98b6068e450dd4931b7f，内嵌HTML 6988e3469be42f276a7230646e46df53a443392695748bf30153deacb5a8ee8c；Android15模拟器覆盖安装并启动到王表显示士难度说明与旧存档继续第1关，无崩溃；docs/README重写对应内容、截图新增 〈主机名〉-offer/win, mobile-solver-ready 等；提交 041927e（上一 3b07a32），工作树干净。注意求解器对中盘/带秘籍有 18s/150000 state 预算，超时提示重开从固定牌面求解；难度只计无秘籍固定盘面。\n\n（最后更新：字筮等已加入，最终 82 tests / 187 QA / APK SHA a2fb576e… / 提交 88f717e；旧次数/hash 已被 20261221-010 取代）",
+      "summary": "【2026-12-21 再更新 xizhou-match3：最短解求解器、士难度、滑动交换】 用户 1)「加一个求解器，能寻找最优解法（最短解法）并进行操作；需要当前关卡已经三星后才能激活」；2)「通过求解器来计算难度…",
+      "tags": [
+        "apk",
+        "士",
+        "更新",
+        "最短解",
+        "求解器",
+        "测试",
+        "消消乐",
+        "游戏",
+        "滑动",
+        "西周",
+        "难度"
+      ]
+    },
+    {
+      "id": "20261221-010",
+      "title": "十二王纪：字筮（任意字串生关）、难度与 150% 步数",
+      "project": "十二王纪（xizhou-match3）",
+      "section": "SEC:02",
+      "body": "【2026-12-21 最后功能 xizhou-match3：字筮 · 任意字符串 hash 生关 + 难度 + 150% 步数约束】\n用户要求：「添加最后一个功能：支持使用任意字符串(hash 化后作为种子)生成关卡，并提供难度计算；同时，步数应该至少是最短步数的 150%」；用户又说「这个功能你可以起一个比较西周风格的名字」。最终命名：**字筮**（以字为签，如西周蓍筮起局；UI 副标题「以字起局」）。\n核心 src/core/ziqian.js (XZZiqian)：normalizePhrase trim, 最多80字（空串拒绝）；UTF-8 FNV-1a 32位 → 8位hex（校验：hello→4f9f2cab；牧野的晨光→baea5d0f；周原→4850616b；🪶 青铜 · 麦田→112a89b5）；hash=seed，id=ziqian-<hash>。生成 5×5 collect 局：typeCount 4+(hex%3)，从 KINDS 旋转取；goalKind 与 count=6..10 来自 hash；同 seed/id 固定盘面。Solver.findShortestSolution 预算1800ms/80000states；若首次没算出来或 shortest>14，同seed同牌面目标数每步-2（最多6次）重算。成功后 difficultyShi=shortest，optimalMoves=最短路线，moves=Math.ceil(shortest*1.5)，rule写明算式。\n150% 约束：level-validator 加规则 `budget(l.mode==='beacons'?l.trust:l.moves) >= difficultyShi*1.5`，否则报错；现有12关全部满足（如 wu 4士→24步；you 3士→9信）。tests/ziqian.test.cjs 验证12关+把 wu moves 降为 ceil(4*1.5)-1=5 会被 validator 拒绝。\nUI：王表 hero-actions 新增「字筮」按钮；modal form `#ziqianForm/#ziqianInput/#ziqianRoll`，提交调用 XZZiqian.generate（async 小等待）。结果显示 hash、原文、 士难度、最短解、可用步数、150%算式、开始这一签。`ziqian-start` 用 startLevel(level,{reset:true})，level.custom=true：绕过解锁校验，不写 progress/resume、不给币星、不写王表；playHtml 对自定义换掉「第0王」标签为「字筮 · 以字起局」，隐藏王册/求解器按钮；自定义胜利用 `ziqianWinHtml` (再起一签/回王表)，失败用 `ziqianLoseHtml`。`ziqian-again` 重开弹窗并预填上次原文；losing result-retry 可重来同局；回到王表会丢弃 current，不改进度。\n验证：npm test 82/82（原78 + ziqian3 + template1；新增 tests/ziqian.test.cjs 与 build count=12 scripts）；Edge browser-qa 187/187（原178 + 字筮9项：入口、弹窗解释、牧野的晨光 ticket baea5d0f 二士/最短2/可用3/150%、360px不溢出、入局5×5/3步无王册无求解器、最短路径UI赢、progress JSON前后完全相等不污染、再起一签预填、emoji原文112a89b5六士6→9步）。validate-levels OK。新截图 〈主机名〉-ticket/play, mobile-ziqian-ticket。\n最终APK 217,070 bytes SHA256 a2fb576e2dc7c4358c6cde28406397edb44f6a68bf77d0d763d52a97a4f4329a；dist HTML b6c37c1c71d273a1cffee1fb4db26544d1c09815cc35acf11232b4e49c1b34e3；verify-apk OK/apksigner v2/zipalign OK；Android15 AVD 覆盖安装最新APK并启动到王表无崩溃、topResumedActivity 是本应用；docs/README全量更新为82/187/新hash；commit 88f717e（上一041927e），工作树干净。\n注意点：字筮是临时试炼，不算王表星/不给圜钱不存进度；旧存档/12关未改；hash是FNV-1a非加密哈希，碰撞同局；字筮中局不存盘；修改key文案「字筮」在西周风格下是游戏名不是史实制度。\n\n（后续：已打 Release 自签包，201,375字节 SHA 7e2ed622…，签名证书 SHA 830efd4a…，提交 afc8e04；详见 20261221-011）",
+      "summary": "【2026-12-21 最后功能 xizhou-match3：字筮 · 任意字符串 hash 生关 + 难度 + 150% 步数约束】 用户要求：「添加最后一个功能：支持使用任意字符串(hash 化后作为种子)生成关卡，并提供难度计算…",
+      "tags": [
+        "apk",
+        "hash",
+        "士",
+        "字筮",
+        "更新",
+        "测试",
+        "消消乐",
+        "游戏",
+        "生成关卡",
+        "种子",
+        "西周",
+        "难度"
+      ]
+    },
+    {
+      "id": "20261221-012",
+      "title": "十二王纪：撤回、自由交换与可重放成绩单",
+      "project": "十二王纪（xizhou-match3）",
+      "section": "SEC:02",
+      "body": "【2026-12-21 xizhou-match3：撤回、自由交换、成绩单与重放】用户：「新增两个模组，一个是可以撤回操作，另一个是自由交换（可以不需要有效的消除）；新增成绩单，记录了每一次游玩的成绩，种子和操作序列，可重放，且可以计算与最优解法的距离」。\n模组：Engine.attemptSwap(original,a,b,options) 新增 options.freeSwap。原本 no_match 直接返回；freeSwap 时仍扣1步、turn+1，但 hadEffect=false → steps 为空、不结算/不消除，之后照常判胜/负/shuffle，返回 freeNoMatch:true。UI：桌面将 mission-actions 改成 3 列「提示/撤回/重来」+下方求解器；「自由交换 关/开」开关放在 mission-rule-head 的 .mod-toggle（手机放在 mobile-mods 行），data-action toggle-free-swap，updateModControls 同步 aria-pressed/文本。engine正常 valid swap 不受 freeSwap 真值影响。\n撤回：current.undoStack 存 before state 深拷贝；每次成功 swap（普通或自由） push；点击 data-action=undo 时 pop，还原 state、清选区、重渲染、恢复 help，actions.push({type:'undo'})，undoCount++，不额外扣步。可连续撤到开局。败局结果弹窗 cancel 时可 data-action=undo-loss：undoLastMove(true) 会把刚写入的该败局记录从 scorecard 移除、恢复 playing、重新 P.setResume（原 clearResume 之后），测试证实有效。胜局后不可撤回。\n续玩：progress.setResume(progress,state,meta?) 可存 meta {undoStack,actions,undoCount,freeSwap}，normalize 透传；startLevel 从 resume 读回；handleMove 每次 playing setResume+meta；旧两参数调用兼容。scorecard 独立 localStorage key xizhou.match3.scorecard.v1（XZScorecard.STORAGE_KEY），不塞进 progress。\n成绩单：新增 src/core/scorecard.js (XZScorecard，build 13 scripts)。createRecord(level,state,actions,options) → id/at/levelId/levelTitle/seed/manualId/result/stars/score/turns/movesLeft/optimal(difficultyShi)/optimalDistance(=won?turns−optimal:null)/undoCount/freeSwapUsed/actions/levelDef。actions 元素 {type:'swap',a,b,freeSwap} 或 {type:'undo'}（0-based 索引，展示+1）。addRun newest-first、上限300；normalize；removeRun；summary；replay(record) 从 levelDef+seed+manual 用 Engine.createState，按 actions 重放并校验状态/分数/步数一致；distanceText 输出：比最优解多N步 / 正好最优 / 比标准最优少N步（用了模组） / 未完成，不计最优距离。\n记录时机：handleMove 终局（won/lost）在真实关卡记录并且才打开结果弹窗；不含重放/中途重开。custom字筮终局也记录（levelDef 完整存储）。若旧存档 traceComplete=false 则提示不记。败局记录也存。成绩单UI：王表 hero 加「成绩单」按钮 data-action=open-scorecard；scorecardHtml 汇总 + 每个 .score-run（结果/星级/花蜜/用步/最短/最优距离/seed/模组/可折叠操作序列/重放按钮 data-action=replay-run）。\n重放：startReplay(recordId) 先 Scorecard.replay 校验→清 modal→Engine.createState(级 levelDef,seed,manualId)→current.replay={record,index,undoStack,finished}，body.is-replay，playHtml flags.replay 隐藏操作按钮、显示 replay-banner（replay-exit）。handleMove 第三参 moveOptions（freeSwap），isReplay 时只 push 到 current.replay.undoStack，跳过 progress 和 record，并跳过普通胜/负 modal。按 action 依次 await handleMove 或 pop重放undoStack；完成校验 final status/score/turns 与记录一致后 set replay.finished 并 openModal(VT.replayEndHtml(record), modal type replayend)；replayEnd 有 replay-again / open-scorecard / result-map。handleAction 在 replay 时只允许导航/帮助/关闭等白名单，点击/滑动/solver/undo/toggle 都被挡。重放不改 progress、不新增成绩。回成绩单=showMap→openScorecard。自动提示在 replay 时禁用。\n验证：npm test 86/86（+tests/mods.test.cjs 4项）；Edge browser-qa 205/205（+section12共18项，包括无自由换被拒/自由换扣1步零消除/撤回完全恢复/保存resume meta/成绩单记录 seed+6动作+undoCount1+freeSwapUsed+optimalDistance0/详情+序列/reset只读重放最终一致/重放不改进度不加记录/360px成绩单不溢出/败局记录 optimalDistance null + undo-loss 删除记录恢复resume）。validate-levels OK。重建 debug 226,250字节 SHA256 2149f2986f73fe154c209fd5a1d086b807c95ba8a438f8592ea83a48a46e48bc；Release 208,551字节 SHA256 46167074e0dead08b1631f6483736f7a598ed4d15ccf4eb1a907c25ab1d3773b（同自签证书）；dist 1f53682b9ae1c6a948d04f87f17d908a354a63de28f6f53b9c2d42046973f51b；verify-apk OK。docs/README 更新、截图 〈主机名〉/mobile-scorecard/〈主机名〉。commit 2b82fc8（上一 afc8e04），工作树干净。\n\n（后续：字筮加自定义大小、三星线放宽到10/5、三星可获圜钱；87 tests / 207 QA，commit 105e1d1，release hash 0adcf8cc…）",
+      "summary": "【2026-12-21 xizhou-match3：撤回、自由交换、成绩单与重放】用户：「新增两个模组，一个是可以撤回操作，另一个是自由交换（可以不需要有效的消除）；新增成绩单，记录了每一次游玩的成绩，种子和操作序列，可重放…",
+      "tags": [
+        "apk",
+        "成绩单",
+        "撤回",
+        "更新",
+        "最优解",
+        "测试",
+        "消消乐",
+        "游戏",
+        "玩法",
+        "自由交换",
+        "重放"
+      ]
+    },
+    {
+      "id": "20261221-013",
+      "title": "十二王纪：字筮自定义大小、放宽星线并可获圜钱",
+      "project": "十二王纪（xizhou-match3）",
+      "section": "SEC:02",
+      "body": "【2026-12-21 xizhou-match3：字筮自定义大小、放宽三星线、字筮三星得圜钱】用户：「自定义关卡应该会有自定义的大小，且三星应该能拓展一些（否则太难了），最后就是自定义关卡也可以获得圜钱」。\n字筮大小：Ziqian.generate(phrase,{size}) 接 5–9 整数（默认5，<=4或>=10报错「盘面大小需为 5–9」）；makeLevel rows=cols=size,size 字段；默认5×5的 hash、shortest、moves、最优解保持旧值。baseCount=6+((hash>>>5)%5)+(size-5)，大一行目标+1（5×5旧6–10，6×6 7–11…9×9 10–14）；BFS探针显示+1/size 对7短语各尺寸都成功（最慢721ms，预算1800ms）。失败仍按同seed同尺寸目标−2重试≤6。UI：`ziqianHtml(initial,size)` 加 `<select id=ziqianSize>` 选项5×5..9×9（默认 lastZiqianSize=5）；submitZiqian读 select，value 传 generate; 成功后 lastZiqianSize=record.size；openZiqian/ziqian-again 记住上次尺寸；选择尺寸后同字串 hash 仍相同，但「同字同尺寸，同签同局」。票面/规则显示盘面。\n星线：engine.baseState 从 level.star3Pct/star2Pct 取（缺省25/10）写入state；starsFor 用state.star3Pct/star2Pct 判：>=t3 3星,>=t2 2星,否则1。字筮 level.star3Pct=10, star2Pct=5 → 字筮三星门槛余步≥10%（普通关25%），二星≥5%（普通关10%）。普通十二关未变。rule 与帮助/票面/文档说明。新单测 E.starsFor(base 10/2) default2，加字筮阈值→3；size5–9生成并3★重放。\n圜钱：handleMove progress 分支重构：isReplay跳过；正常关仍 recordWin；字筮 won且 starsEarned===3 → progress.coins=Math.min(99999,coins+1); saveProgress；不写 stars/bestScores/unlocked，不写resume（字筮临时局）。2星以下不给。openWinModal 把 progress.coins 传给 ziqianWinHtml(level,state,balance)：3★显示 result-coin「三星之赏 · 圜钱 +1 / 现有 N 枚」；否则提示3星可得。ziqianHtml底部 note / help-ziqian / ziqianResultHtml starline / ziqian rule / 文档改为「字筮不写王表星数、不写进度，但三星可获1枚圜钱」。\n验证：npm test 87/87（+ size test；模板 test改 size selector 和3★ coin block）；Edge browser-qa 207/207（+2: 票面7×7 hello2026 hash143fd537 二士3步余步≥10% & 三星获币；开局实际49格 star3Pct10/star2Pct5 150%；原 5×5 牧野晨光 3★ coins 2→3 其它 progress 不变）。validate OK。\n重建：debug 227,494 bytes SHA256 4bab392e049ad13d4d180015f145c75ee86147041e2107e04fa8a5d7fdbf2f88；Release 209,551 bytes SHA256 0adcf8cc6559be3fa45bd81a2029b13dcb79c152309290092bd873cb0769be39（原 release key 不变）；dist a1e70c4e02e57bc29a93e2e110d702703819c9588e3ddcf9d0eb0420a04db43e。docs/README updated. commit 105e1d1（上一2b82fc8）。截图 screenshots/〈主机名〉-7x7.png。\n注意：老 5×5 默认结果保持兼容；state新增star3Pct/star2Pct 缺省25/10，所以旧resume也按普通阈值；已记录成绩单里的levelDef含旧阈值/旧大小；新字筮可刷coins（每次3★+1）符合用户明确要求。\n\n（后续：步数预算上调到 max(10, 2×最短解)，验证过关；commit dae1b01，release SHA 61d27938…）",
+      "summary": "【2026-12-21 xizhou-match3：字筮自定义大小、放宽三星线、字筮三星得圜钱】用户：「自定义关卡应该会有自定义的大小，且三星应该能拓展一些（否则太难了），最后就是自定义关卡也可以获得圜钱」。…",
+      "tags": [
+        "apk",
+        "三星",
+        "圜钱",
+        "字筮",
+        "更新",
+        "测试",
+        "消消乐",
+        "游戏",
+        "自定义大小",
+        "难度"
+      ]
+    },
+    {
+      "id": "20261221-014",
+      "title": "十二王纪：字筮步数预算上调到200%且保底10步",
+      "project": "十二王纪（xizhou-match3）",
+      "section": "SEC:02",
+      "body": "【2026-12-21 xizhou-match3：字筮步数预算上调】用户：「步数预算不能过低，」。把字筮预算从 ceil(shortest*1.5) 提高到 max(10, Math.ceil(shortest*2))：最短解2的牧野晨光变10步、6士的emoji变12步、7×7 hello2026 2士仍10步。rule/票面 help 改为「字筮预算：max(10, 最短解 S × 200% 向上取整) = M 步」，删掉所有150%描述。全局level-validator 的min预算门槛也从1.5×difficultyShi 提升到2×difficultyShi（12关全部通过，you trust9≥2×3）。字筮星线仍10%/5%（不改）。预算由每局生成时算，不动data/levels.json（现有12关不用改）。\n验证：tests/ziqian.test 改 expected max(10,2S)、≥200%&≥10，validator拒绝2*difficultyShi−1并包含200%报错；templates test moves10 ratio5 rule文本；QA section11全改10步/200%等，207全过；npm test 87/87，validate-levels OK，docs全部更新。\n重建：debug 227,590字节 SHA256 39e84f1bc0606db34aacfa4643d035e963e6309d51c6eb267711d50be80240b2；release 209,647字节 SHA256 61d27938966c73666f2357b6ae9e455b3420ecb6efa101831b3dd8c2b2e04400；dist edc1d12c219e5b74a8f9a97023833e4458a0a099e78087f4a64c258bff5762f8。commit dae1b01，工作树干净。\n教训：之前两次 APK重打 timeout 是没重新申请pwsh自动授权导致等待；重新 get_access_token 后构建正常成功。另外qa一次性大调用必须给run_code外层timeoutMs（不是只给tools.pwsh）。",
+      "summary": "【2026-12-21 xizhou-match3：字筮步数预算上调】用户：「步数预算不能过低，」。…",
+      "tags": []
+    }
+  ]
+}

@@ -1,0 +1,104 @@
+{
+  "schemaVersion": 1,
+  "generator": "build_log.mjs 1.0.0",
+  "date": "2026-12-18",
+  "weekday": "周四",
+  "entries": [
+    {
+      "id": "20261218-001",
+      "title": "NOCTIS 0.1.0：JavaScript 原生操作系统原型（进程/线程/协程+网络）",
+      "project": "NOCTIS / 夜序（JS 原生 OS）",
+      "section": "SEC:02",
+      "body": "2026-12-18 凌晨（约 04:14–04:50 Asia/Shanghai），用户提出一晚从零制作一个操作系统、以 JS 作为原生开发语言。随后补充硬要求：必须同时有进程、线程、协程；GUI 可以不做，但必须能连接网络；JS 运行时可以调用系统 API；允许用子代理；截止明天上午 9:00 前交付。\n\n交付物：NOCTIS / 夜序 0.1.0，目录 〈工作区〉/noctis（独立 git 仓库，main 两个提交 8c37e13 → 7f1b209，tag v0.1.0；已创建公开 GitHub 仓库 https://github.com/qeggs-dev/noctis-os 并推送 main 与 tag）。\n\n形态：Node.js 22+ 只作固件/系统 API 层，其余内核、VFS、调度、Shell、网络策略均为仓库内 JS（ESM，零运行时第三方依赖）。进程 = 独立 node:vm 上下文；线程 = 共享进程 Realm 的 async 流 + AsyncLocalStorage 追踪；协程 = generator + 自行实现的 setImmediate 轮转调度器（普通 yield 轮转、yield thenable 时 waiting）。进程主线程完成后若还有线程在跑则进入 exiting，全部结束才 exited；kill 是协作式 SIGTERM（137），不能打断同步死循环。\n\n子系统：VFS（同步内存树、路径规范化）+ NOXFS/1（JSON + stableStringify 后 SHA-256、createImage/verifyImage/imageToVfs、FileStorage 原子写）+ boot 链（种子/持久盘，损坏必须显式 --fresh）；nsh（引号/转义、| && || ;、重定向、$ 变量展开、run/spawn/wait/kill/js、文件/进程/网络内建命令，约 40 个）；NetworkSubsystem（DNS、HTTP(S) 客户端：重定向/gzip/br/chunked/超时/maxBytes/AbortSignal；HTTP 服务端、TCP 监听/tcpExchange、请求记录与统计；基于 Node dns/net/http/https，不自己实现 TCP/TLS）；可选控制台 ui/（夜间天文台，2s 轮询 /api/state，/api/exec 调 ShellSession，390×844 可用）。\n\n验收：node --test --test-isolation=none → 140 tests / 140 pass；node tools/verify.mjs → 7 项 PASS（种子 sha256 可复现、测试 140、CLI 持久化重启、并发 demo、https://example.com HTTP 200 真实外网、公开脱敏扫描 63 文件 0 命中、真实 Edge CDP 的 8 项 UI 验收且 0 console error；截图 docs/screenshots/control-room{,-full,-mobile}.png）。演示：concurrency.js 证明协程轮转 A1→B1→C1…、4 线程共享计数=4、子进程 alpha/beta code 0。\n\n文档：README 仅入口，细节在 docs/{architecture,concurrency,network,shell,api,boundaries,design,verification}.md。边界：非裸机/非 Linux 替代，node:vm 不是安全边界，无 CPU 并行/抢占，无 UDP/WebSocket，控制台无鉴权仅默认回环；进程/线程/协程历史只在内存且重启清零，只有 VFS 落盘。",
+      "summary": "凌晨（约 04:14–04:50 Asia/Shanghai），用户提出一晚从零制作一个操作系统、以 JS 作为原生开发语言。…",
+      "tags": [
+        "javascript",
+        "noctis",
+        "内核",
+        "协程",
+        "操作系统",
+        "线程",
+        "网络",
+        "进程"
+      ]
+    },
+    {
+      "id": "20261218-002",
+      "title": "NOCTIS Baremetal 0.1.0：真 BIOS 引导的 JS 子集内核（修正）",
+      "project": "NOCTIS / 夜序（JS 原生 OS）",
+      "section": "SEC:02",
+      "body": "2026-12-18 08:10 用户纠正：他昨晚要的是能在裸机上运行的操作系统，不是用 JS 模拟系统。前一条 20261218-001 的 Node 宿主版 NOCTIS（noctis-os）因此不合要求；08:10 起在 09:00 前做了修正版 NOCTIS Baremetal 0.1.0，目录 〈工作区〉/noctis-metal，独立 git 仓库：初始提交 4e28716，tag v0.1.0，公开仓库 https://github.com/qeggs-dev/noctis-metal。旧仓库 README 已加更正并推送（fb0a223）。\n\n已做成：512 字节 BIOS 引导扇区（NASM，基于工作区早先 os/boot 脚手架改写：128 扇区/64KiB 加载到 0x10000，A20+平坦GDT+32位保护模式）；freestanding C 内核（gcc -m32 -nostdlib，无 libc）→ VGA 80×25 + COM1 串口 + QEMU debugcon + isa-debug-exit；从零写的 JS 子集运行时（词法/递归下降 AST/求值器）：32位整数、字符串、布尔/null、let/const/var、if/else、while、function/return(递归 fib)、print、跨行持久 REPL njs>、help/demo/quit；build.mjs → dist/noctis-metal.img 1,474,560B（kernel.bin 14,272B，sha256 913a14f5…）。\n\n验证：node tools/verify.mjs 5/5 PASS：宿主 JS 单测、构建、镜像 0xAA55/大小、真实 QEMU（-machine pc -m32 -drive if=floppy -serial stdio -device isa-debug-exit）引导；QEMU 串口实测：sum(1..10)=55、fib(10)=55、输入 print(6*7) → REPL> 42、x=6、sq(9)=81、quit → QEMU 退出码 33；修了串口 16B FIFO 必须先读完整行再回显/逐行等提示符发送的坑。VGA 真实 screendump 见 docs/screenshots/boot.png，串口日志 dist/qemu-serial.log。\n\n诚实边界：这只修复了「真正裸机引导 + 原生 JS 运行时」这一步，原任务里的进程、线程、协程、VFS、网络全尚未在裸机形态实现；内核为单地址空间 ring0、无中断/无分页/无调度/无驱动（仅串口输入，无键盘），BIOS only，只在 QEMU 验证未上物理机；JS 是子集（32位整数、无浮点/数组/对象/闭包/异常/for/console.log）。详见 noctis-metal/docs/boundaries.md。",
+      "summary": "08:10 用户纠正：他昨晚要的是能在裸机上运行的操作系统，不是用 JS 模拟系统。…",
+      "tags": [
+        "bootloader",
+        "javascript",
+        "noctis-metal",
+        "qemu",
+        "x86",
+        "操作系统",
+        "裸机"
+      ]
+    },
+    {
+      "id": "20261218-003",
+      "title": "NOCTIS 0.2.0：ring3 用户态与 os.spawn 进程 API",
+      "project": "NOCTIS / 夜序（JS 原生 OS）",
+      "section": "SEC:02",
+      "body": "2026-12-18 08:54 用户追加要求：下一步实现用户态，内核拉起根 JS 程序，并用类 Linux 进程 API 向下派生子进程。已实现并推送到 https://github.com/qeggs-dev/noctis-metal 提交 5bc0c29，tag v0.2.0（前版本 tag v0.1.0/提交 4e28716）。\n\n实现：GDT 用户 code 0x1B/data 0x23、TSS、IDT DPL3 int80、NASM isr80 桩与 TrapFrame 返回路径；4MiB PSE 分页，内核 0..64MiB 恒等 supervisor-only，每进程独立 4MiB 用户大页 @0x40000000→物理 4MiB+slot*4MiB；MAX_PROCS=8，每进程 4KiB 内核栈、独立 PCB/PD/JS State；协作轮转调度。根程序 programs/init.js 由内核作为 ring3 PID1 启动；os.getpid/getppid/spawn(args)/wait(pid)/yield/exit/args；user/js.c 从 kernel/js.c git mv，用户态 js_write 走 sys_write；新增 os.peek(addr) 在用户态直接解引用做页保护负测。\n\nQEMU 实测输出（node tools/verify.mjs 5/5 PASS，QEMU exit33）：首 trap 来自 ring3 CS=0x1b；root(1) spawn alpha(2)/beta(3)/bad(4)；alpha sum=15 exit11；beta yield 后恢复 exit22；bad 执行 os.peek(65536) → CPU #PF，[kernel] user fault killed pid 4 at eip=0x400000cc cr2=0x00010000 (exit139)，root 收到 wait=139 并继续；root exit7；kernel_finish 打印 last exit code7+drain 后 isa-debug-exit。宿主 JS 单测含 os.* 桩也过。真实 VGA screendump 已更新 docs/screenshots/boot.png。\n\n边界：仍无抢占（EFLAGS.IF=0，无定时器/时间片；只在 yield/wait/exit/页错误切换）、无线程、无协程对象、无 VFS/网络、无 ELF/execve；spawn 像 posix_spawn 不复制父调用栈/JS 状态，子进程从头跑同一 init.js 靠 os.args() 分辨；只有 8 槽，4MiB 大页 RWX 无 guard/COW；需 QEMU -m64 和 PSE；只在 QEMU 测过。0.2.0 取消 0.1.0 的内核 JS REPL。详见仓库 docs/architecture.md、docs/js-subset.md、docs/verification.md、docs/boundaries.md。",
+      "summary": "08:54 用户追加要求：下一步实现用户态，内核拉起根 JS 程序，并用类 Linux 进程 API 向下派生子进程。…",
+      "tags": [
+        "noctis-metal",
+        "qemu",
+        "x86",
+        "操作系统",
+        "用户态",
+        "裸机",
+        "进程"
+      ]
+    },
+    {
+      "id": "20261218-005",
+      "title": "仿 run_code 的 ToolView 写法（dsh-pptc）",
+      "project": "DSH 插件开发：仿 run_code 的 ToolView",
+      "section": "SEC:02",
+      "body": "2026-12-18：用户要求把「类似 run_code ToolView 的写法」写入记忆。完整可复用配方见附件 code/dsh-run-code-like-toolview.md（dsh-pptc 0.2.0，DSH 0.3.0-rc.4 实测）。\n\n要点：客户端用 window.__ModuleLoader__.load 的 CJS factory 提供 ./client，package 的 dsh.client 声明 platform/immediately/inject；在 ctx.slots.inject('tool.call.toolview') 里按 toolName 调 ctx.slots.register({name:'tool.call.toolview',key,locale}, View)（新 key 直接注册；shadow 内置 key 需更低 priority）。View 用 props.useDisclosure() 控制展开；block.kind==='tool-result' 才是结果（无 phase），结果参数在 block.call.argsRaw、started 在 block.argsRaw，文本在 block.content，presentationMeta 在 block.meta，子调用在 block.subCalls。折叠态用 :has(.pptc-tv[data-pptc-open='false']) 的 CSS 隐藏同级 [data-subcalls] wrapper，展开自动恢复；子调用标题沿用官方 TOOL_ACTIVITIES 活动名，多子调用才 ×N。自写 tokenizeCode，.pptc-tok-* 用宿主 --shiki-token-* 变量。轨迹页的 run_code 同款 Inspector 是 @deepseek-ai/dsh-client-ui-trajectory 的另一套硬编码，需内存补丁 isProgramTool/codeProgram（字符串不匹配就 console.warn 跳过）。完整骨架、选择器、单测和踩坑见附件。相关条目：20261217-005、20261217-004。",
+      "summary": "：用户要求把「类似 run_code ToolView 的写法」写入记忆。…",
+      "tags": [
+        "dsh-plugin",
+        "dsh-pptc",
+        "run_code",
+        "slot",
+        "syntax-highlight",
+        "toolview",
+        "trajectory",
+        "ui"
+      ]
+    },
+    {
+      "id": "20261218-006",
+      "title": "DSH UI 事件循环监控插件（dsh-ui-loop-monitor）",
+      "project": "DSH 插件：UI 事件循环监控",
+      "section": "SEC:02",
+      "body": "新增 DSH 插件 @local/dsh-ui-loop-monitor（0.1.0，目录 dsh_plugins/dsh-ui-loop-monitor，独立 git，提交 dde3c63 + 2fe738f；install_bundle 到 desktop profile，entryId include:ui-loop-monitor，fiberPhase active）。\nClient（client.js）：MutationObserver 一个 mutation batch = 一次 UI commit；连续采 rAF 帧间隔/fps、250ms setTimeout 漂移事件循环 lag、PerformanceObserver('long-animation-frame' + 'longtask')、DOM 节点/动画数、performance.memory。默认每 2000ms 检查：有 commit 发 POST /ui-loop-monitor/report（trigger:commit）；无 commit 到 ≥15000ms 的下一次检查发 heartbeat（约16s）；window.__DSH_UI_LOOP_MONITOR__.flushNow() 发 manual。\nHost（index.js + lib/report-store.js + lib/summarize.js + lib/normalize-report.js）：normalizeReport 校验并归一化完整 v1 结构（截字符串/数组、数值区间），追加 $DSH_HOME/plugin-data/dsh-ui-loop-monitor/reports.jsonl（默认8MiB 轮转1份），同时注册全局工具 ui_loop_report（description 必填，limit 默认8/最多50，sinceMinutes 默认30）和 GET /ui-loop-monitor/state。ui_loop_report 返回汇总+最近原始报告，可直接 read 原始 JSONL；字段见 docs/report-schema.md。\n投递失败最多重试2次（队列4），下一次报告 transport 字段及 inspect() 暴露 sendFailures/droppedReports/queued；visibilitychange 回可见时重置帧与 lag 基线。13/13 单元测试通过（客户端 VM 生命周期/失败重试、normalize、store 轮转、汇总、host 路由+工具）。实机：__DSH_UI_LOOP_MONITOR__ 存在、报告自动写入、ui_loop_report 正常；修改代码后 remove_bundle+install_bundle 可换 Host 新代码（单用 set_plugin 未换 Host 代码）。",
+      "summary": "新增 DSH 插件 @local/dsh-ui-loop-monitor（0.1.0，目录 dsh_plugins/dsh-ui-loop-monitor，独立 git，提交 dde3c63 + 2fe738f…",
+      "tags": []
+    },
+    {
+      "id": "20261218-007",
+      "title": "GORO 0.1.0：Go 式并发的 JS 引擎（VM+Wasm JIT）",
+      "project": "GORO（Go 式并发的 JS 引擎）",
+      "section": "SEC:02",
+      "body": "2026-12-18 15:21 用户提出「能不能制作一个 JS 引擎，参考 Go 的方式设计并发」，并追加「先回答能不能，再开始干」；随后允许依赖开源 JS 语法解析器，还要求加 JIT：参考实现只让子代理读、主代理不碰参考代码，但 JIT 必须自己实现。\n\n交付物：GORO 0.1.0，目录 〈工作区〉/goro，独立 git 仓库，提交 ecfffe7 → bee6d29 → 5bc3ae2，tag v0.1.0，公开仓库 https://github.com/qeggs-dev/goro（main 与 tag 已推送）。\n\n形态：Node.js 22+ ESM，唯一运行时依赖 acorn 8.19.2（只负责语法解析，MIT）。自研 ESTree→栈式字节码编译器、显式帧栈 VM、值模型与环境/闭包/异常展开。支持 let/const（var 仅块级、无提升）、函数/箭头函数、默认/剩余参数、解构、模板字符串、switch、for-of、try/catch、原型基础与常用内建。\n并发（参考 Go，无自定义语法）：go(fn,...args) 创建 goroutine；Channel(cap) 的 send/recv 可挂起当前 goroutine 的显式帧栈、trySend/tryRecv 非阻塞、close；select([{recv},{send,value},{default}]) 返回 {index,kind,value,ok}；sleep 用调度器虚拟时间；yieldNow。单 OS 线程、ready 队列 FIFO、256 条字节码量子轮转，故 CPU 循环不饿死其它 goroutine；deadlock 检测、未捕获异常带 goroutine id 终止；main 返回即结束（Go 语义，要 done channel 等待）。\n\nJIT：自研数值 Wasm 后端（src/wasm-jit.js 手写 wasm 二进制，不搬参考代码）。热函数默认 32 次入口后触发，静态数值子集 = 数字参数/局部变量、+ - * /、比较、if/else、三元、赋值/自增、直接自递归、所有路径返回数字；入口守卫只准 number，否则回退解释器；const 赋值等不能证明同等语义的函数拒绝编译；trap 后禁用该函数 JIT 并回退解释器；不做 OSR，故意不编循环以免 wasm 逃过量子调度/maxSteps。jit:false 或 CLI --no-jit 可关。wasm global calls 计入内部递归。子代理 jit-scout 只读公开设计资料（V8 Sparkplug/Maglev、CPython 3.13 JIT、LuaJIT），笔记见 docs/references.md。\n\n验收：node --test --test-isolation=none → 40 tests / 40 pass；node tools/verify.mjs → ALL PASS 8/8；fib(20) 解释器 350263 VM 步 vs JIT 198 步（输出均 6765；threshold=8 时 executions=9、wasmEntries=21883）；7 个示例中 6 个成功，deadlock.js 按文档退出 1 报死锁；公开脱敏扫描 36 文件通过。README 只做入口，细节在 docs/{language,concurrency,architecture,jit,references,boundaries,verification}.md。\n\n边界：JS 子集而非完整 ECMAScript（无模块/class/async/Promise/生成器/try-finally/标签/for-in/展开/可选链/逻辑赋值/高阶数组回调等）；单线程不并行、无真实 I/O（sleep 虚拟时间）；无 GC；JIT 只数值子集且无循环/OSR；没有安全沙箱。完整边界见 docs/boundaries.md。\n\n2026-12-18 晚补充：用户要求项目明确说明「只是可行性验证」——不是生产级/完整 JS 引擎。README 首屏已加定位块；package.json description 标为 feasibility proof of concept / not production-ready；GitHub About 同步并加 proof-of-concept、feasibility topics；docs/boundaries.md 与 docs/verification.md 已同步，verify 增加断言，commit 3cd24f1 已推送。",
+      "summary": "15:21 用户提出「能不能制作一个 JS 引擎，参考 Go 的方式设计并发」，并追加「先回答能不能，再开始干」；随后允许依赖开源 JS 语法解析器，还要求加 JIT：参考实现只让子代理读、主代理不碰参考代码…",
+      "tags": [
+        "acorn",
+        "channel",
+        "goro",
+        "goroutine",
+        "javascript",
+        "jit",
+        "wasm"
+      ]
+    }
+  ]
+}

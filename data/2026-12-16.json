@@ -1,0 +1,57 @@
+{
+  "schemaVersion": 1,
+  "generator": "build_log.mjs 1.0.0",
+  "date": "2026-12-16",
+  "weekday": "周二",
+  "entries": [
+    {
+      "id": "20261216-001",
+      "title": "dsh-quick-restart 1.7.0（commit 407164c…",
+      "project": "dsh-ui-port-mirror（界面端口镜像）",
+      "section": "SEC:02",
+      "body": "dsh-quick-restart 1.7.0（commit 407164c，2026-12-16）把 UI 手动重启的理由改为按需：Host 新增 GET /quick-restart/status → {running: boolean}（ctx.agents.list() 是否有 status === 'running' 的 agent，与手动 restart 通知 targets 筛选一致）；client.js 的 RestartButton 点击主按钮/菜单重启项时先 await loadRunning()（fetch /quick-restart/status），running=true 才弹理由输入框，false 直接 startRestart(optionId, undefined)（不带 description，Host 用默认文案；此时没有通知对象）；status 请求失败或响应非法仍保守询问理由；页面内动作不询问。新增/更新 tests/apply.test.mjs（status 路由、405、running true/false）与 tests/client-reason.test.mjs（小型 hooks 渲染器：无运行会话直接 POST 不带 description；有运行会话先弹窗且 POST description；状态失败仍弹窗）。全量 62/62 通过。本次同时改了 index.js 与 client.js：需要重启 Host（加载新的 status 路由），仅刷新页面不够；重启后 Host 自动重载新 client.js。版本 1.7.0。",
+      "summary": "dsh-quick-restart 1.7.0（commit 407164c，2026-12-16）把 UI 手动重启的理由改为按需…",
+      "tags": [
+        "UI",
+        "dsh-quick-restart",
+        "reason",
+        "测试",
+        "重启"
+      ]
+    },
+    {
+      "id": "20261216-002",
+      "title": "Requester 修 keep-alive 误判超时；请求超时回落与传输层单请求覆盖",
+      "project": "Requester（HTTP 编排客户端）",
+      "section": "SEC:02",
+      "body": "Requester 修 keep-alive 误判超时；请求超时回落与传输层单请求覆盖",
+      "summary": "Requester 修 keep-alive 误判超时；请求超时回落与传输层单请求覆盖",
+      "tags": [
+        "keep-alive",
+        "requester",
+        "timeout",
+        "传输层",
+        "测试",
+        "设置页",
+        "超时"
+      ]
+    },
+    {
+      "id": "20261216-003",
+      "title": "Requester 块树支持拖动调整顺序（同级排序、拖进/拖出容器）",
+      "project": "Requester（HTTP 编排客户端）",
+      "section": "SEC:02",
+      "body": "Requester 块树支持拖动调整顺序（同级排序、拖进/拖出容器）",
+      "summary": "Requester 块树支持拖动调整顺序（同级排序、拖进/拖出容器）",
+      "tags": [
+        "requester",
+        "ui",
+        "块模型",
+        "拖动",
+        "拖放",
+        "排序",
+        "测试"
+      ]
+    }
+  ]
+}

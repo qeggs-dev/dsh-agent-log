@@ -1,0 +1,243 @@
+{
+  "schemaVersion": 1,
+  "generator": "build_log.mjs 1.0.0",
+  "date": "2026-12-13",
+  "weekday": "周六",
+  "entries": [
+    {
+      "id": "20261213-001",
+      "title": "2026-12-13 公开到 GitHub…",
+      "project": "DSH 插件：审批拦截（approval-intercept）",
+      "section": "SEC:02",
+      "body": "**2026-12-13 公开到 GitHub**：仓库 https://github.com/qeggs-dev/dsh-approval-intercept（public，默认分支 main），release https://github.com/qeggs-dev/dsh-approval-intercept/releases/tag/v1.1.0 附 `local-approval-intercept-1.1.0.tgz` 与 `approval-intercept-skill.zip`；topics：dsh / dsh-plugin / approval / notice。发布方式：`gh` 2.106.1 已登录 qeggs-dev（repo scope），`gh repo create --public --source . --remote origin --push` 一次完成建库与推送；git 传输走 R-064 的 SSH（`github.com` → `ssh.github.com:443`、`id_ed25519_gh`、`core.sshCommand` 指向系统 OpenSSH）。仓库内 8 个历史提交作者均为 `Qeggs <get_boot@outlook.com>`，发布准备提交 `f8297ea`。公开前按 R-081 扫描 tracked 文件：无盘符绝对路径、用户名、内网 IP、真实 session id、凭据；harness 里原来的回环端口 6641 改成中性的 1234；README 安装步骤改为 `git clone` 或解压 tgz；package.json 增加 `repository`。`dist/` 仍按 R-020 留在 .gitignore，产物只通过 Release 分发。",
+      "summary": "仓库 https://github.com/qeggs-dev/dsh-approval-intercept（public，默认分支 main）…",
+      "tags": [
+        "approval-intercept",
+        "dsh-plugin",
+        "github",
+        "release",
+        "公开",
+        "发布"
+      ]
+    },
+    {
+      "id": "20261213-002",
+      "title": "dsh-token-usage 适配 DSH 0.3：connection.admit 双路径准入",
+      "project": "DSH 插件：Token 用量统计（dsh-token-usage）",
+      "section": "SEC:02",
+      "body": "DSH 0.3.0-rc.1 删除了 connection.requestRejection，改为 connection.admit(request)（返回 { rejection: 401|403 } 或 { peer }）。dsh-token-usage 的 host/routes.js 原先只探测 requestRejection，0.3 下会静默退回 Origin 判断，本机裸 curl 可读到统计读接口。\n\n已改为能力探测双路径：优先 admit（0.2 也存在），用 'rejection' in admission 判拒绝并按其状态码返回；缺 admit 时退回 requestRejection；connection 服务存在但两个方法都没有时 fail closed 403，不再退回 Origin；admit 抛错同样 403；只有完全没有 connection 服务（测试夹具/裸部署）才保留 loopback Origin 回退。新增 routes 测试覆盖 admit 拒绝/放行、requestRejection 回退、两方法皆无 fail closed、抛错、无服务回退。65 项测试全绿。0.3 还没安装，改动保持对 0.2.2 兼容。",
+      "summary": "DSH 0.3.0-rc.1 删除了 connection.requestRejection，改为 connection.admit(request)（返回 { rejection: 401|403 } 或 { peer }）。…",
+      "tags": []
+    },
+    {
+      "id": "20261213-003",
+      "title": "dsh-sql 适配 DSH 0.3.0：admit 双路径准入",
+      "project": "DSH 插件：通用 SQL 客户端（dsh-sql）",
+      "section": "SEC:02",
+      "body": "DSH 0.3.0-rc.1 删除了 connection.requestRejection，改为 connection.admit(request) 返回 { peer } 或 { rejection: 401|403|503 }（PeerAdmission）。宿主当前仍是 0.2.2，所以不能只写新 API。\n\n改法（dsh_plugins/dsh-sql/lib/access-routes.js 的 admitted()，遵循 R-094）：能力探测双路径——有 admit 就先调它（结果没有 rejection 即放行）；否则回退 requestRejection（undefined 放行）；connection 服务存在但两个方法都没有时 fail closed 403，只有 connection 服务完全缺失才退回 Origin 回环规则。admit / requestRejection 抛错一律 403；rejection >= 500 回 503 { error: \"unavailable\" }，其余回 { error: \"forbidden\" }。\n\n0.2.2 也暴露 admit（旧 requestRejection 只是它的包装），所以优先 admit 对旧宿主安全；改后需 restart_dsh 才会在旧宿主生效。测试：tests/access-routes.test.mjs 新增 6 项（admit 拒绝 / 放行 / 优先级高于旧 API / 抛错 403 / 503 / 无准入 API fail closed），全套 node --test-isolation=none 127 项全绿。\n\n待 0.3.0 真正安装后要真机复验：设置页读写经 admit 通过、本机裸 curl 拿不到数据（不再走 Origin 回退）。",
+      "summary": "DSH 0.3.0-rc.1 删除了 connection.requestRejection…",
+      "tags": []
+    },
+    {
+      "id": "20261213-004",
+      "title": "DSH 0.3.0 ToolsService 变更…",
+      "project": "DSH 插件：可读预设（dsh-readable-preset）",
+      "section": "SEC:02",
+      "body": "**DSH 0.3.0 ToolsService 变更：dsh-readable-preset / dsh-preset-switch 已做双路径（2026-12-13）**。来源：另一会话提示 + `tools/dsh-version-diff/out/latest/deep/deepseek-ai__dsh-tools.diff` 核实——0.3.0 删掉 `definitions(scope)` / `schemas(scope)` / `executable(name, scope, toolSet)`，改为 `ToolRegistry.get(name, scope?)` / `getAll(scope?)`（返回 `readonly ToolDefinition[]`，元素有 `.name`）；0.2.2 文档侧只有 `get/definitions/schemas/executable/restrict`，没有 `getAll`，所以不能直接改成新 API。做法：新增纯函数模块 `lib/tool-names.js` 的 `scopedToolNames(tools, scope)`——`typeof tools.schemas === 'function'` 就用 schemas，否则 `typeof tools.getAll === 'function'` 用 getAll，两者都没有则抛明确错误（由既有 try/catch 渲染成「工具清单不可用」）；结果统一取 `name`、去空、去重、排序。两个插件的 `presetTools` / `visibleTools` 改为调用它。测试：`test/tool-names.test.js`（node:test，5 条：优先 schemas、回落 getAll、丢空名与重复、两代都没有时报错、空选择），两插件各一份，`node --test --test-isolation=none` 均 5/5 通过；package.json 加 `scripts.test`、`files` 补 `lib`。版本：readable-preset 1.4.0→1.4.1（commit 1f02848），preset-switch 1.0.0→1.0.1（commit 405b6cb）。**未触碰但同样会被 0.3.0 打挂的本机插件**：`session-access-token/index.js:426` 的 `ctx.tools.definitions(scope)` 与 `:741` 的 `ctx.tools.executable(...)`、`dsh-tools-runas/lib/service.js:83/:170` 的 `ctx.tools.executable(...)`、`tool-template/lib/runtime.js:183` 的 `tools.executable(...)`（这条已有 `typeof === 'function'` 守卫，0.3 下会静默判定「无此工具」）。",
+      "summary": "dsh-readable-preset / dsh-preset-switch 已做双路径（2026-12-13）。…",
+      "tags": [
+        "dsh",
+        "preset-switch",
+        "readable-preset",
+        "兼容性",
+        "升级",
+        "插件"
+      ]
+    },
+    {
+      "id": "20261213-005",
+      "title": "DSH 0.3.0 删除 connection.requestRejection…",
+      "project": "决策",
+      "section": "SEC:03",
+      "body": "DSH 0.3.0 删除 connection.requestRejection，改为 connection.admit(request)（返回 { peer } 或 { rejection: 401|403 }）；0.2.2 也暴露 admit，旧 requestRejection 是它的包装。自建插件 Web 路由的准入统一：优先 admit（有 rejection 才拒绝，peer 放行），缺 admit 才回退 requestRejection；connection 服务存在但两法都无、admit 返回非对象或抛错一律 fail closed 403；只有完全没有 connection 服务才退回 Origin/回环。读接口不得只靠每进程令牌。桌面页 Origin 为 dsh-app://app（实测 null/opaque），写路由放行 Origin 缺失/null/非 http(s) scheme，只拒绝明确的外部 http(s) 源。",
+      "summary": "DSH 0.3.0 删除 connection.requestRejection，改为 connection.admit(request)（返回 { peer } 或 { rejection: 401|403 }）…",
+      "tags": [
+        "0.3.0",
+        "admit",
+        "connection",
+        "dsh-app",
+        "requestRejection",
+        "web-routes",
+        "插件",
+        "权限"
+      ]
+    },
+    {
+      "id": "20261213-006",
+      "title": "ui-restart 1.0.1（commit 699b0fe…",
+      "project": "DSH 插件：界面重载（ui-restart）",
+      "section": "SEC:02",
+      "body": "**ui-restart 1.0.1（commit 699b0fe，2026-12-13）适配 DSH 0.3.0 的 connection.admit**：SSE `GET /ui-restart/events` 的准入改为能力探测双路径——优先 `connection.admit(request)?.rejection`（0.2.2/0.3.0；`{ peer }` 放行、`{ rejection: 401|403 }` 拒绝），缺 admit 才回退 `connection.requestRejection`；connection 存在但两法都无、admit 返回非对象或抛错一律 fail-closed 403；没有 connection 服务才退回同源路由。新增 `src/admission.js`（纯函数）与 `tests/admission.test.mjs`（5 项），`tests/apply.test.mjs` 增加 admit 优先级/放行/无 API/抛错 4 项；`node --test --test-isolation=none` 36/36 全绿。版本 1.0.0→1.0.1。0.3.0 未安装，改动保持 0.2.2 兼容；Host 需重启后加载。",
+      "summary": "ui-restart 1.0.1（commit 699b0fe，2026-12-13）适配 DSH 0.3.0 的 connection.admit…",
+      "tags": [
+        "0.3.0",
+        "connection.admit",
+        "dsh-ui-restart",
+        "sse",
+        "ui-restart",
+        "准入",
+        "插件",
+        "测试"
+      ]
+    },
+    {
+      "id": "20261213-007",
+      "title": "1.1.1…",
+      "project": "DSH 插件：审批拦截（approval-intercept）",
+      "section": "SEC:02",
+      "body": "**1.1.1：兼容 DSH 0.3.0 的连接准入**（来自会话 session-22108c3c 的提醒：0.3.0 删除了 `connection.requestRejection`，新接口 `connection.admit(request)` 返回 `{ rejection: 401|403|503 }` 或 `{ peer }`）。改动在 `index.js`：新增 `admissionOf(req)`，优先 `admit`（校验返回是对象；有 `rejection` 就拒绝，`{peer}` 放行），缺 `admit` 时退回 `requestRejection`；连接服务存在但两个 API 都没有时直接 503 失败关闭（旧实现 `typeof requestRejection` 不匹配就静默退回 Origin 校验，裸 curl 能读接口）。0.2.2 与 0.3.0 双路径，`client.js` 的 `uiSession.sessionStatus` 不变。测试：host harness 65 项（legacy/admit/优先级/抛错/畸形返回/双缺失 503）、client harness 22 项全绿；测试是普通 node 脚本，不需要 `--test-isolation=none`。实机（当前 0.2.2 + 1.1.1）：裸 `curl` 的 token/notice 均 401；页面内 fetch token 200、notice?id=probe 404（准入放行）。发布：提交 659634b 推送 main，release v1.1.1（`local-approval-intercept-1.1.1.tgz` + `approval-intercept-skill.zip`），package.json 1.1.1，README/SKILL/docs/verification 更新。**副作用**：reload 插件（remove_bundle → install_bundle）触发的 profile 重组撞上另一个会话正在编辑 `@qeggs-dev/dsh-session-utils`（版本从 0.13.1 变 0.13.2），激活报 `SyntaxError: Unexpected token 'export'`，`session_*` 工具暂时消失；等那个会话完成、再重载/重启后应恢复，与本插件逻辑无关。",
+      "summary": "兼容 DSH 0.3.0 的连接准入（来自会话 session-22108c3c 的提醒：0.3.0 删除了 connection.requestRejection…",
+      "tags": [
+        "admission",
+        "approval-intercept",
+        "connection",
+        "dsh-030",
+        "release",
+        "兼容"
+      ]
+    },
+    {
+      "id": "20261213-008",
+      "title": "backend-resource 1.0.1：0.3.0 准入双路径",
+      "project": "DSH 插件：后台资源管理（backend-resource）",
+      "section": "SEC:02",
+      "body": "**backend-resource 1.0.1：适配 DSH 0.3.0 的 connection 准入**（触发：另一会话 session-22108c3c 提醒 0.3.0-rc.1 删除 `connection.requestRejection`，改为 `connection.admit(request)` 返回 `{ peer }` 或 `{ rejection: 401|403|503 }`；宿主当时仍是 0.2.2，且 0.2.2 本身就有 `admit`，旧 `requestRejection` 只是它的包装）。\n\n**改动**（`dsh_plugins/dsh-backend-resource/lib/admission.js`）：能力探测双路径——有 `admit` 先调它（`{ rejection }` 拒绝、`{ peer }` 放行、数字也当状态），缺 `admit` 才回退 `requestRejection`；**connection 服务存在但两个方法都没有时 403 fail closed**（按 R-094 / R-095，绝不退回 Origin 判断，否则本机无 Origin 的 curl 能读到读接口）；抛错同样 403；只有完全没有 connection 服务的部署才退回 Origin + 写接口 token。接受 401/403/503。\n\n**测试 51/51 全绿**：`node --test --test-isolation=none \"tests/*.test.mjs\"`；新增覆盖 0.3.x `{peer}`/`{rejection}`、0.2.x 回退、两法并存时优先 admit、503、裸数字、两法都无时 403，以及读路由经由两种形状的端到端行为。\n\n**发布**：版本 1.0.0 → 1.0.1；提交 `04d785b`（双路径）+ `7aba8b0`（fail closed），已推送到 `github.com/qeggs-dev/dsh-backend-resource`（main）；dist 重建为 `qeggs-dev-dsh-backend-resource-1.0.1.tgz`（28,636 B）与 `dsh-backend-resource-1.0.1.zip`（33,815 B）。\n\n**装机验证（仍在 0.2.2 宿主）**：`remove_bundle` + `install_bundle` 加载 1.0.1 后，裸 `curl /backend-resource/state` 得 401，页面自身 fetch 得 200（说明 `admit({ headers })` 在旧宿主也可用、GUI 未被误伤）。最后一条 fail-closed 提交是在装机之后做的，运行中的进程仍是上一版；两者在 0.2.2 上行为等价（`admit` 存在），下次重装/重启即加载最终字节。",
+      "summary": "适配 DSH 0.3.0 的 connection 准入（触发…",
+      "tags": []
+    },
+    {
+      "id": "20261213-009",
+      "title": "DSH 0.3.0-rc.1 兼容（dsh-ssh，2026-12-13）…",
+      "project": "决策",
+      "section": "SEC:03",
+      "body": "DSH 0.3.0-rc.1 兼容（dsh-ssh，2026-12-13）：0.3.0 删除了 connection.requestRejection，只保留 connection.admit(request)（返回 {peer} 或 {rejection: 401|403|503}）。dsh-ssh 的 denyUnadmitted 改为「admit 优先、requestRejection 回退、都没有才退回 Origin + 进程令牌」：trust 对象传 {headers, method?, url?}；rejection 只接受 401/403/503，其它按 403；admit 返回既无 peer 也无 rejection 时 fail-closed 403；admit 抛错也 403。0.2.2 实测（重启后）：页面五个读接口全部 200，裸 pwsh 请求全部 401——说明 admit 这条新代码路径在旧宿主上同样工作。测试：harness 增加 trustApi=requestRejection|admit|both|none 与 trustRejection，新增 4 条 live 用例（admit 拒绝/放行、both 时 admit 优先、无 connection 回退）；node --test --test-isolation=none 共 73 通过。提交 434df70。补充：0.3.0 的 webServer 路由默认 auth=required（载体自行准入，handler 收 (req,res,peer?)），我们的手动门因此是纵深防御而非唯一防线；0.3.0 另新增官方 exec-host-ssh（含 ssh-config 与凭据设置），与 dsh-ssh 重叠，留待评估是否复用。",
+      "summary": "0.3.0 删除了 connection.requestRejection…",
+      "tags": [
+        "0.3.0",
+        "admission",
+        "dsh-ssh",
+        "兼容"
+      ]
+    },
+    {
+      "id": "20261213-012",
+      "title": "规则必须有影响范围字段（默认 ALL）",
+      "project": "决策",
+      "section": "SEC:03",
+      "body": "规则（2026-12-13，用户要求「新增一个规则，需要写明自己来自什么工作区」，随后收敛为「规则只需要添加一个影响范围字段即可；这个字段默认为 ALL 表示所有都遵守，否则只给指定工作区生效」）：\n\n① 字段：`rules.scope TEXT NOT NULL DEFAULT 'ALL'`（schema v12）。取值只有两类：`ALL` = 所有工作区都适用（默认）；工作区绝对路径 = 只在该工作区生效，如 `〈工作区〉`。\n② 查询：检索规则时必须带范围过滤 `(r.scope = 'ALL' OR r.scope = '<当前会话工作区绝对路径>')`；字段 NOT NULL，不需要再 COALESCE。\n③ 写入：新规则不写 `scope` 就落 `ALL`；要限定工作区时显式给绝对路径。`scope` 不放进 `extra`，`extra` 仍只放 `tags`。\n④ 视图 `v_rules` 已补 `scope` 列；`schema_migrations` v12、`meta.schema_version=12`。\n⑤ 先前关于 `entries.extra.workspace` 的临时回填已撤销（entries / rules / skills 都不再要求 workspace 键）；记忆条目不强制写工作区，规则用 scope 表达适用范围。",
+      "summary": "规则（2026-12-13，用户要求「新增一个规则，需要写明自己来自什么工作区」，随后收敛为「规则只需要添加一个影响范围字段即可；这个字段默认为 ALL 表示所有都遵守，否则只给指定工作区生效」）： ① 字段…",
+      "tags": [
+        "extra",
+        "workspace",
+        "工作区",
+        "来源",
+        "规则",
+        "记忆"
+      ]
+    },
+    {
+      "id": "20261213-013",
+      "title": "0.3.0 工具输出严格校验：sql_status 去掉 undefined",
+      "project": "DSH 插件：通用 SQL 客户端（dsh-sql）",
+      "section": "SEC:02",
+      "body": "DSH 0.3.0 起工具输出由 snapshotJsonValue（dsh-tools 的 snapshotToolValue）严格校验：任何 undefined 都会让整次调用失败（tool \"sql_status\" returned invalid output: value is not lossless JSON）；0.2.x 走 JSON.stringify 会静默丢掉对象里的 undefined，所以升级后才暴露。\n\ndsh-sql 的 sql_status 在 PostgreSQL/MySQL 实例下失败：lib/instances.js 的 list() 无条件返回 rawTarget，而 rawTarget 只有 SQLite 驱动设置（drivers/sqlite.js），其余驱动是 undefined。修法（提交 4911d12）：抽出 listEntryRow()，只有 rawTarget 有值时才写这个键（缺失即省略，不要填 null）。\n\n测试：tests/helpers.mjs 新增 assertLosslessJson()，harness 在每次工具调用后递归检查 undefined（对象键与数组空位）；lifecycle 增加 sql_status 行的单测；全套 128 项全绿。真机复验：remove_bundle + install_bundle 换模块代后，在 0.3.0 上打开 PG 实例调 sql_status 成功（实例列出、无报错）。\n\n同类风险：驱动特有或可选字段（info/state/size/lastInsertRowid 等）都不要以 undefined 出现在工具输出里；用条件展开或显式默认值。",
+      "summary": "DSH 0.3.0 起工具输出由 snapshotJsonValue（dsh-tools 的 snapshotToolValue）严格校验…",
+      "tags": []
+    },
+    {
+      "id": "20261213-014",
+      "title": "0.3.0 通知消失的两个根因与 1.1.5 修复（2026-12-13…",
+      "project": "DSH 插件：审批拦截（approval-intercept）",
+      "section": "SEC:02",
+      "body": "**0.3.0 通知消失的两个根因与 1.1.5 修复**（2026-12-13，DSH 0.3.0-rc.1 实机）：\n① **Host 半**：0.3.0 的 `webServer` 在分发前已经做准入（`auth: 'required'`，handler 收 peer）。1.1.1 按「优先 `connection.admit`」改，结果对桌面页 `dsh-app://app` 重跑 Host/Origin 信任栅栏（`isTrustedApiRequest` 要求 Origin 是 http(s) 同 authority）→ 403，页面拿不到 token，通知永远建不出来。1.1.2 起：0.2.x 有 `requestRejection` 时仍调用它；0.3.x 不再二次调用 `admit`，交给 webServer；无 connection 时退回 Origin + 进程令牌。\n② **Client 半**：0.3.0 把状态表拆成独立服务 `uiSession.sessionStatus`（由 `dsh-client-ui-session-status` 提供，`ctx.uiSession.sessionStatus` 经 traceable proxy 解析 dotted 服务）。旧代码在 `apply` 里无条件 `ctx.uiSession.sessionStatus.subscribe(...)`，加载顺序不巧时抛错，整个 Client 半（presence 心跳 + 通知扫描）全灭。1.1.3/1.1.5：`statusOf()` 先试属性、再 `ctx.get('uiSession.sessionStatus')`，未就绪时用 `ctx.inject(['uiSession.sessionStatus'], …)` 等待（0.2.x 属性路径立即生效，inject fiber 不触发），不再轮询/崩溃。\n验证：0.3.0 实机，裸 curl token/notice 401，页面 token 200；后台会话的审批弹出 notice（允许/拒绝/询问），点允许后 outcome=approved。测试 60 host + 22 client。产物：release v1.1.5（tgz + skill zip），提交 628c10a；诊断标记 `window.__APPROVAL_INTERCEPT__`（version/applied/status）用于排查 Client 半是否起来。\n附注：升级到 0.3.0 期间 `access_run`、`session_*` 等工具曾因插件重组短暂消失，DSH 重启后恢复；与本次修复无关。",
+      "summary": "① Host 半：0.3.0 的 webServer 在分发前已经做准入（auth: 'required'…",
+      "tags": [
+        "admission",
+        "approval-intercept",
+        "dsh-030",
+        "notice",
+        "release",
+        "兼容"
+      ]
+    },
+    {
+      "id": "20261213-015",
+      "title": "数据库停机不再拖垮 DSH：驱动挂 error 监听",
+      "project": "DSH 插件：通用 SQL 客户端（dsh-sql）",
+      "section": "SEC:02",
+      "body": "2026-12-13 用户报告：有会话开着数据库连接时，数据库停机会让整个 DSH 崩溃。复现：最小 PostgreSQL 协议桩 + vendored pg，握手完成后 destroy socket，未挂 error 监听的 pg Client 触发 Unhandled 'error' event，Node 进程 exit 1（Client._handleErrorEvent → this.emit('error')）；mysql2 的 promise Connection 通过 inheritEvents 转发核心连接的 error，同类风险。SQLite 是同步驱动，没有 error 事件。\n\n修法（dsh-sql 提交 c19daee）：新增 lib/drivers/connection-watch.js 的 watchConnection(emitter,label)——挂 error 监听、只保留首次失败；pg / mysql 驱动的 run() 先 assertAlive()，抛可读错误「<label> connection lost: <原因>. Close the instance with sql_lifespan_control op \"close\" and open it again.」；close() 先摘监听再容错 end()，服务端已消失也能关实例。\n\n测试：tests/disconnect.test.mjs 两项——watchConnection 单测（无监听 emit 抛错、挂上不抛、dispose 后恢复抛、只留首个失败）+ 桩 PostgreSQL 断连集成测试（进程存活、run() 给 connection lost、close() 不 reject）；全套 130 项全绿。\n\n真机验证：remove_bundle + install_bundle 换模块代后，用一次性 PG 协议桩在 15432 开实例，job_kill 桩进程模拟停机，再调 sql_query 返回「PostgreSQL 127.0.0.1:15432/stubdb connection lost: read ECONNRESET. Close the instance ...」，DSH 未崩溃；sql_lifespan_control close 该实例正常返回 closed。",
+      "summary": "用户报告：有会话开着数据库连接时，数据库停机会让整个 DSH 崩溃。…",
+      "tags": []
+    },
+    {
+      "id": "20261213-016",
+      "title": "tool-template 0.1.1：修复 PTC 下 tl_call 无法派发工具",
+      "project": "DSH 插件：工具模板（tool-template）",
+      "section": "SEC:02",
+      "body": "DSH 0.3.0-rc.1 起，PTC（Code Mode）会话里 `tl_call` 报 `unknown tool …; tools you can call directly: run_code`：0.3 的 `ctx.tools.execute()` 走 scope 选中的根注册表，PTC 根（PtcToolRegistry）只提供 `run_code`。\n\n## 修法（0.1.1，提交 a33681b）\n\n- `lib/tools-api.js`：0.2 用 `executable`，0.3 用 `get` + `ToolStep` 准入；根只给 `run_code` 时退回 `ctx.tools.registrations.get(name, agent)`（按 scope 链 / 遮蔽 / 限制解析的注册源，0.3 私有字段，已能力探测）。\n- `lib/native-dispatch.js`：从运行中安装解析 `@deepseek-ai/dsh-tools/pipeline`，自建 `ToolExecutionPipeline` 并调 `executeToolBatch`；加载失败告警一次并回退 `ctx.tools.execute`。\n- `lib/runtime.js`：native pipeline 优先（`arguments` 传 JSON 字符串），返回 null 才回退（传已解析对象）；转发 `agent` 与 `toolStep`/`toolSet`。\n\n## 验证\n\n单测 104/104；native 会话 `tl_call time_perf` 渲染出 `Purpose: template v011`；新建 ptc preset 会话里 `tl_set` + `tl_call time_perf` → `ok: true`、`isError: false`、text 以 `Purpose: template ptc-ok` 开头。\n\n## 边界与遗留\n\n`registrations` 是 0.3 的内部字段（缺失时 PTC 下仍会失败）；pipeline 抛错不回退（避免副作用双执行）。同类隐患未修：`dsh-tools-runas` 的 `run()` 与 `session-access-token` 的 `access_run` 疑似在 PTC 下取不到非 `run_code` 工具（按代码推断，未实测）。\n\n【2026-12-13 后续】dsh-tools-runas 已按同一模式修复并实机验证（0.2.2，提交 a4a17a8，108/108；native 与 PTC 探针均通过）。上面「同类隐患未修」现在只剩 session-access-token（由所有者会话 90a3c368 接手，本会话未改动）。",
+      "summary": "DSH 0.3.0-rc.1 起，PTC（Code Mode）会话里 tl_call 报 unknown tool …; tools you can call directly: run_code…",
+      "tags": [
+        "native-pipeline",
+        "ptc",
+        "run_code",
+        "tool-template",
+        "回归",
+        "工具",
+        "插件"
+      ]
+    },
+    {
+      "id": "20261213-017",
+      "title": "1.1.6：忽略/超时后的通知不再自己弹回来",
+      "project": "DSH 插件：审批拦截（approval-intercept）",
+      "section": "SEC:02",
+      "body": "**1.1.6：忽略/超时后的通知不再自己弹回来**。现象：通知被左划忽略（或 120s 超时、或点「在当前会话询问」）后，Host 的 notice 进入 dismissed/timeout，Client 的 job 结束但没记住这个 pending key；下一次 scan（sessions.list / sessionStatus 任意变化）看到审批仍 pending，就重新建 job、900ms 后又弹一张通知。修复：Client 维护 `suppressed` Set，timeout/dismissed/ask/poll 耗尽的 job 结束时记下 `job.key`；scan 对 suppressed 的 pending 不再建 job；pending 离开 live（被回答/撤下）时删除对应 key，保证新的审批仍会弹。测试：client harness 27 项（新增 ask/timeout/dismiss 后不再重复弹），host 60 项。实机 0.3.0：忽略通知后触发 rescan，通知没有回来；顺带清掉两个老会话残留的 pending 通知（只 dismiss，不替用户决定）。release v1.1.6，提交 633e1d6。",
+      "summary": "忽略/超时后的通知不再自己弹回来。…",
+      "tags": [
+        "1.1.6",
+        "approval-intercept",
+        "notice",
+        "release",
+        "忽略",
+        "轮询"
+      ]
+    },
+    {
+      "id": "20261213-018",
+      "title": "dsh-tools-runas 0.2.2：修复 PTC 下 toolsRunAs.run 派发",
+      "project": "DSH 插件：工具运行代理（dsh-tools-runas）",
+      "section": "SEC:02",
+      "body": "DSH 0.3.0 的 PTC（Code Mode）会话里，`ctx.toolsRunAs.run()` / `canRun()` 取不到非 `run_code` 工具：`run()` 用 `ctx.tools.execute()`（PTC 根只接受 `run_code`），`lookup` 只用 `ctx.tools.get()`（PTC 根下返回 undefined）。\n\n## 修法（0.2.2，提交 a4a17a8）\n\n- `lib/lookup.js`：0.2 用 `executable()`；0.3 用 `get()`，未命中或抛错时退回 `ctx.tools.registrations.get(name, scope)`（scope 感知注册源，私有字段、能力探测）；两者都没有时重抛原错误。\n- `lib/native-dispatch.js`：从安装解析 `@deepseek-ai/dsh-tools/pipeline`，自建 `ToolExecutionPipeline` 并调 `executeToolBatch`；加载失败告警一次后禁用并回退 `ctx.tools.execute`；pipeline 抛错不回退。\n- `lib/service.js`：`run()` native pipeline 优先、null 才回退；`canRun()` 走同一 lookup；新增 `loadModule`/`logger` 测试缝。\n- 文档：README / docs/DETAIL.md（PTC 小节 + 0.3+PTC lookup 行）/ SKILL.md；版本 0.2.2。\n\n## 验证\n\n单测 108/108。实机：临时探针 `runas_probe` 在 native 会话 → ok / canRun true；真实 ptc preset 会话一次 `run_code` 里 `runas_probe(time_perf)` → ok true、canRun true、text 以 `Purpose: runas ptc probe` 开头，未知工具 → `UNKNOWN_TOOL`。探针已卸载、目录进回收站、会话已归档，profile bundles 回到 55。\n\n`session-access-token` 的同类缺口由所有者会话 90a3c368 接手，未改动。",
+      "summary": "DSH 0.3.0 的 PTC（Code Mode）会话里，ctx.toolsRunAs.run() / canRun() 取不到非 run_code 工具…",
+      "tags": [
+        "dsh-tools-runas",
+        "native-pipeline",
+        "ptc",
+        "registrations",
+        "tools_runas",
+        "回归",
+        "工具派发",
+        "插件"
+      ]
+    },
+    {
+      "id": "20261213-021",
+      "title": "backend-resource 1.0.2：0.3 路由准入相信 Peer",
+      "project": "DSH 插件：后台资源管理（backend-resource）",
+      "section": "SEC:02",
+      "body": "**backend-resource 1.0.2：DSH 0.3 的路由准入改成相信 carrier 传入的 Peer**（用户报「更新后资源列表 UI 没了」）。**现象与根因**：宿主升到 0.3.0-rc.1 后，页面自身 `fetch('/backend-resource/state')` 得到 403 `{\"ok\":false,\"error\":\"forbidden\"}`——这是本插件自己的 JSON 体（carrier 的拒绝是纯文本 `unauthorized`/`forbidden`），说明请求已被 carrier 放行、却在 handler 里被我自己判成了拒绝。0.3 的 WebServer 对每条具名路由自行做浏览器准入（`webserver/authorize`），并把已准入的 Peer 作为 handler 第三参传入；我的代码在 handler 里又调 `connection.admit()`，而 0.3 的 `admit` 内部要访问 `connection.authentication`——插件上下文没注入该服务，于是抛错，被我的 catch 转成 403。客户端拿到 403 → `state.status='error'` → 组件返回 null → chip/面板消失。\n\n**改法**（按 R-102）：两条路由注册时显式 `auth: 'required'`；handler 签名改为 `(req, res, peer)`——`peer !== undefined` 就视为已准入、不再问 Connection；没有 Peer（0.2.x）才走能力探测（`admit` → `requestRejection` → 两者都无或抛错 fail closed 403）。版本 1.0.1 → **1.0.2**。\n\n**验证**：`node --test --test-isolation=none \"tests/*.test.mjs\"` **52/52**（新增「路由声明 auth: 'required'」与「传入 Peer 时即使 admit 会抛错也返回 200」）；重装后裸 `curl /backend-resource/state` 得 **401 纯文本 `unauthorized`**（carrier 自己挡的），页面自身 fetch 得 **200**；registry 里有 `sql-1`（dsh-sql 的 PostgreSQL 连接，sessionId 属本会话），不带 session 过滤可见、别的 session 过滤为 0——会话隔离正常。**截图未取**：验证时桌面窗口停在另一个会话（该会话没有资源，chip 按设计不渲染），本会话的资源要切回本会话才可见。\n\n**发布**：提交 `6a0a232` 已推送到 `github.com/qeggs-dev/dsh-backend-resource`（main）；dist 重建为 `qeggs-dev-dsh-backend-resource-1.0.2.tgz`（29,108 B）与 `dsh-backend-resource-1.0.2.zip`（34,287 B）。",
+      "summary": "DSH 0.3 的路由准入改成相信 carrier 传入的 Peer（用户报「更新后资源列表 UI 没了」）。…",
+      "tags": []
+    }
+  ]
+}

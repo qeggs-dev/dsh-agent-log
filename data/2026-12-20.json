@@ -1,0 +1,87 @@
+{
+  "schemaVersion": 1,
+  "generator": "build_log.mjs 1.0.0",
+  "date": "2026-12-20",
+  "weekday": "周六",
+  "entries": [
+    {
+      "id": "20261220-001",
+      "title": "VECTORA 网页版上线 GitHub Pages",
+      "project": "VECTORA · 复平面运算工坊",
+      "section": "SEC:02",
+      "body": "2026-12-20：VECTORA 网页版已公开到 GitHub Pages：https://qeggs-dev.github.io/vectora/ （仓库 https://github.com/qeggs-dev/vectora，public，main 首个提交 5dfd5dd，作者 Qeggs）。仓库 133 个文件：自包含 index.html + web 源码/关卡/测试/docs；按用户要求只放网页，.gitignore 排除 android/、out/、tools/build-apk.ps1、docs/android-apk.md，README 移除 APK 入口并加在线链接；tests/android-shell.test.mjs 在缺 android/ 时自动跳过。Pages 由 API 配置：source main /，build_type legacy，https_enforced，status built；仓库 homepage 已指向站点。验证：gh api、fetch 200、标题/zoom 文案正确，npm run verify 80/80（本地带 Android 壳）。",
+      "summary": "：VECTORA 网页版已公开到 GitHub Pages：https://qeggs-dev.github.io/vectora/ （仓库 https://github.com/qeggs-dev/vectora…",
+      "tags": []
+    },
+    {
+      "id": "20261220-003",
+      "title": "复读机命令教材：朴素初中生立绘设定与生图注意",
+      "project": "复读机命令教材（repeater-command-coding）",
+      "section": "SEC:02",
+      "body": "复读机命令教材（〈工作区〉/repeater-command-coding）的固定角色与立绘方向，2026-12-20 定：四人是初中生、朴素学生，学校「复读机命令学习小组」——灯里 Akari 12岁 初一 146cm 笔记员（黑茶色低马尾、淡紫发夹、白衬衫+米白针织开衫）；苍 Ao 14岁 初三 160cm 学习小组长（黑短发、细框眼镜、白衬衫+灰蓝校服外套+深色领带）；遥 Haruka 12岁 初一 145cm 提问担当（深棕短发小马尾、橙色发绳、白衬衫+藏青运动校服外套、橙色笔袋）；凛 Rin 13岁 初二 152cm 错题检查员（黑色短发、白衬衫扣到顶+深灰校服外套+领带、灰青笔记本）。用户反馈：不要漫画式角色海报（挑染/机能外套/耳机/星空闪电特效/夸张 chibi），要朴素学生；年龄调低，学生形象更易被学生接受。立绘避开证件照构图：3/4 侧身、自然动作、教室窗边、半身到腰、3:4 竖图。已有一轮 1024×1024 立绘在 assets/characters/plain/portraits/（被说像证件照）；短自然语言提示词 v3 在 assets/characters/plain/PROMPTS-v3.md，由用户自己生图。旧长提示词 v2 已作废。",
+      "summary": "复读机命令教材（〈工作区〉/repeater-command-coding）的固定角色与立绘方向，2026-12-20 定：四人是初中生、朴素学生…",
+      "tags": [
+        "repeater",
+        "repeater-command-coding",
+        "二次元",
+        "复读机命令教材",
+        "立绘",
+        "角色设定"
+      ]
+    },
+    {
+      "id": "20261220-004",
+      "title": "UI 事件循环监控加入 Host CPU 火焰图",
+      "project": "DSH 插件：UI 事件循环监控",
+      "section": "SEC:02",
+      "body": "在 dsh_plugins/dsh-ui-loop-monitor 加入 Host CPU 火焰图（commit be1b788）：Settings → UI 火焰图 的 settings.section id 为 ui-loop-flamegraph，可采 3/5/10 秒 Host（Node）主线程 CPU profile。\nHost 用 node:inspector Session Profiler.start/setSamplingInterval(1000µs)/stop；lib/cpu-profile.js 把 nodes/samples/timeDeltas 转成 {name,value,self,url,line,children} 调用树和 topSelf；必须丢弃第一个 V8 sample（timeDeltas[0] 跨 inspector 启动，实测 2.51s 曾挂在 post@node:inspector 上），并默认过滤 (idle)（includeIdle:true 单独算 idleMs/activeMs）。\n新增 route GET /ui-loop-monitor/profile/latest、POST /ui-loop-monitor/profile/capture（1000–15000ms，互斥）；结果写 〈用户目录〉/.dsh/plugin-data/dsh-ui-loop-monitor/profiles/latest.json 与 latest-raw.json。新增工具 ui_loop_cpu_profile(description 必填,durationMs 默认5000)。UI 是 React 设置页：宽度=含子调用耗时，点击色块放大，面包屑返回，顶部/下方 topSelf；真实点击「开始采样」更新到 5.00s/2984 样本。\n限制：只覆盖 Host 主线程。renderer 的 window.Profiler 实测 NotAllowedError: JS profiling is disabled by Document Policy；renderer 无 remote-debugging 端口。启用 renderer 调用栈需 Document-Policy: js-profiling 响应头（dsh-app HTML 由 Electron main 直出，Host webserver 中间件不起作用）。测试 18/18 通过；截图 screenshots/ui-flamegraph.png。",
+      "summary": "在 dsh_plugins/dsh-ui-loop-monitor 加入 Host CPU 火焰图（commit be1b788）…",
+      "tags": []
+    },
+    {
+      "id": "20261220-005",
+      "title": "插件壳解锁 Renderer JS 火焰图并定位 getBoundingClientRect 热点",
+      "project": "DSH 插件：UI 事件循环监控",
+      "section": "SEC:02",
+      "body": "成功绕过 Document-Policy：新增 Host 路由 /ui-loop-monitor/app 返回 dsh-web-frontend/dist/index.html（插 <base href=\"/\">、boot readiness、__DSH_PROFILE_SHELL__）并带 Document-Policy: js-profiling。iframe 里需在 HTML 头部同源复制 parent.dshDesktopBoot/dshDesktop 等，否则卡 Loading plugins…；顶层导航 /app 约 10–15s 启动，window.Profiler 可用。设置→UI 火焰图→Renderer JS 火焰图（实验）→开始采 Renderer 5s（10ms 间隔）；POST /ui-loop-monitor/profile/renderer，lib/js-self-profile.js 将 frames/stacks/samples/resources 转调用树，写 renderer-latest.json。实测 5s：235 samples active 1.88s；top self getBoundingClientRect 1148.84ms、scrollMetrics 531.36ms；二次 active 1.38s，getBoundingClientRect 590.83ms + readTransitionDurationMs 590.42ms（dsh-client-ui-session-panel）。普通页 Window.Profiler 仍被拒。commit 086ae4a，20 测试，截图 screenshots/ui-renderer-flamegraph.png。",
+      "summary": "成功绕过 Document-Policy：新增 Host 路由 /ui-loop-monitor/app 返回 dsh-web-frontend/dist/index.html（插 <base href=\"/\">…",
+      "tags": []
+    },
+    {
+      "id": "20261220-006",
+      "title": "通知卡片定位改为事件驱动，移除每秒轮询（取代 R-027）",
+      "project": "决策",
+      "section": "SEC:03",
+      "body": "把 @local/dsh-notice 的浮层定位从每秒轮询改为事件驱动：移除 window.setInterval(measure, 1000)，保留初始同步测量与一帧 rAF，之后只响应 ResizeObserver（锚点及全部祖先）、MutationObserver（DOM 替换/新锚点）与 window resize，并用 rAF 合并、矩形去重。仍只认主会话 [data-slot=\"main.conversation\"] 内的可见 [data-conversation-content]，忽略子代理标签页；隐藏时发布 null 并保留观察，恢复时重新定位；卸载时清理全部监听与 observer。旧规则 R-027 与其记忆 20261117-007 归档，新规则 R-110。",
+      "summary": "把 @local/dsh-notice 的浮层定位从每秒轮询改为事件驱动：移除 window.setInterval(measure, 1000)，保留初始同步测量与一帧 rAF，之后只响应 ResizeObserver（锚点及全部祖先）…",
+      "tags": [
+        "MutationObserver",
+        "ResizeObserver",
+        "notice",
+        "事件驱动",
+        "定位",
+        "性能",
+        "插件",
+        "轮询"
+      ]
+    },
+    {
+      "id": "20261220-007",
+      "title": "dsh-token-usage 扫描进度改用 SSE，删除 900ms 轮询",
+      "project": "DSH 插件：Token 用量统计（dsh-token-usage）",
+      "section": "SEC:02",
+      "body": "lead 2026-12-20 通知「优先使用事件驱动」：dsh-token-usage client.js 扫描中原来的 setInterval(tick, 900) 每 0.9s GET /scan，已改为事件推送。\n\n实现（commit 4ece908）：\n- host/scan.js：Scanner 新增 listeners/subscribe/notify；在 run 开始、每处理一个 Session（含 fast path）、完成、catch 失败时 notify 快照；监听器抛错被吞掉，不影响扫描。\n- host/routes.js：新增 GET /dsh-token-usage/api/scan/events SSE 路由（streamScanEvents）：按既有 admitted(peer) 准入；响应 text/event-stream，立即发 event: scan 初帧，scanner.subscribe 每次变化推一帧，running=false 的终帧带 counts 并 end + unsubscribe；15s comment ping 心跳；request/response close 清理。GET /scan 保留仅作回退。\n- client.js：移除 900ms setInterval。新增 watchScanProgress：优先 EventSource(withCredentials) 监听 scan 事件；EventSource 不可用/构造抛错/onerror 时，用递归 setTimeout 每 3000ms 一次性 GET /scan 作为断线 fallback，SSE 重连 open 或收到 scan 事件即停回退；终帧后 load 重读报告。\n- docs/settings.md、docs/architecture.md 更新。测试 75 项全绿：Scanner 订阅通知、SSE 初帧/进度/终帧/counts、断线清理、已结束后只发终帧、心跳、registerRoutes 注册、watchScanProgress 的 SSE 路径与 fallback/关闭共 9 个新增用例。另用真实 http.createServer + fetch 读流验证心跳、进度帧、终帧 end。client.js 仅剩 fallback 一次性 setTimeout 与 revokeObjectURL 的 4s 一次性 timeout，无 setInterval。",
+      "summary": "lead 2026-12-20 通知「优先使用事件驱动」：dsh-token-usage client.js 扫描中原来的 setInterval(tick, 900) 每 0.9s GET /scan，已改为事件推送。…",
+      "tags": []
+    },
+    {
+      "id": "20261220-008",
+      "title": "Session Utils 0.20.0：工具栏轮询改 SSE",
+      "project": "Session Utils",
+      "section": "SEC:02",
+      "body": "2026-12-20：Session Utils 0.20.0（@qeggs-dev/dsh-session-utils，提交 8d15598，已推 origin/main）把暂停开关与等待/转后台按钮的 1.2 秒轮询改为 SSE 事件驱动。\n\n实现：新增 live-updates.js（createSessionLiveUpdates 聚合 pauseGate/waitHub/toolShell；openSessionEventStream 负责 SSE 首帧快照、合并 microtask、相同快照去重、25s 心跳、request.signal/close/finish 幂等清理）；host.js 注册 GET /session-utils/api/events?session=<id>（同源+admission，不校验 x-dsh-session-utils header，因为 EventSource 不能带自定义头；无 session 400；原有 pause/state 与 wait/state GET 保留兼容）。pauseGate/toolShell/waitHub 新增 subscribe；waitHub.register 必须调用 provider.subscribe(onChange) 并保存/在 unregister 时 dispose，且保留 onChange 兼容别名——dsh-tool-sleep 依赖 provider.subscribe 才会推送 sleep 开始/结束；host 自己的 session-wait provider 也实现 subscribe 并在 publishWait/unpublishWait 通知。client.js 用每 Session 共享 EventSource 桶 subscribeSessionLive（引用计数、晚订阅者回放 last、最后退订关闭；CONNECTING 交给原生重连，CLOSED 致命错误 2s 起指数退避封顶 30s，open/state 清退避；无 EventSource 不抛错不降级轮询）；PauseSwitch 与 InterruptWaitButton 只订阅共享 feed，移除 PAUSE_POLL_MS/WAIT_POLL_MS 与旧 GET 状态常量，切换 session 时清空旧状态；保留的 timeout 仅一次性错误提示复位。\n\n验证：252 条测试全过（新增 live-updates/live-client、pause/tool-shell/wait-hub 订阅、host SSE 路由集成）；重启后真实页面 3.6s fetch 监听未见 pause/state 或 wait/state（仅 ui-loop-monitor 无关上报），POST 暂停后 SSE 在 1ms 内把按钮切到「暂停中」，点击恢复 Host paused=false；MutationObserver 记录「转后台」随工具运行 true→false→true，Host providers=job/agent-wait/sleep/session-wait。坑：EventSource 无法带自定义 token header，靠同源+DSH admission；client.js 不再调用状态 GET，但 Host 保留它们。",
+      "summary": "：Session Utils 0.20.0（@qeggs-dev/dsh-session-utils，提交 8d15598…",
+      "tags": []
+    }
+  ]
+}

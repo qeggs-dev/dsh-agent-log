@@ -1,0 +1,69 @@
+{
+  "schemaVersion": 1,
+  "generator": "build_log.mjs 1.0.0",
+  "date": "2026-12-15",
+  "weekday": "周一",
+  "entries": [
+    {
+      "id": "20261215-001",
+      "title": "Session Utils 0.15.0：适配新版会话管理器",
+      "project": "Session Utils",
+      "section": "SEC:02",
+      "body": "2026-12-15：Session Utils 0.15.0（@qeggs-dev/dsh-session-utils，提交 85d74cf，已推 origin/main）适配 DSH 0.3 新版会话管理器（会话侧栏/工作区浏览器）的 Host 持久能力。① 新工具 session_pin（必填 session_id + action=pin|unpin）：走 workspaceRegistry.pinSession/unpinSession，全局置顶列表（最近置顶在前）；已置顶/未置顶的 no-op 不审批；pin 拒绝归档目标与子代理（子代理在新管理器侧栏隐藏）；返回 pinned/changed/pinnedSessionIds。② 新工具 session_unarchive：走 workspaceRegistry.unarchiveSession；恢复原位但不恢复置顶；未归档目标 wasArchived=false 不审批。③ 新工具 workspace_archive_sessions（必填 workspace_id）：走 workspaceRegistry.archiveAllSessions，返回 archivedSessionIds/total；任一成员活跃（WorkspaceActiveSessionsError）就整体拒绝且不停止工作；调用方自身回合算活跃，所以通常归档不了自己所在工作区（错误会说明）。④ session_archive 新增 stop_activity 参数：默认 false 先等运行中回合结束，再调 archiveSession(id)，若报 WorkspaceActiveSessionError 则列出活跃项报错，不再静默回退 stopActivity；true 时不等待、直接 archiveSession(id,{stopActivity:true}) 并由 DSH 的 workspace/session-stop 停止 turn/子代理/后台任务/定时提醒，审批卡文案写明。⑤ session_list 对齐侧栏默认“最近更新”：置顶先行（分区内按 updatedAt 倒序，不按置顶时间；相同按 sessionId 升序），每行加 pinned 布尔；默认隐藏 origin=subagent 与 origin=side（新增 include_side 参数）；session_info 增加 pinned。数据来自 workspaceRegistry.pinnedSessionIds / archivedSessionIds。⑥ providers.js 的 PROVIDER_OPERATIONS 与 localProvider 增加 unarchive、pin（本地 24 个操作）。文档 README/docs（usage、providers、settings、boundaries、verification）与 locale 更新，版本 0.15.0，工具 34 个；host 测试 200 项全过。2026-12-15 重启后真机验证（DSH 0.3.0-rc.2，已加载 0.15.0）：session_info 与 session_list 返回 pinned；对当前会话 session_pin(action=pin) 后 pinned=true、changed=true、pinnedSessionIds=[self]、title 正常，session_list 把它排到第一，session_info pinned=true；action=unpin 后 changed=true、pinnedSessionIds=[]，列表恢复原顺序；未置顶会话 unpin 返回 changed=false 且不审批；未归档会话 session_unarchive 返回 wasArchived=false、archived=false 且不审批。真实 workspaceRegistry 的 pinSession/unpinSession/pinnedSessionIds/unarchiveSession 接口可用。",
+      "summary": "：Session Utils 0.15.0（@qeggs-dev/dsh-session-utils，提交 85d74cf…",
+      "tags": []
+    },
+    {
+      "id": "20261215-002",
+      "title": "Session Utils 0.15.1：修复搜索崩溃",
+      "project": "Session Utils",
+      "section": "SEC:02",
+      "body": "2026-12-15：Session Utils 0.15.1（@qeggs-dev/dsh-session-utils，提交 1d4ce1d，已推 origin/main）修复 session_search 导致 DSH 整个进程崩溃。症状：执行 session_search（pattern \".\"、mode user_input、默认 max_scan=500）时 Host exit 134；崩溃日志显示 Electron/Node 24.22.3 原生断言 ZstdDecompressContext::Close: init_done_ && \"close before init\"。根因：达到匹配预算后 scanInWorkers 对其它 worker 调用 worker.terminate()，若 worker 正在构造同步 zstd 解压上下文，就会触发 Node 原生断言（Node PR #67507 已修此竞态，Electron 该版本仍受影响）。修复：新增 search-pool.js 导出 scanInWorkers，取消改为 SharedArrayBuffer 原子停止标志，worker 在 zstd 帧、chunk、job 边界主动停止并自然退出，不再调用 worker.terminate()；findAll 增加 options.limit，按剩余匹配预算截断，避免 pattern \".\" 生成海量匹配对象。测试：新增 tests/search-pool.test.mjs 4 个真实 worker 测试（正常扫描、预算提前停止、abort、失败回退）及 findAll limit 测试，共 205 通过。实机重启后（PID 67728）用原触发参数 pattern \".\" / mode user_input / workspace_id Deepseek_Harness_Workspace 搜索成功（total 797，7.6s），随后普通 session_log 搜索也成功，无新崩溃日志。",
+      "summary": "：Session Utils 0.15.1（@qeggs-dev/dsh-session-utils，提交 1d4ce1d，已推 origin/main）修复 session_search 导致 DSH 整个进程崩溃。…",
+      "tags": []
+    },
+    {
+      "id": "20261215-003",
+      "title": "dsh-quick-restart 1.5.0（commit b536103…",
+      "project": "dsh-ui-port-mirror（界面端口镜像）",
+      "section": "SEC:02",
+      "body": "dsh-quick-restart 1.5.0（commit b536103，2026-12-15）改为原生 session-auto-resume 优先：DSH 0.3.0-rc.2 的 @deepseek-ai/dsh-session-auto-resume（当前 profile 已启用，Host 服务 sessionAutoResume）只在 Host 停止时仍有未结束（或 interrupted）的普通 Session 时续跑；子代理从不被标记。插件在服务存在且当前不是子代理时，restart_dsh（resume 非 false）与 acknowledge_restart 在重启排程后不执行 exec.concludeTurn()，而用 holdForNativeRestart()（30 秒安全上限）挂起工具调用，让 Turn 保持未结束由原生延续；ack 还会等 record.settled（全部 ack）才挂起，重启取消/未完成就抛错，不留成功状态位。原生服务不存在或子代理时保留旧的一次性状态位 + <quick_restart> 回退（src/resume-bit.js）；continueAfterRestart() 用 sessionAutoResumeTurn 投影（open/interrupted）判断原生接手，ended 时继续回退（旧 1.4.x 状态位在升级那次不丢），原生 session-auto-resume 消息也会关闭旧位。新增 src/native-resume.js 与 native-resume 测试；全量 56/56 通过。",
+      "summary": "dsh-quick-restart 1.5.0（commit b536103，2026-12-15）改为原生 session-auto-resume 优先…",
+      "tags": [
+        "0.3.0",
+        "dsh-quick-restart",
+        "resume",
+        "session-auto-resume",
+        "原生续跑",
+        "插件",
+        "测试",
+        "重启"
+      ]
+    },
+    {
+      "id": "20261215-004",
+      "title": "dsh-quick-restart 1.6.0（commit 1e4cb50…",
+      "project": "dsh-ui-port-mirror（界面端口镜像）",
+      "section": "SEC:02",
+      "body": "dsh-quick-restart 1.6.0（commit 1e4cb50，2026-12-15）给顶栏手动重启加理由输入：点击主按钮或菜单里的重启选项（页面内动作除外）先弹出必填的理由输入框（最多 240 字），客户端把理由作为 description POST 到 /quick-restart/trigger；Host 用 normalizeDescription 后 requestRestart(ctx, undefined, mode, undefined, description) → notifyAndWait → 每个被通知 Session 的 <restart_notice> 的 Description 行，理由只存在于 HTTP 请求和被通知的 notice，不写本 Session 事件（顶栏按钮仍不是 Session 命令）。新增 tests/client-reason.test.mjs（用 vm 载入 client.js，验证 restart(mode, reason) 的 POST body 含 description 且 mode 正确），全量 57/57 通过。纯客户端改动：无需重启 Host，刷新页面（或顶栏菜单的重新加载界面）即可加载新的 client.js；旧 UI 之前直接提交无 description，会落到默认文案。",
+      "summary": "点击主按钮或菜单里的重启选项（页面内动作除外）先弹出必填的理由输入框（最多 240 字）…",
+      "tags": [
+        "UI",
+        "client",
+        "dsh-quick-restart",
+        "reason",
+        "测试",
+        "重启"
+      ]
+    },
+    {
+      "id": "20261215-005",
+      "title": "Session Utils 0.16.0：补齐管理器 Host 适配",
+      "project": "Session Utils",
+      "section": "SEC:02",
+      "body": "2026-12-15：Session Utils 0.16.0（@qeggs-dev/dsh-session-utils，提交 b54e46a，已推 origin/main）补齐新版会话管理器剩余的 Host 适配（未拆子插件）。① 工作区生命周期工具：workspace_create（path 必填、title 可选；resolveByPath 已存在则 created=false 不审批；新建走 workspaceRegistry.create 并排最前）、workspace_rename（非空白、唯一标题，workspace.setTitle；无变化 changed=false 不审批）、workspace_delete（只移除注册项，目录/日志保留；返回剩余 workspaceIds）、workspace_move（workspaceRegistry.insertBefore 的 before_workspace_id 可选/省略末尾；位置未变不审批）。② session_mark：action=read|unread，可选 through_turn；共用 Host sessionStatus 内存记录（与侧栏 Mark as read/unread 同步）；省略 through_turn 时取当前 completedTurn，Host 会限制到已完成 turn；仅改提醒，不改历史；Host 重启重置为已读；默认不审批（可设置强制）。③ session_list / session_info 增加行状态：unread、failed（未读且最新完成 turn 失败）来自 sessionStatus；pendingInteraction=approval|plan-review|question（approval/request 帧 + 在线会话 userQuestions 投影，挂起 user-questions/request 帧兜底）；schedules 是 schedule.catalog() 中 status=active 且固定投递到该会话的任务摘要（id/title/kind/scheduledAt/nextRunAt 及可选 floor/executionActive；new 目标不列）。④ session_create 新增 reuse_blank（默认 false，显式启用）：按管理器 connectWorkspace 规则选目标工作区内列表首个空白成员（未归档、属于该工作区、cwd 相同、已记录 preset 兼容），作为 sessionId 传给 sessionController.create；结果 reused 表示是否真复用；不能与 parent_session_id 同用；仅注册工作区有效。新增纯模块 manager.js（readingFlags/pendingInteractionKind/activeScheduleSummaries/reusableBlankId/movedWorkspaceOrder）及 tests/manager.test.mjs；host.test 新增 8 个契约/集成测试，共 218 通过。实机重启后（PID 65508）验证：session_list 返回新状态字段；session_mark 对本会话 unread→unread=true→read→false；临时目录建工作区→改名→移到末尾→删除→恢复原 9 个工作区顺序并回收临时目录；另建临时工作区 session_create 出空白会话，再 reuse_blank=true 返回同一会话 reused=true，随后归档测试会话并删工作区；DSH 保持存活。文档（README/docs usage/settings/boundaries/verification/providers）与 locale（最多 39 个工具）已更新。仍属浏览器本地未适配：手动拖拽显示顺序、分组/平铺与归档筛选、视图模式、快捷键。",
+      "summary": "：Session Utils 0.16.0（@qeggs-dev/dsh-session-utils，提交 b54e46a，已推 origin/main）补齐新版会话管理器剩余的 Host 适配（未拆子插件）。…",
+      "tags": []
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "generator": "build_log.mjs 1.0.0",
+  "date": "2026-12-14",
+  "weekday": "周日",
+  "entries": [
+    {
+      "id": "20261214-001",
+      "title": "DeepSeek API 计价口径（2026-12 快照）与插件时段修正",
+      "project": "决策",
+      "section": "SEC:03",
+      "body": "DeepSeek API 的计价是快照，不是永久属性：2026-12-14 查官方文档（api-docs.deepseek.com/zh-cn/quick_start/pricing/）时，deepseek-flash（DeepSeek-V4.1-Flash-1017）为——输入缓存命中 空闲 0.02 / 高峰 0.04 元每百万 token；输入未命中 空闲 1 / 高峰 2；输出 空闲 4 / 高峰 8。高峰时段＝北京时间周一至周五（不含中国法定节假日）9:00–12:00 与 14:00–18:00；其余时间（含周末与法定节假日全天）为空闲，空闲价恰为高峰价的一半。上下文 1M、输出最长 384K；旧模型名 deepseek-v4-flash 仍可调用，按 Flash 价计费。\n\n对应修正：dsh-token-usage 原配置把高峰起点设为 08:00，且周循环只让周日空闲（周六仍按工作日计价）。2026-12-14 已改为 09:00 起峰、周六与周日全天空闲——改的是 usage.db 的 cycle_def_segments：root 段偏移 28800000→32400000，week 第 6 段改为不引用 root、自带单价 0.02/1/4。同一批 85,584 次调用重算，总额由 ￥1,626.99 降到 ￥1,567.96（−3.63%），峰段调用由 24,132 次降到 20,470 次。\n\n法定节假日无法在该插件的循环模型里表达（无年单位、无假日日历），残差约 0.5%（样本 ￥8.1）。价格与时段随时会变，引用前重新核对官方页面；本条只代表 2026-12-14 的现状。",
+      "summary": "DeepSeek API 的计价是快照，不是永久属性：2026-12-14 查官方文档（api-docs.deepseek.com/zh-cn/quick_start/pricing/）时…",
+      "tags": [
+        "api价格",
+        "deepseek",
+        "dsh-token-usage",
+        "token用量",
+        "峰谷",
+        "计价"
+      ]
+    }
+  ]
+}
