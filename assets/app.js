@@ -397,6 +397,11 @@ $('clearTags').addEventListener('click', () => {
   renderDay();
 });
 
+function revealAll() {
+  document.querySelectorAll('.reveal').forEach((node) => node.classList.add('in'));
+}
+
 window.addEventListener('hashchange', route);
 setupTheme();
 route();
+requestAnimationFrame(revealAll);
