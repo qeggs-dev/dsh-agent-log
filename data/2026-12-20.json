@@ -9,7 +9,7 @@
       "title": "VECTORA 网页版上线 GitHub Pages",
       "project": "VECTORA · 复平面运算工坊",
       "section": "SEC:02",
-      "body": "2026-12-20：VECTORA 网页版已公开到 GitHub Pages：https://qeggs-dev.github.io/vectora/ （仓库 https://github.com/qeggs-dev/vectora，public，main 首个提交 5dfd5dd，作者 Qeggs）。仓库 133 个文件：自包含 index.html + web 源码/关卡/测试/docs；按用户要求只放网页，.gitignore 排除 android/、out/、tools/build-apk.ps1、docs/android-apk.md，README 移除 APK 入口并加在线链接；tests/android-shell.test.mjs 在缺 android/ 时自动跳过。Pages 由 API 配置：source main /，build_type legacy，https_enforced，status built；仓库 homepage 已指向站点。验证：gh api、fetch 200、标题/zoom 文案正确，npm run verify 80/80（本地带 Android 壳）。",
+      "body": "2026-12-20：VECTORA 网页版已公开到 GitHub Pages：https://qeggs-dev.github.io/vectora/ （仓库 https://github.com/qeggs-dev/vectora，public，main 首个提交 5dfd5dd，作者 Qeggs）。仓库 133 个文件：自包含 index.html + web 源码/关卡/测试/docs；按用户要求只放网页，.gitignore 排除 android/、out/、tools/build-apk.ps1、docs/android-apk.md，README 移除 APK 入口并加在线链接；tests/android-shell.test.mjs 在缺 android/ 时自动跳过。Pages 由 API 配置：source main /，build_type legacy，https_enforced，status built；仓库 homepage 已指向站点。验证：gh api、fetch 200、标题/zoom 文案正确，npm run verify 80/80（本地带 Android 壳）。 2026-12-23 后续：仓库已改为 private，Pages 自动停用。",
       "summary": "：VECTORA 网页版已公开到 GitHub Pages：https://qeggs-dev.github.io/vectora/ （仓库 https://github.com/qeggs-dev/vectora…",
       "tags": []
     },
